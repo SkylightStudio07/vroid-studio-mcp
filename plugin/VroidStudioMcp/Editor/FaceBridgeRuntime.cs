@@ -166,7 +166,7 @@ public static class FaceBridgeRuntime
     internal static void Refresh()
     {
         Reset();SeenVersion=Signals.ModelVersion;LastError=null;
-        var bytes=FaceBridge.Stored();if(bytes==null)return;
+        var bytes=FaceBridge.Stored()??FaceBridge.Carry();if(bytes==null)return;
         var package=Parse(bytes);ValidateTarget(package);
         Face=FindFace();Original=Face.sharedMesh;OriginalMaterials=Face.sharedMaterials;
         var currentWeights=new float[Original.blendShapeCount];for(int i=0;i<currentWeights.Length;i++)currentWeights[i]=Face.GetBlendShapeWeight(i);
@@ -268,7 +268,7 @@ public static class FaceBridgeRuntime
     }
     internal static void Tick()
     {
-        if(!VroidState._inEdit){if(Face!=null)Invalidate();return;}
+        if(!VroidState._inEdit){FaceBridge.Forget();if(Face!=null)Invalidate();return;}
         if(!VroidState._modelReady||VroidState._modelUpdating)return;
         try
         {

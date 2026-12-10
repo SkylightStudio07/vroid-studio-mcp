@@ -16,24 +16,60 @@ namespace VroidStudioMcp;
 public static class FaceBridge
 {
     internal const string BlobKey="com.kokokoshka.face-bridge.v1";
-    internal static Transferable Carrier()
+    internal static int Kept;
+    public static void KeepBlob(GarbageCollector __instance)
     {
+        try
+        {
+            var blobs=__instance.collection?.Blob?.Blobs;
+            if(blobs!=null&&blobs.ContainsKey(BlobKey)&&__instance.visitedBlobs.Add(BlobKey))Kept++;
+        }
+        catch(Exception e){PluginLog.LogError("face bridge keep: "+e.Message);}
+    }
+    const string PaintGroup="TransferableGroupType.N00.Level1.FacePaint",SkinGroup="TransferableGroupType.N00.Level1.FaceSkin";
+    static byte[] Held;
+    static string HeldId;
+    static IntPtr HeldContext;
+    internal static int Carried;
+    static Transferable Leaf(Func<TransferableInfo,Transferable,bool> match)=>Leaf(match,out _);
+    static Transferable Leaf(Func<TransferableInfo,Transferable,bool> match,out string id)
+    {
+        id=null;
         var context=TextureEditor.Current();
         var entries=context.editingModel.GetActiveLeafTransferables();
         var values=new Il2CppReferenceArray<TransferableInfo>(entries.Count);entries.Values.CopyTo(values,0);
         for(int i=0;i<values.Length;i++)
-            if(values[i].GroupType=="TransferableGroupType.N00.Level1.FacePaint")
-                return context.editingModel._transferables[values[i].Id];
+        {
+            var transferable=context.editingModel._transferables[values[i].Id];
+            if(match(values[i],transferable)){id=values[i].Id;return transferable;}
+        }
         return null;
+    }
+    static Transferable Holder(out string id)=>Leaf((info,t)=>t.Collection?.Blob?.Blobs!=null&&t.Collection.Blob.Blobs.ContainsKey(BlobKey),out id);
+    static Transferable Holder()=>Holder(out _);
+    static Transferable Fallback(out string id)=>Leaf((info,t)=>info.GroupType==PaintGroup,out id)??Leaf((info,t)=>info.GroupType==SkinGroup,out id);
+    internal static Transferable Carrier()=>Holder()??Fallback(out _);
+    internal static void Forget(){Held=null;HeldId=null;HeldContext=IntPtr.Zero;}
+    // A preset change replaces the carrier with one that has no package. The package belongs to
+    // the model, so move it to the replacement in place: no history entry, undo stays intact.
+    // A carrier that is still active without the package means removal or undo; respect that.
+    internal static byte[] Carry()
+    {
+        if(Held==null)return null;
+        if(HeldContext!=TextureEditor.Current().Pointer||Leaf((info,t)=>info.Id==HeldId)!=null){Forget();return null;}
+        var target=Fallback(out var id);if(target==null)return null;
+        target.Collection.Blob.Blobs[BlobKey]=new Il2CppStructArray<byte>(Held);
+        HeldId=id;Carried++;
+        PluginLog.LogInfo("face bridge: package carried to replacement "+HeldId);
+        return Held;
     }
     internal static byte[] Stored()
     {
-        var carrier=Carrier();if(carrier==null)return null;
-        var blobs=carrier.Collection.Blob.Blobs;
-        if(!blobs.ContainsKey(BlobKey)) return null;
-        var native=blobs[BlobKey];
+        var carrier=Holder(out var id);if(carrier==null)return null;
+        var native=carrier.Collection.Blob.Blobs[BlobKey];
         if(native.Length>32*1024*1024) throw new ArgumentException("FACE_PACKAGE_LIMIT: maximum 32 MiB");
         var bytes=new byte[native.Length];for(int i=0;i<bytes.Length;i++) bytes[i]=native[i];
+        Held=bytes;HeldId=id;HeldContext=TextureEditor.Current().Pointer;
         return bytes;
     }
     internal static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
@@ -42,7 +78,7 @@ public static class FaceBridge
         var bytes=Stored();
         return new Dictionary<string,object>{["stored"]=bytes!=null,["sha256"]=bytes==null?null:Hash(bytes),
             ["bytes"]=bytes?.Length??0,["revision"]=TextureEditor.Revision,["plugin_required"]=true,
-            ["active"]=FaceBridgeRuntime.Active,["active_sha256"]=FaceBridgeRuntime.ActiveHash,["runtime_error"]=FaceBridgeRuntime.Error,["added_vertices"]=FaceBridgeRuntime.AddedVertices};
+            ["active"]=FaceBridgeRuntime.Active,["active_sha256"]=FaceBridgeRuntime.ActiveHash,["runtime_error"]=FaceBridgeRuntime.Error,["added_vertices"]=FaceBridgeRuntime.AddedVertices,["sweeps_survived"]=Kept,["carried"]=Carried};
     }
     internal static byte[] ReadInput(string path,long expected)
     {
@@ -54,13 +90,13 @@ public static class FaceBridge
         var bytes=File.ReadAllBytes(checkedPath);
         if(bytes.Length>32*1024*1024)throw new ArgumentException("FACE_PACKAGE_LIMIT: maximum 32 MiB");
         FaceBridgeRuntime.ValidateTarget(FaceBridgeRuntime.Parse(bytes));
-        if(Carrier()==null)throw new InvalidOperationException("FACE_TARGET_MISSING: select a FacePaint preset first");
+        if(Carrier()==null)throw new InvalidOperationException("FACE_TARGET_MISSING: no face item can hold the package");
         return bytes;
     }
     internal static long Store(byte[] bytes,long expected)
     {
         if(expected!=TextureEditor.Revision)throw new ArgumentException("STALE_FACE_TARGET: expected_revision must match current revision");
-        var ctx=TextureEditor.Current();var carrier=Carrier()??throw new InvalidOperationException("FACE_TARGET_MISSING: select a FacePaint preset first");var transfer=carrier.CloneSpecificDeep();
+        var ctx=TextureEditor.Current();var carrier=Carrier()??throw new InvalidOperationException("FACE_TARGET_MISSING: no face item can hold the package");var transfer=carrier.CloneSpecificDeep();
         transfer.Collection.Blob.Blobs[BlobKey]=new Il2CppStructArray<byte>(bytes);
         Signals.Arm();
         ctx.ExecuteSyncCommand(new ReplaceTransferableCommand(transfer).Cast<ISyncCommand<Context.HistoryManagerContext,Model>>());
@@ -70,8 +106,8 @@ public static class FaceBridge
     internal static long Remove(long expected)
     {
         if(expected!=TextureEditor.Revision)throw new ArgumentException("STALE_FACE_TARGET: expected_revision must match current revision");
-        var ctx=TextureEditor.Current();var carrier=Carrier()??throw new InvalidOperationException("FACE_TARGET_MISSING");
-        var transfer=carrier.CloneSpecificDeep();transfer.Collection.Blob.Blobs.Remove(BlobKey);
+        var ctx=TextureEditor.Current();var carrier=Holder()??throw new InvalidOperationException("FACE_TARGET_MISSING");
+        var transfer=carrier.CloneSpecificDeep();transfer.Collection.Blob.Blobs.Remove(BlobKey);Forget();
         Signals.Arm();ctx.ExecuteSyncCommand(new ReplaceTransferableCommand(transfer).Cast<ISyncCommand<Context.HistoryManagerContext,Model>>());ctx.FlushPendingHistory(false);return ctx._revision;
     }
     internal static object Probe()

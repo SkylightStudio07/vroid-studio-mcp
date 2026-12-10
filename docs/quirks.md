@@ -281,6 +281,15 @@ call the API, see `plugin/VroidStudioMcp/Editor/` and `docs/architecture.md`.
   `SetupAccountMenuItemDataSources`), not the constructor.
 - A reliable per-frame tick — your own `MonoBehaviour` (`VroidTicker`) with a **public** `Update`.
 
+## Blob sweep
+
+- `VRoidCore.Common.SpecificTypes.GarbageCollector.Run()` mark-and-sweeps a `SpecificCollection`:
+  it marks what materials, textures, hair groups, globals and parts reference, then deletes the
+  rest, including `Blob.Blobs` entries. A custom blob key is unreferenced by definition and is
+  deleted the next time a command runs the collector (observed: global hair `Main`/`Emission`
+  color). Add the key to `visitedBlobs` in a prefix; do not rely on the blob staying put.
+- Presets replace whole transferables, so data attached to one does not follow a preset change.
+
 ## Exit
 
 - **The unsaved dialog** blocks `Application.Quit`/`BackToModelSelect` when there are changes. The dirty flag —

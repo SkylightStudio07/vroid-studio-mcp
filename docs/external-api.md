@@ -498,7 +498,7 @@ importer or validated VRM export. See [the workflow and limitations](face-bridge
 | Tool | Arguments | Result |
 |---|---|---|
 | `face_probe` | none | `probe_path`, renderer count; exports Face/Head and any active bridge geometry/rig metadata inside the workspace |
-| `face_bridge_status` | none | stored/active flags, embedded/active SHA-256, byte and added-vertex counts, revision, runtime error, `plugin_required:true` |
+| `face_bridge_status` | none | stored/active flags, embedded/active SHA-256, byte and added-vertex counts, revision, runtime error, `plugin_required:true`, `sweeps_survived` and `carried` counters (see [persistence](face-bridge.md#compatibility-and-recovery)) |
 | `face_import` | `input_path`, `expected_revision` | status plus whole-model `checkpoint_path` and stable preview hash |
 | `face_restore` | `expected_revision` | status after removing the package and settling the native preview |
 

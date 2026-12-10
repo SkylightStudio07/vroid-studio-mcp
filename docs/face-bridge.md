@@ -104,15 +104,25 @@ geometry; native face/body parameter changes still require a matching package.
   scope. Source captures do not supply a complete independently exportable VRM rig.
 - The current fitting assumes source Neutral closure 26 and additional captures at 60/100.
   Other sample schedules are not supported by this exporter/runtime.
-- Selecting a different FacePaint transferable can remove the package carrier. Keep the saved
-  imported `.vroid` and the input package as recovery artifacts.
-- A school-hair fitting session also observed the embedded blob disappear after entering
-  Hairstyle and changing global hair colors. The individual triggering operation was not isolated.
-  Brush point/width/profile edits retained the accepted package in the live checks. Inspect
-  `face_bridge_status` after section/color changes and before saving; when the blob is absent,
-  explicitly reimport the original matching package, then verify its hash, active renderer and
-  saved/reopened geometry. The fitting workflow recovered the accepted face this way; automatic
-  preservation across every editor operation is not implemented.
+- The package used to disappear in two ways; both are now handled by the plugin.
+  - **Engine sweep.** `VRoidCore.Common.SpecificTypes.GarbageCollector` mark-and-sweeps each
+    collection and removes blobs no native image or texture references. Setting the global hair
+    `Main`/`Emission` color runs it. A prefix on `Run`/`SweepBlobs` marks the package key live.
+    `sweeps_survived` in `face_bridge_status` counts interceptions.
+  - **Carrier replacement.** Selecting or clearing a FacePaint preset replaces the transferable
+    that held the blob. After the rebuild the plugin moves the package to the replacement in
+    place (FacePaint when one is active, otherwise FaceSkin) without a history entry; `carried`
+    counts these moves. `face_import` uses the same fallback, so a model without face paint is a
+    valid target.
+- A carrier that is still active but no longer holds the package means `face_restore` or undo;
+  the package is then not reattached. Undo/redo across a carried preset change has not been
+  exercised (no undo command is exposed); check `face_bridge_status` after using it.
+- The carry happens on the first ready frame after the rebuild. A save issued before that frame
+  would omit the package; MCP mutations return only after the rebuild, so this concerns manual
+  saves made during a rebuild.
+- Other engine operations may run the same sweep; the hook covers them regardless of trigger.
+  `tools/api-tests/face_bridge_persistence_tests.py` covers both paths, save/reopen and removal.
+  Keep the saved imported `.vroid` and the input package as recovery artifacts all the same.
 - `face_restore` removes the embedded extension through native history and restores the native
   renderers. Save afterwards to persist removal. An import error reports its checkpoint when
   available; reopen that checkpoint for whole-model recovery. Automatic rollback after every

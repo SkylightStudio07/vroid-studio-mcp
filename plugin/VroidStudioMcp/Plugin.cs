@@ -105,6 +105,12 @@ public class Plugin : BasePlugin
         PatchOwnCtors("VRoid.Studio.ColorSelection.ViewModel.SubColorSelection", colorSelCtor);
         PatchOwnCtors("VRoid.Studio.HairEditor.ViewModel", colorSelCtor);
 
+        // The engine's mark-and-sweep drops blobs no native image/texture references, which is
+        // exactly what the embedded face package is. Mark it live before the sweep.
+        var keepBlob = new HarmonyMethod(typeof(FaceBridge).GetMethod(nameof(FaceBridge.KeepBlob), BindingFlags.Public | BindingFlags.Static));
+        PatchByTypeName("VRoidCore.Common.SpecificTypes.GarbageCollector", "Run", keepBlob, prefix: true);
+        PatchByTypeName("VRoidCore.Common.SpecificTypes.GarbageCollector", "SweepBlobs", keepBlob, prefix: true);
+
         // capture camera objects
         // REAL "model loaded" signal: VRoidCoreModelUpdater.IsUpdatingModel true -> false
         var isUpd = new HarmonyMethod(typeof(VroidState).GetMethod(nameof(OnIsUpdating), BindingFlags.Public | BindingFlags.Static));
