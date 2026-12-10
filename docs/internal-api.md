@@ -434,10 +434,18 @@ operations transparent, `CommandDispatcher` accepts both host-POSIX (`/home/...`
   host paths (Wine → POSIX, otherwise Windows). A remote client is formally possible (the address is configurable),
   but the paths diverge and file commands are meaningless — this is not supported.
 
-## 15. VRM export (not implemented)
+## 15. VRM export
 
-The only item of the original MVP that remained unwrapped externally. The engine entry points were found
-statically (addresses — of this build):
+Exposed as `vrm_export` (`Editor/VrmExport.cs`). The export only works while the export screen is
+active (`PhotoBoothViewModel.IsActive`; otherwise `OnVRMSettingChanged` throws a null reference), so
+the command calls `EnterToVRMExport()`, waits for `GlobalBus.ScreenNavigation.ActiveScreen` to be
+`VRMExportScreen.ViewModel`, runs the export and returns with `PopScreen()`. The export itself is
+the closure the app passes to its save-file dialog (`PhotoBoothViewModel+<>c__DisplayClass…`,
+method `<ExportVRM0Logic>b__0(path)` / `<ExportVRM1Logic>b__0(path)`, returning `Task<bool>`),
+located by method name because the display-class number is build-specific. It ends in the private
+coroutine `ExportVRM0(exportPath, meta, runMeshOptimization, isEnableHairCombination,
+materialReductionMode, shrinkTexture, onSuccess, onFailure, onProgress)`, fed from `ExportSettings`.
+Entering the screen advances the model revision. Engine entry points:
 
 - Transition to the export screen: `VRoid.Studio.EditRootScreen.ViewModel.EnterToVRMExport()` (opens
   `VRMExportScreen`).
@@ -446,5 +454,6 @@ statically (addresses — of this build):
   `VRoidStudio.Exporter.ExportAvatarContainer`.
 - Settings: `VRoidStudio.PhotoBooth.ExportSettings` (atlas, texture compression, reduction…).
 
-It is not yet exposed externally (command/MCP tool); implementing it will require opening the export screen,
-filling in `ExportSettings`, and waiting for the export to complete by signal — like other async operations.
+Not yet wrapped: `ExportSettings` (reduction, atlas, compression) and VRM meta. `title`/`author`
+passed to `vrm_export` did not reach the VRM 0.x meta in the first live check; the meta type's
+members still need to be confirmed. VRM 1.0 export is wired the same way but has not been run.

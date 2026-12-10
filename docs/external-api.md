@@ -488,6 +488,20 @@ The agent must not be left with the "unsaved changes" dialog.
   `exit save` waits for the in-place save to finish (with a timeout) before quitting; `discard`
   resets dirty and quits.
 
+## VRM export
+
+`vrm_export(output_path, format?, title?, author?)` writes the open model as a VRM through the app's
+own exporter, without the file dialog. `output_path` is an absolute `.vrm` path in an existing
+directory; an existing file is replaced. `format` is `vrm0` (default) or `vrm1`. The command opens
+the app's export screen, exports, and returns to the editor; the model revision advances. Result:
+`{path, bytes, format, callback_fired, face_package_included, face_package_active}`.
+
+Verified once on 2.14.0 with `vrm0`: a 17.5 MiB binary glTF (UniGLTF 2.64.1, 3 meshes, 12 MToon
+materials, 57 face morphs, 54 humanoid bones, spring bones). Limits: reduction/atlas options are
+whatever the export screen holds; `title`/`author` are accepted but were not written to the meta in
+that check; `vrm1` is untested; Blender face-bridge geometry and textures are **not** exported
+(`face_package_included` is always `false`).
+
 ## Blender face bridge
 
 Experimental, same-source Blender face restoration. Requires an open, ready model and this

@@ -131,6 +131,38 @@ public static class SessionHandlers
         ctx.Result = name;
     }
 
+    public static IEnumerator VrmExportFile(CommandDispatcher.Context ctx)
+    {
+        string format = (CommandUtil.Arg(ctx, 1) ?? "vrm0").ToLowerInvariant();
+        if (format != "vrm0" && format != "vrm1") { ctx.Error = "VRM_EXPORT_FORMAT: format must be vrm0 or vrm1"; yield break; }
+        if (!_modelReady || _modelUpdating) { ctx.Error = "VRM_EXPORT_NOT_READY: model is rebuilding"; yield break; }
+        string full = VrmExport.CheckPath(CommandUtil.Arg(ctx, 0));
+        string title = CommandUtil.Arg(ctx, 2), author = CommandUtil.Arg(ctx, 3);
+        string home = VrmExport.ActiveScreenName;
+        VrmExport.Enter();
+        yield return CommandUtil.WaitUntil(() => VrmExport.OnExportScreen && VrmExport.BoothActive, 30f);
+        if (!VrmExport.OnExportScreen || !VrmExport.BoothActive)
+        { ctx.Error = "VRM_EXPORT_SCREEN: export screen did not open (active: " + VrmExport.ActiveScreenName + ")"; VrmExport.Leave(); yield break; }
+        yield return CommandUtil.Pause(1.5f);
+        Dictionary<string, object> result = null;
+        try { VrmExport.Begin(full, format == "vrm1", string.IsNullOrEmpty(title) ? null : title, string.IsNullOrEmpty(author) ? null : author); }
+        catch (Exception e) { ctx.Error = (e.InnerException ?? e).Message; }
+        if (ctx.Error == null)
+        {
+            yield return CommandUtil.WaitUntil(() => VrmExport.Completed, 600f);
+            try { result = VrmExport.Finish(full); }
+            catch (Exception e) { ctx.Error = e.Message; }
+        }
+        VrmExport.Leave();
+        yield return CommandUtil.WaitUntil(() => VrmExport.ActiveScreenName == home && _modelReady && !_modelUpdating, 60f);
+        yield return CommandUtil.Pause(0.5f);
+        if (VrmExport.ActiveScreenName != home)
+        { ctx.Error = (ctx.Error == null ? "" : ctx.Error + "; ") + "VRM_EXPORT_SCREEN: could not return to the editor (active: " + VrmExport.ActiveScreenName + ")"; yield break; }
+        if (ctx.Error != null) yield break;
+        result["format"] = format;
+        ctx.Result = result;
+    }
+
     public static IEnumerator Save(CommandDispatcher.Context ctx)
     {
         var mah = MainActionHandler();

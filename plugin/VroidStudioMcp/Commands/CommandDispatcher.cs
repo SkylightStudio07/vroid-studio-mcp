@@ -54,7 +54,7 @@ public static class CommandDispatcher
     // pathless `save` at the model select used to invoke the engine's Save on a stale VM.
     private static readonly HashSet<string> EditRequired = new()
     {
-        "save", "categories", "enter", "presets", "presets_full", "select_preset",
+        "save", "vrm_export", "categories", "enter", "presets", "presets_full", "select_preset",
         "set_param", "label_set", "preset_preview_list", "preset_preview_range",
         "camera", "screenshot",
         "custom_item_list",
@@ -141,6 +141,7 @@ public static class CommandDispatcher
         ["texture_restore"] = TextureHandlers.Restore,
         ["sections"] = ctx => { ctx.Result = Sections.SectionList(); return CommandUtil.Done(); },
         ["open"] = SessionHandlers.Open,
+        ["vrm_export"] = SessionHandlers.VrmExportFile,
         ["create"] = SessionHandlers.Create,
         ["test"] = SessionHandlers.Test,
         ["camera"] = CameraHandlers.Camera,
