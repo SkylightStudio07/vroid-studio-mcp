@@ -143,7 +143,8 @@ public static class McpHost
                 "read back rounded to 3 decimals (matching the UI).\n" +
                 "- min/max are the UI slider range, not the model's valid domain (preset defaults can sit outside it). set_param " +
                 "clamps to the union of [min,max] and the current value - so it never moves an existing out-of-range default, " +
-                "while still rejecting clearly bogus input - and adds clamped:true when it adjusted the value.",
+                "while still rejecting clearly bogus input - and adds clamped:true when it adjusted the value. With extend=true " +
+                "the limit widens by one slider span on each side and the result carries extended:true when the value is outside [min,max].",
             ["tabs"] =
                 "TABS\n" +
                 "- 'Face Sets' is an aggregate tab: it exposes the same underlying parameters as the individual Face tabs. " +
@@ -999,13 +1000,16 @@ public static class McpHost
               "(e.g. 'Face/Irises/L Eye'), or by its short name/label (numeric: 'Iris Size (X)'; colors: 'L Eye', 'Main Color'), " +
               "or by its numeric 'index' (valid only for the category you just entered). " +
               "value: a float as a string for 'float'/'combined', or a color as '#RRGGBB' (or 'r,g,b' in 0..1) for 'color'. " +
-              "Blocks until applied. Returns {index,label,value}.",
-              new[] { "section", "category", "index", "value" }, new[] { "section", "category", "index", "value" },
+              "Blocks until applied. Returns {index,label,value}. extend=true allows a numeric value up to one slider span beyond " +
+              "[min,max] (the engine extrapolates the shape; results outside the slider range are not guaranteed to look sane, " +
+              "check the preview); the result then carries extended:true.",
+              new[] { "section", "category", "index", "value", "extend" }, new[] { "section", "category", "index", "value" },
               new()
               {
                   ["section"] = EnumSchema("Section label.", sections),
                   ["category"] = P("string", "Category/tab name from categories()."),
                   ["index"] = P("string", "Global path from enter() (e.g. \"Face/Irises/L Eye\"), or a short name/label (e.g. \"L Eye\", \"Iris Size (X)\"), or a numeric index as a string."),
+                  ["extend"] = P("boolean", "Allow a numeric value up to one slider span beyond [min,max]. Default false clamps to the slider range."),
                   ["value"] = new Dictionary<string, object>
                   {
                       ["description"] = "Float for numeric parameters, or '#RRGGBB' / 'r,g,b' (0..1) for color.",

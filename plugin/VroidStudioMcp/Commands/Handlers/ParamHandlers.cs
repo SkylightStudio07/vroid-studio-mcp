@@ -15,6 +15,8 @@ public static class ParamHandlers
     public static IEnumerator Set(CommandDispatcher.Context ctx)
     {
         var section = CommandUtil.ResolveSectionArg(ctx, 0, "usage: set_param <section> <category> <index|name> <value>"); var tab = CommandUtil.Arg(ctx, 1); var sel = CommandUtil.Arg(ctx, 2); var value = CommandUtil.Arg(ctx, 3);
+        var extendArg = CommandUtil.Arg(ctx, 4);
+        bool extend = extendArg != null && (extendArg == "1" || string.Equals(extendArg, "true", StringComparison.OrdinalIgnoreCase));
         if (section == null) yield break;
         if (tab == null || sel == null || value == null)
         { ctx.Error = "usage: set_param <section> <category> <index|name> <value>"; yield break; }
@@ -53,7 +55,7 @@ public static class ParamHandlers
             param = matches[0]; i = param.Index;
         }
 
-        bool clamped = false;
+        bool clamped = false, extended = false;
         if (param.Kind == "color")
         {
             if (!ParamCodec.TryParseColor(value, out var color)) { ctx.Error = "color must be #RRGGBB or r,g,b (0-1)"; yield break; }
@@ -73,9 +75,13 @@ public static class ParamHandlers
             if (ParamCodec.TryDbl(param.Min, out var min) && ParamCodec.TryDbl(param.Max, out var max) && max > min)
             {
                 double lo = min, hi = max;
+                // extend: opt-in overdrive past the slider range (the engine extrapolates the shape),
+                // bounded to one extra slider span on each side.
+                if (extend) { lo = min - (max - min); hi = max + (max - min); }
                 if (ParamCodec.TryDbl(param.Value, out var cur)) { lo = Math.Min(lo, cur); hi = Math.Max(hi, cur); }
                 if (f < lo) { f = (float)lo; clamped = true; }
                 else if (f > hi) { f = (float)hi; clamped = true; }
+                extended = f < min || f > max;
             }
             Signals.Arm();
             Invoke(param.Target, param.Kind == "combined" ? "set_CombinedValue" : "set_Value", f);
@@ -84,6 +90,7 @@ public static class ParamHandlers
         yield return CommandUtil.Settle(1.5f);
         var result = new Dictionary<string, object> { ["index"] = i, ["label"] = param.Label, ["value"] = value };
         if (clamped) result["clamped"] = true;
+        if (extended) result["extended"] = true;
         ctx.Result = result;
     }
 

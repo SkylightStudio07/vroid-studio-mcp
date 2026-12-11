@@ -148,7 +148,9 @@ Setting: `set_param(section, category, <path|label|key|index>, value)`, dispatch
 (number or `#RRGGBB` / `r,g,b`). `path` is preferred; `label`/`name`, `key` and `index` are also
 accepted. `r,g,b` must be in 0..1; `NaN`/`Infinity` are rejected (they send the engine into an
 infinite rebuild). Numeric read-back is rounded to 3 digits as in the UI; writes are clamped to the
-union of `[min,max]` and the current value; the color echo is normalized to `#RRGGBB`.
+union of `[min,max]` and the current value; the color echo is normalized to `#RRGGBB`. The optional
+fifth argument `extend=true` widens the numeric limit by one slider span on each side (overdrive past
+the UI slider; the engine extrapolates) and the result carries `extended:true`.
 
 ### Colors as parameters
 

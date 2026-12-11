@@ -130,7 +130,9 @@ call the API, see `plugin/VroidStudioMcp/Editor/` and `docs/architecture.md`.
   outside it (clothing has `-10` with `min:0`, `120` with `max:100`). On write the plugin
   clamps to the **union of `[min,max]` and the current value** (read-modify-write does not move an already
   existing out-of-range default, but outright garbage is still cut off), in the response it sets
-  `clamped:true`; reading returns values rounded to 3 digits (like the UI).
+  `clamped:true`; reading returns values rounded to 3 digits (like the UI). `set_param … extend=true`
+  widens the limit by one slider span on each side (the engine extrapolates the shape) and reports
+  `extended:true`; such values are not reachable from the UI slider, so always check the preview.
 - **`NaN`/`Infinity` are hazardous.** `float.TryParse` accepts them, and `set_CombinedValue(NaN)` drives
   the engine into an infinite rebuild and **hangs the command queue** (main thread busy, the process
   unresponsive). All numeric/color parsers (`EnterHandler`… `SetParamHandler`, `TryParseColor`,
