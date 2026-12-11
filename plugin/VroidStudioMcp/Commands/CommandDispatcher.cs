@@ -111,6 +111,7 @@ public static class CommandDispatcher
         ["face_probe"] = FaceBridgeHandlers.Probe,
         ["face_bridge_status"] = FaceBridgeHandlers.Status,
         ["face_import"] = FaceBridgeHandlers.Import,
+        ["face_package_export"] = FaceBridgeHandlers.Export,
         ["face_restore"] = FaceBridgeHandlers.Restore,
         ["texture_targets"] = TextureHandlers.Targets,
         ["texture_prepare"] = TextureHandlers.Prepare,

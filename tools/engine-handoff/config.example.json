@@ -1,0 +1,12 @@
+{
+  "vroid_mcp": "http://127.0.0.1:17891/mcp",
+  "profiles": {
+    "unity": {
+      "engine": "unity",
+      "project": "C:/path/to/UnityProject",
+      "folder": "Assets/Characters",
+      "format": "vrm1",
+      "univrm_version": "v0.131.5"
+    }
+  }
+}

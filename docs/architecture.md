@@ -45,7 +45,8 @@ plugin/VroidStudioMcp/
     HairAppearance.cs       // native global hair outline width and material color history commands
     HairBodyProbe.cs        // bounded read-only avatar triangle export for hair/body analysis
     Expressions.cs          // native expression settings and temporary expression preview
-    FaceBridge.cs           // source probes, validation, embedded package history operations
+    FaceBridge.cs           // source probes, validation, embedded package history operations, blob keep/carry
+    VrmExport.cs            // VRM 0.x/1.0 export through the export screen, without the file dialog
     FaceBridgeRuntime.cs    // owned renderer restoration and sampled morph/material fitting
   Commands/
     CommandServer.cs        // TCP 127.0.0.1:17890, string protocol, main-thread queue + response
@@ -96,6 +97,10 @@ plugin/VroidStudioMcp/
   the Unsaved dialog.
 
 ## Tests
+
+The engine handoff runs in `tools/engine-handoff/`, outside the app: `handoff.py` calls `vrm_export`,
+`face_package_export` and `face_probe`, `merge_face.py` rewrites the exported GLB, and
+`verify_unity.py` imports the result in Unity batch mode. See [engine handoff](engine-handoff.md).
 
 The texture bridge runs in `tools/comfy-bridge/`, outside Unity. It owns ComfyUI uploads, workflow
 bindings, job polling, validated outputs and manifests. It calls the production MCP handlers;

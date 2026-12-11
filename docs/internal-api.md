@@ -454,6 +454,8 @@ Entering the screen advances the model revision. Engine entry points:
   `VRoidStudio.Exporter.ExportAvatarContainer`.
 - Settings: `VRoidStudio.PhotoBooth.ExportSettings` (atlas, texture compression, reduction…).
 
-Not yet wrapped: `ExportSettings` (reduction, atlas, compression) and VRM meta. `title`/`author`
-passed to `vrm_export` did not reach the VRM 0.x meta in the first live check; the meta type's
-members still need to be confirmed. VRM 1.0 export is wired the same way but has not been run.
+Meta comes from `BuildDefaultVRM0MetaData()` / `BuildDefaultVRM10MetaData()`; `vrm_export` sets
+`title`/`author` (`VRM.glTF_VRM_Meta`) or `Name`/`Authors` (`UniVRM10.VRM10ObjectMeta`) on it. Both
+formats were run. Not yet wrapped: `ExportSettings` (reduction, atlas, compression) and the licence
+fields. The export keeps the editor's bone frames (not normalized), mirrored in X, in T-pose, and
+does not bake the Neutral expression into the base mesh.

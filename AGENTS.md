@@ -26,6 +26,8 @@ state, which is also why it works with the window unfocused or minimized.
 - [`docs/character-editing-harness.md`](docs/character-editing-harness.md) — reference-driven
   character workflow, failure lessons, evidence gates and recovery. Read before reference matching,
   face/eye sculpting, hair fitting, generated texture work or Blender accessory work.
+- [`docs/engine-handoff.md`](docs/engine-handoff.md) — VRM export to a Unity project, face-bridge
+  merge into the exported file, and batch-mode import verification.
 - [`docs/templates/character-edit-session.md`](docs/templates/character-edit-session.md) — copyable
   session record for reference authority, preserved state, acceptance criteria and handoff.
 - `output/il2cpp/index/` — generated dump index (`types.jsonl`, `methods.tsv`), not in git.
@@ -46,6 +48,7 @@ Keep translated prose in the corresponding end-user README.
 | `tools/index_dump.py`, `tools/q.py` | dump indexing / search |
 | `tools/api-tests/` | external protocol/queue/render test harness |
 | `tools/vlm-labeler/` | standalone VLM preset-labeling harness |
+| `tools/engine-handoff/` | VRM handoff to Unity, face-bridge merge, Unity import check |
 | `run/` | local app sandbox (app + BepInEx + artifacts), not in git |
 | `output/` | Il2CppDumper output, not in git |
 

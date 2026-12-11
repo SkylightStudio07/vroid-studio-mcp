@@ -70,6 +70,10 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   control point, and restore the edit. Includes backups, revision checks and render verification.
   Save/reopen is tested on a front-hair fixture; automatic hairstyle reconstruction and guide
   editing are not implemented. [Contract and rendering requirements](docs/external-api.md#hair-geometry).
+- **VRM export and Unity handoff** — `vrm_export` writes VRM 0.x/1.0 through the app's own
+  exporter without the file dialog, and `tools/engine-handoff` places the file in a Unity project.
+  A model with Blender additions is merged into the VRM 1.0 file so Unity shows what the app shows.
+  Needs UniVRM in the project; Unreal is not supported yet. [Workflow and limits](docs/engine-handoff.md).
 - **Character creation and editing** — create or open a character, let the agent build it, and save
   it (`.vroid`).
 - **Editor controls** — work through supported sections (`Face`,
@@ -230,7 +234,8 @@ Same-source Blender eye/face studies can be returned to the app with `face_impor
 a `.vroid`, and restored on reopen. The same extension supports fitted accessories with supported
 bone bindings. **The plugin is required to display custom geometry.** The exporter targets the
 matching captured source mesh and its sampled poses; it is not a general `.blend` importer.
-VRM export integration is unverified.
+The app's own VRM export does not contain this geometry; the
+[engine handoff](docs/engine-handoff.md) merges it into a VRM 1.0 file (checked in Unity on one model).
 See the [workflow and limitations](docs/face-bridge.md) and [API](docs/external-api.md#blender-face-bridge).
 
 ## AI disclosure

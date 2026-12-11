@@ -496,11 +496,12 @@ directory; an existing file is replaced. `format` is `vrm0` (default) or `vrm1`.
 the app's export screen, exports, and returns to the editor; the model revision advances. Result:
 `{path, bytes, format, callback_fired, face_package_included, face_package_active}`.
 
-Verified once on 2.14.0 with `vrm0`: a 17.5 MiB binary glTF (UniGLTF 2.64.1, 3 meshes, 12 MToon
-materials, 57 face morphs, 54 humanoid bones, spring bones). Limits: reduction/atlas options are
-whatever the export screen holds; `title`/`author` are accepted but were not written to the meta in
-that check; `vrm1` is untested; Blender face-bridge geometry and textures are **not** exported
-(`face_package_included` is always `false`).
+Verified on 2.14.0 with `vrm0` and `vrm1`: a 17.5 MiB binary glTF (UniGLTF 2.64.1, 3 meshes, 12
+MToon materials, 57 face morphs, 54 humanoid bones, spring bones), `title`/`author` present in the
+meta, byte-identical across two runs. Limits: reduction/atlas options are whatever the export
+screen holds; Blender face-bridge geometry and textures are **not** exported
+(`face_package_included` is always `false`). To deliver a model with its package to Unity, use the
+[engine handoff](engine-handoff.md), which merges the package into the file.
 
 ## Blender face bridge
 
@@ -511,7 +512,8 @@ importer or validated VRM export. See [the workflow and limitations](face-bridge
 
 | Tool | Arguments | Result |
 |---|---|---|
-| `face_probe` | none | `probe_path`, renderer count; exports Face/Head and any active bridge geometry/rig metadata inside the workspace |
+| `face_probe` | none | `probe_path`, renderer count; exports Face/Head and any active bridge geometry/rig metadata, plus world `position`/`rotation` of every `J_*` joint (`joints`), inside the workspace |
+| `face_package_export` | none | `package_path`, `sha256`, `bytes`, `revision`; writes the embedded package to `face-bridge/exported/<sha256>.json` in the workspace. Read-only |
 | `face_bridge_status` | none | stored/active flags, embedded/active SHA-256, byte and added-vertex counts, revision, runtime error, `plugin_required:true`, `sweeps_survived` and `carried` counters (see [persistence](face-bridge.md#compatibility-and-recovery)) |
 | `face_import` | `input_path`, `expected_revision` | status plus whole-model `checkpoint_path` and stable preview hash |
 | `face_restore` | `expected_revision` | status after removing the package and settling the native preview |

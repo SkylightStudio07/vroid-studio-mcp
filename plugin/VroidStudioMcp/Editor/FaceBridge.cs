@@ -110,6 +110,14 @@ public static class FaceBridge
         var transfer=carrier.CloneSpecificDeep();transfer.Collection.Blob.Blobs.Remove(BlobKey);Forget();
         Signals.Arm();ctx.ExecuteSyncCommand(new ReplaceTransferableCommand(transfer).Cast<ISyncCommand<Context.HistoryManagerContext,Model>>());ctx.FlushPendingHistory(false);return ctx._revision;
     }
+    internal static object ExportStored()
+    {
+        var bytes=Stored()??throw new InvalidOperationException("FACE_PACKAGE_MISSING: the open model embeds no face package");
+        string hash=Hash(bytes),path=Path.Combine(TextureEditor.Workspace,"face-bridge","exported",hash+".json");
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
+        if(!File.Exists(path)||new FileInfo(path).Length!=bytes.Length)File.WriteAllBytes(path,bytes);
+        return new Dictionary<string,object>{["package_path"]=path,["sha256"]=hash,["bytes"]=bytes.Length,["revision"]=TextureEditor.Revision};
+    }
     internal static object Probe()
     {
         var ctx = TextureEditor.Current();
@@ -135,9 +143,15 @@ public static class FaceBridge
             }
             finally { UnityEngine.Object.Destroy(baked); }
         }
+        var joints = new Dictionary<string,object>();
+        var face = FaceBridgeRuntime.FindFace();
+        if (face != null)
+            foreach (var t in face.transform.root.GetComponentsInChildren<Transform>(true))
+                if (t.name.StartsWith("J_", StringComparison.Ordinal) && !joints.ContainsKey(t.name))
+                    joints[t.name] = new { position = new[] {t.position.x,t.position.y,t.position.z}, rotation = new[] {t.rotation.x,t.rotation.y,t.rotation.z,t.rotation.w} };
         string path = Path.Combine(TextureEditor.Workspace,"face-bridge","probe-"+Guid.NewGuid().ToString("N")+".json");
         Directory.CreateDirectory(Path.GetDirectoryName(path));
-        File.WriteAllText(path,JsonSerializer.Serialize(new Dictionary<string,object> { ["renderers"]=items, ["model_path"]=FileOps.CurrentModelPath(),["revision"]=ctx._revision }));
+        File.WriteAllText(path,JsonSerializer.Serialize(new Dictionary<string,object> { ["renderers"]=items, ["joints"]=joints, ["model_path"]=FileOps.CurrentModelPath(),["revision"]=ctx._revision }));
         return new Dictionary<string,object>{["probe_path"]=path,["renderers"]=items.Count};
     }
 }

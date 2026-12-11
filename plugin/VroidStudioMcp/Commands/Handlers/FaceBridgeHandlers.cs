@@ -37,6 +37,7 @@ public static class FaceBridgeHandlers
         if(render==null){ctx.Error="FACE_PREVIEW_UNSTABLE";yield break;}
         ctx.Result=FaceBridge.Status();
     }
+    public static IEnumerator Export(CommandDispatcher.Context ctx) {ctx.Result=FaceBridge.ExportStored();yield break;}
     public static IEnumerator Probe(CommandDispatcher.Context ctx)
     {
         ctx.Result=FaceBridge.Probe();

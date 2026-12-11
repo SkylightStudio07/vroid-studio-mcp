@@ -782,10 +782,12 @@ public static class McpHost
         var list = new List<Tool>
         {
             T("vrm_export", "Export the open model as a VRM file through the app's own exporter, without the file dialog. Reduction and atlas options are those currently set on the export screen. Blender face-bridge additions are not part of the engine export; see face_package_included in the result.",
-              new[]{"output_path"},new[]{"output_path","format","title","author"},new(){["output_path"]=P("string","Absolute .vrm path in an existing directory; an existing file is replaced."),["format"]=P("string","vrm0 (default) or vrm1."),["title"]=P("string","Optional model title for the VRM meta."),["author"]=P("string","Optional author for the VRM meta.")}),
+              new[]{"output_path","format","title","author"},new[]{"output_path"},new(){["output_path"]=P("string","Absolute .vrm path in an existing directory; an existing file is replaced."),["format"]=P("string","vrm0 (default) or vrm1."),["title"]=P("string","Optional model title for the VRM meta."),["author"]=P("string","Optional author for the VRM meta.")}),
             T("face_bridge_status", "Report embedded Blender face package, runtime restoration state and current revision. Custom face geometry requires this plugin; the native file stores the package without external companion files.",
               Array.Empty<string>(), Array.Empty<string>(), new()),
             T("face_probe", "Export source Face/Head mesh and rig metadata into the configured workspace for the same-source Blender face bridge. Read-only diagnostic snapshot.",
+              Array.Empty<string>(), Array.Empty<string>(), new()),
+            T("face_package_export", "Write the face package embedded in the open model to workspace_root/face-bridge/exported/<sha256>.json. Read-only; used by external tools that merge the package into an exported VRM.",
               Array.Empty<string>(), Array.Empty<string>(), new()),
             T("face_import", "Import a same-source Blender face JSON package inside workspace_root. Saves a whole-model checkpoint, validates topology, embeds via native history, waits for rebuild and verifies stable preview. Requires plugin on reopen; not an arbitrary native .blend/VRM importer.",
               new[]{"input_path","expected_revision"},new[]{"input_path","expected_revision"},new(){["input_path"]=P("string","Face package JSON inside workspace_root, at most 32 MiB."),["expected_revision"]=P("integer","Revision from face_bridge_status.")}),

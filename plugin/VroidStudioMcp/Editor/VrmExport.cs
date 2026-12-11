@@ -50,15 +50,24 @@ public static class VrmExport
         var booth=Booth();
         var util=Interop.FindType("VRoidStudio.Exporter.VRoidStudioExportUtil")??throw new InvalidOperationException("VRM_EXPORT_UNAVAILABLE: export utility type not found");
         var meta=util.GetMethod(vrm1?"BuildDefaultVRM10MetaData":"BuildDefaultVRM0MetaData",Any).Invoke(null,null);
+        void Put(string member,object value)
+        {
+            if(!Interop.Set(meta,member,value)||!Equals(Interop.Get(meta,member)?.ToString(),value?.ToString()))
+                throw new InvalidOperationException("VRM_EXPORT_META: could not set "+member+" on "+Interop.TypeName(meta));
+        }
         if(vrm1)
         {
-            if(title!=null)Interop.Set(meta,"Name",title);
-            if(author!=null){var authors=Interop.Get(meta,"Authors");Interop.Invoke(authors,"Clear");Interop.Invoke(authors,"Add",author);}
+            if(title!=null)Put("Name",title);
+            if(author!=null)
+            {
+                var authors=Interop.Get(meta,"Authors")??throw new InvalidOperationException("VRM_EXPORT_META: Authors list missing");
+                Interop.Invoke(authors,"Clear");Interop.Invoke(authors,"Add",author);
+            }
         }
         else
         {
-            if(title!=null)Interop.Set(meta,"title",title);
-            if(author!=null)Interop.Set(meta,"author",author);
+            if(title!=null)Put("title",title);
+            if(author!=null)Put("author",author);
         }
         string entry=vrm1?"_ExportVRM1Logic_b__0":"_ExportVRM0Logic_b__0";
         var closureType=booth.GetType().GetNestedTypes(Any).FirstOrDefault(t=>t.GetMethod(entry,Any)!=null)

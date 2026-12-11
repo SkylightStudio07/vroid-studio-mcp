@@ -9,7 +9,8 @@ This bridge returns the current diagnostic Blender face study to the prepared ap
 The app saves an embedded face package inside its normal `.vroid` file. This plugin restores
 the custom renderers after opening and after supported rebuilds. No companion asset file is
 needed to reopen the saved model. Without the plugin, the custom appearance is not activated.
-Native VRM export integration has not been implemented or verified.
+The app's own VRM export does not contain the package geometry. `tools/engine-handoff` merges it
+into an exported VRM 1.0 file afterwards; see [engine handoff](engine-handoff.md) for what was checked.
 
 ## Design
 
@@ -128,7 +129,7 @@ geometry; native face/body parameter changes still require a matching package.
   available; reopen that checkpoint for whole-model recovery. Automatic rollback after every
   possible runtime failure is not claimed.
 - Do not distribute the result as a plugin-free native face mesh modification or claim native
-  VRM export support from the editor preview alone.
+  VRM export support from the editor preview alone; review the merged file in the target engine.
 
 ## Verification
 
@@ -147,7 +148,8 @@ study. Native global hair colors do not recolor these custom materials.
 This is a source-specific head-bound inset, not a native editable hair strand. It inherits the
 existing face-bridge plugin requirement and source-geometry guards. Its selected model needs
 front/angled occlusion review, accepted eye geometry and blink checks, and exact save/reopen data
-and preview checks. Do not infer VRM export support from this editor preview.
+and preview checks. Do not infer VRM export support from this editor preview; the
+[engine handoff](engine-handoff.md) merge needs its own review in the target engine.
 
 A subsequent inset study replaces the seven procedural additions with one alpha-textured scalp
 surface, using GPT-generated strand artwork. It retains the same source projection, head binding,
