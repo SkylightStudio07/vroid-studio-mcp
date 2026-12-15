@@ -216,6 +216,22 @@ Duct Tape is an example external authoring choice, not a bundled model or a buil
 integration. Use an available image tool or a configured ComfyUI workflow; access and model setup
 are separate. Generated images improve artwork, but do not automatically become fitted 3D parts.
 
+### Describing the inner eye corner
+
+When asking a model such as Neon to draw or review the eyes, send two labeled crops, one from
+the original artwork and one from the current 3D model. Show both eyes at the same angle and
+scale. Call out the **inner eye corner (the nose-side end of the upper lash line)**. Describe
+where the line turns, where its tip ends relative to the pupil and how it tapers. For a reference
+with a downward turn, try this prompt.
+
+> On the model, the upper lash line ends almost horizontally near the nose. Follow the original
+> by turning down at the inner edge of the iris and tapering to a fine, dark point level with the
+> middle of the pupil. Keep the upper lash thickness, iris position and outer corner unchanged.
+
+Compare the result with the original head-on and from both three-quarter views. Look for a gap
+between the lid and the white of the eye from above. Check that the inner tip stays attached to
+the lid when the eyes are half closed and fully closed.
+
 ## Documentation for developers
 
 - [docs/internal-api.md](docs/internal-api.md) — the reverse-engineered internal API of VRoid Studio.
