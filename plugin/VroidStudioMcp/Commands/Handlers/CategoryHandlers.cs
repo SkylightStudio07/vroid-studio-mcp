@@ -24,6 +24,7 @@ public static class CategoryHandlers
             var paramNode = Get(tab, "ParameterCategoryViewModel");
             var presetNode = Get(tab, "PresetCategoryViewModel");
             int pc = paramNode != null ? Categories.ParamCount(paramNode) : Categories.ParamCount(tab);
+            if (section == "BodyEditor") pc += BodyShape.Names.Length;
             int prc = presetNode != null ? Categories.PresetCount(presetNode) : Categories.PresetCount(tab);
             int colors = System.Math.Max(Parameters.CountColors(section, tabName, tab),
                                          Colors.CountForType(selector, Get(tab, "TransferableGroupType")?.ToString()));

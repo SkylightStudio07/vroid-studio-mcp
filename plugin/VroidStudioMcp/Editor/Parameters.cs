@@ -17,6 +17,7 @@ public static class Parameters
         public object Target; public object Value; public object Min; public object Max;
         public string ColorId; public UnityEngine.Color? Color; public string Setter;
         public string Key; public string Groups; public bool Global;
+        public int BodySlot = -1;
     }
 
     public static List<ParamRef> Build(string section, string tab, object category)
@@ -142,6 +143,19 @@ public static class Parameters
                 Global = global,
             });
         }
+        if (section == "BodyEditor")
+        {
+            var values = BodyShape.Read();
+            for (int slot = 0; slot < values.Length; ++slot)
+            {
+                var name = BodyShape.Names[slot];
+                list.Add(new ParamRef { Index = list.Count, Kind = "float", Label = name, Key = name,
+                    Path = $"Body/{tab}/{name}", Value = values[slot], Min = BodyShape.Minimum(slot, false),
+                    Max = BodyShape.Maximum(slot, false), BodySlot = slot });
+            }
+        }
+        if (section == "ClothingEditor")
+            ClothingColors.Append(list, tab, catType);
         Disambiguate(list);
         MarkMixedColorAggregates(list);
         // The clear slot removes the element entirely: the engine still holds a stale default colour
@@ -281,6 +295,8 @@ public static class Parameters
         int n = 0;
         foreach (var e in Colors.Entries)
             if (ColorMatches(catType, section, tab, e.Id, hairSelected)) n++;
+        if (section == "ClothingEditor")
+            n += ClothingColors.Append(new List<ParamRef>(), tab, catType);
         return n;
     }
 

@@ -155,6 +155,21 @@ public static class TextureEditor
                     ["revision"] = context._revision, ["uv_guide_path"] = null });
             }
         }
+        if (section == null || section == "Hairstyle")
+        {
+            var global = new GetGlobalParametersQuery().Execute(model);
+            foreach (string material in HairAppearance.MaterialIds(global))
+                foreach (var (path, keys) in HairTextures.Editable(material))
+                {
+                    string id = _session + "/hair/" + material + "/" + path.ImageId;
+                    Targets[id] = new Target { Id = id, Section = "Hairstyle", GroupType = "SharedHairMaterial", Path = path };
+                    var size = model.GetEditableImage(path).TiledBitmapProperty.bitmapSize;
+                    result.Add(new Dictionary<string,object> {
+                        ["target_id"] = id, ["section"] = "Hairstyle", ["group_type"] = "SharedHairMaterial",
+                        ["material_id"] = material, ["keys"] = keys, ["image_id"] = path.ImageId,
+                        ["width"] = size.x, ["height"] = size.y, ["revision"] = context._revision, ["uv_guide_path"] = null });
+                }
+        }
         return new Dictionary<string, object> { ["targets"] = result, ["workspace_root"] = Workspace, ["revision"] = context._revision };
     }
 

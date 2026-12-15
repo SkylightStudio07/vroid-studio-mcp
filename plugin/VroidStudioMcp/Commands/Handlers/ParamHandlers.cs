@@ -59,8 +59,26 @@ public static class ParamHandlers
         if (param.Kind == "color")
         {
             if (!ParamCodec.TryParseColor(value, out var color)) { ctx.Error = "color must be #RRGGBB or r,g,b (0-1)"; yield break; }
-            Signals.Arm();
-            Invoke(param.Target, param.Setter ?? "set_Color", color);
+            if (param.Target is ClothingColors.Slot slot)
+            {
+                int version = Signals.ModelVersion;
+                if (ParamCodec.Hex(color) != (string)param.Value)
+                {
+                    slot.Set(color);
+                    bool Ready() => Signals.ModelVersion != version && VroidState._modelReady && !VroidState._modelUpdating;
+                    yield return CommandUtil.WaitUntil(Ready, 30f);
+                    if (!Ready()) { ctx.Error = "Clothing color rebuild timed out"; yield break; }
+                    ClothingShade.Tick();
+                    yield return null;
+                }
+                if (slot.ReadHex() != ParamCodec.Hex(color) || slot.Overlay && ClothingShade.Error != null)
+                { ctx.Error = "Clothing color failed: " + (ClothingShade.Error ?? "readback mismatch"); yield break; }
+            }
+            else
+            {
+                Signals.Arm();
+                Invoke(param.Target, param.Setter ?? "set_Color", color);
+            }
             // Normalise the echo so the client sees the canonical form it can feed back (e.g. "0,1,0"
             // -> "#00FF00"), matching what enter reports.
             value = ParamCodec.Hex(color);
@@ -77,17 +95,40 @@ public static class ParamHandlers
                 double lo = min, hi = max;
                 // extend: opt-in overdrive past the slider range (the engine extrapolates the shape),
                 // bounded to one extra slider span on each side.
-                if (extend) { lo = min - (max - min); hi = max + (max - min); }
+                if (extend && param.BodySlot >= 0)
+                {
+                    lo = BodyShape.Minimum(param.BodySlot, true);
+                    hi = BodyShape.Maximum(param.BodySlot, true);
+                }
+                else if (extend) { lo = min - (max - min); hi = max + (max - min); }
                 if (ParamCodec.TryDbl(param.Value, out var cur)) { lo = Math.Min(lo, cur); hi = Math.Max(hi, cur); }
                 if (f < lo) { f = (float)lo; clamped = true; }
                 else if (f > hi) { f = (float)hi; clamped = true; }
                 extended = f < min || f > max;
             }
-            Signals.Arm();
-            Invoke(param.Target, param.Kind == "combined" ? "set_CombinedValue" : "set_Value", f);
+            if (param.BodySlot >= 0)
+            {
+                if (f != (float)param.Value)
+                {
+                    int version = Signals.ModelVersion;
+                    BodyShape.Set(param.BodySlot, f);
+                    bool Ready() => Signals.ModelVersion != version && VroidState._modelReady && !VroidState._modelUpdating;
+                    yield return CommandUtil.WaitUntil(Ready, 30f);
+                    if (!Ready()) { ctx.Error = "Body rebuild timed out"; yield break; }
+                    BodyShape.Tick();
+                    yield return null;
+                }
+                if (BodyShape.Error != null || BodyShape.Read()[param.BodySlot] != f)
+                { ctx.Error = "Body shape failed: " + (BodyShape.Error ?? "value mismatch"); yield break; }
+            }
+            else
+            {
+                Signals.Arm();
+                Invoke(param.Target, param.Kind == "combined" ? "set_CombinedValue" : "set_Value", f);
+            }
             value = Math.Round((double)f, 3, MidpointRounding.AwayFromZero).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
-        yield return CommandUtil.Settle(1.5f);
+        if (param.BodySlot < 0 && param.Target is not ClothingColors.Slot) yield return CommandUtil.Settle(1.5f);
         var result = new Dictionary<string, object> { ["index"] = i, ["label"] = param.Label, ["value"] = value };
         if (clamped) result["clamped"] = true;
         if (extended) result["extended"] = true;

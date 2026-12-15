@@ -1,0 +1,375 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using VRoidCore.Common.SpecificTypes;
+using VRoidCore.Editing;
+using VRoidCore.Editing.History.Command;
+using VRoidCore.Editing.Query;
+using VRoidCore.ModelIR.Builder.Unity;
+using Object = UnityEngine.Object;
+
+namespace VroidStudioMcp;
+
+public static class BodyShape
+{
+    const string Prefix = "com.kokokoshka.body-shape.v1.";
+    const int Hem = 11, Top = 12, Cut = 13, Shape = 14;
+    internal static float Minimum(int slot, bool extend) =>
+        slot is Hem or Top or Cut ? 0 : extend && slot != Shape ? -2 : -1;
+    internal static float Maximum(int slot, bool extend) => slot < Hem && extend ? 2 : 1;
+    internal static readonly string[] Names = { "thigh_girth", "calf_girth", "hip_width", "hip_depth",
+        "waist_width", "waist_depth", "waist_height", "waist_curve",
+        "thigh_taper", "thigh_inner", "thigh_outer", "bottoms_hem_fit", "tops_fit",
+        "bottoms_leg_cut", "bottoms_leg_cut_shape" };
+    static readonly List<Il2CppSystem.Action<Global>> Callbacks = new();
+
+    internal static float[] Read()
+    {
+        var global = new GetGlobalParametersQuery().Execute(TextureEditor.Current().editingModel);
+        var map = global.BoneTransformParameters;
+        var values = new float[Names.Length];
+        for (int i = 0; i < values.Length; ++i)
+        {
+            string key = Prefix + Names[i];
+            if (map.ContainsKey(key) && float.IsFinite(map[key]))
+                values[i] = Math.Clamp(map[key], Minimum(i, true), Maximum(i, true));
+        }
+        return values;
+    }
+
+    internal static void Set(int slot, float value)
+    {
+        var context = TextureEditor.Current();
+        string key = Prefix + Names[slot];
+        var callback = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<Il2CppSystem.Action<Global>>(
+            (Action<Global>)(global =>
+            {
+                if (value == 0) global.BoneTransformParameters.Remove(key);
+                else global.BoneTransformParameters[key] = value;
+            }));
+        Callbacks.Add(callback);
+        Signals.Arm();
+        context.ExecuteSyncCommand(new ModifyGlobalParametersCommand(Guid.NewGuid().ToString("N"), callback)
+            .Cast<ISyncCommand<Context.HistoryManagerContext, Model>>());
+        context.FlushPendingHistory(false);
+    }
+
+    // Work in the common bind space, before joint rotations. Every surface uses the same field.
+    sealed class Field
+    {
+        readonly Vector3 hip, knee, ankle, waist, chest;
+        readonly float[] values;
+        readonly float length, waistline, ribs;
+        readonly TopFit top;
+        readonly HorizontalSurface shirt, torso;
+
+        internal Field(SkinnedMeshRenderer body, float[] values, Mesh shirtMesh)
+        {
+            this.values = values;
+            var bones = body.bones;
+            var bind = body.sharedMesh.bindposes;
+            var joints = new Dictionary<string, Vector3>();
+            for (int i = 0; i < bones.Length; i++)
+                if (bones[i] != null) joints[bones[i].name] = bind[i].inverse.MultiplyPoint3x4(Vector3.zero);
+            Vector3 Pair(string name)
+            {
+                Vector3 Joint(string side) => joints.TryGetValue($"J_Adj_{side}_{name}1", out var v)
+                    ? v : joints[$"J_Bip_{side}_{name}"];
+                var a = Joint("L");
+                var b = Joint("R");
+                return new Vector3(MathF.Abs(a.x - b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+            }
+            hip = Pair("UpperLeg");
+            knee = Pair("LowerLeg");
+            ankle = Pair("Foot");
+            chest = joints["J_Adj_C_Chest"];
+            waist = joints["J_Adj_C_Spine"];
+            length = hip.y - knee.y;
+            // On the stock rig the narrowest ring sits just below Chest, above Spine.
+            waistline = chest.y - .20f * (chest.y - waist.y);
+            ribs = chest.y + .65f * (joints["J_Adj_C_UpperChest"].y - chest.y);
+            if (!(length > 0 && knee.y > ankle.y && waist.y > hip.y && chest.y > waist.y &&
+                ribs > chest.y && hip.x > 0 && knee.x > 0 && ankle.x > 0))
+                throw new InvalidOperationException("Incompatible body bind pose");
+            if (values[Top] > 0) top = new TopFit(hip.y, waistline, ribs, length, values[Top]);
+            if (shirtMesh != null && values.Take(Hem).Any(v => v != 0))
+            {
+                float lower = hip.y - .25f * length;
+                shirt = new HorizontalSurface(shirtMesh, lower, waistline, Map);
+                torso = new HorizontalSurface(body.sharedMesh, lower, waistline, Map);
+            }
+        }
+
+        static float Ramp(float x)
+        {
+            x = Math.Clamp(x, 0f, 1f);
+            return x * x * (3 - 2 * x);
+        }
+
+        static float Bell(float y, float start, float peak, float end) =>
+            y < peak ? Ramp((y - start) / (peak - start)) : Ramp((end - y) / (end - peak));
+
+        Vector3 Map(Vector3 p)
+        {
+            float x = p.x, y = p.y;
+            float side = Ramp((1.23f - MathF.Abs(x) / length) / .58f);
+            if (y <= ankle.y || y >= ribs || side == 0) return p;
+            float thigh = .15f * values[0] * Bell(y, knee.y, hip.y - .23f * length, hip.y + .18f * length);
+            float down = (hip.y - y) / length;
+            thigh += .20f * values[8] * Bell(down, -.24f, .16f, .80f);
+            float shin = knee.y - ankle.y;
+            float calf = .16f * values[1] * Bell(y, ankle.y + .07f * shin, knee.y - .32f * shin, knee.y);
+            float pelvis = .10f * Bell(y, hip.y - .49f * length, hip.y, waist.y + .16f * (chest.y - waist.y));
+            float torso = .10f * Bell(y, hip.y, waist.y, chest.y);
+            var leg = y >= knee.y ? Vector3.Lerp(knee, hip, (y - knee.y) / length)
+                : Vector3.Lerp(ankle, knee, (y - ankle.y) / (knee.y - ankle.y));
+            // Smooth odd extension across the midline, including on skirts spanning both legs.
+            float radial = x - leg.x * MathF.Tanh(2 * x / leg.x);
+            p.x += side * ((thigh + calf) * radial + x * (pelvis * values[2] + torso * values[4]));
+            if (values[9] != 0)
+            {
+                // Compress the remaining gap, with a fixed midline even in overdrive.
+                float medial = Ramp(1 - MathF.Abs(x) / leg.x);
+                float inner = Bell(down, .01f, .25f, .56f);
+                p.x *= 1 - .94f * MathF.Tanh(1.15f * values[9]) * inner * medial;
+            }
+            if (values[10] != 0)
+            {
+                float lateral = Ramp(MathF.Abs(x) / leg.x - 1);
+                float outer = Bell(down, -.27f, .17f, .65f);
+                p.x += MathF.Sign(x) * side * .046f * length * values[10] * lateral * outer;
+            }
+            p.z += side * ((thigh + calf) * (p.z - leg.z) + pelvis * values[3] * (p.z - hip.z)
+                + torso * values[5] * (p.z - waist.z));
+            if (y > hip.y && (values[6] != 0 || values[7] != 0))
+            {
+                float band = side * Bell(y, hip.y, waistline, ribs);
+                // Move the actual rings, including fitted garments. The peak slope of
+                // smoothstep is 1.5, so 0.28 * 2 keeps vertical order even in overdrive.
+                float span = values[6] > 0 ? ribs - waistline : waistline - hip.y;
+                p.y += .28f * span * values[6] * band;
+                // Straight garments can slide vertically with almost no silhouette
+                // change. Give the moving ring a shallow taper, shared by all layers.
+                float taper = .08f * MathF.Min(1, MathF.Abs(values[6])) * band;
+                p.x -= x * (.15f * values[7] + taper) * band;
+            }
+            return p;
+        }
+
+        // The stock bind pose has lowered arms. The wrists can be level with the
+        // waist and share the same renderer as the torso, unlike the hands.
+        static bool ArmBone(string name) =>
+            name.Contains("Arm") || name.Contains("Hand") || name.Contains("Shoulder");
+
+        // Even a loose tee can cut across a shaped waistband between its rings.
+        // Leave the zero-fit shirt intact and use only available slack in the inner layer.
+        Vector3 GuardWaistband(Vector3 p)
+        {
+            if (p.y < hip.y - .25f * length || p.y > waistline) return p;
+            var origin = new Vector3(0, p.y, hip.z);
+            float radius = (p - origin).magnitude;
+            if (radius < .1f * length) return p;
+            var ray = (p - origin) / radius;
+            float limit = shirt.Radius(origin, ray) - .006f * length;
+            if (radius <= limit || radius - limit > .04f * length) return p;
+            float inner = torso.Radius(origin, ray) + .012f * length;
+            return inner >= radius ? p : origin + ray * MathF.Max(inner, limit);
+        }
+
+        internal Mesh Copy(SkinnedMeshRenderer renderer, Mesh bodyMesh, bool isTop, bool isBottom)
+        {
+            var source = renderer.sharedMesh;
+            var fit = isBottom && (values[Hem] > 0 || values[Cut] > 0)
+                ? HemFit.Create(renderer, bodyMesh, hip, knee, values[Hem], values[Cut] > 0) : null;
+            Vector3 MapLayer(Vector3 cloth)
+            {
+                var mapped = Map(cloth);
+                if (isBottom && shirt != null && (mapped.x != cloth.x || mapped.y != cloth.y || mapped.z != cloth.z))
+                    return GuardWaistband(mapped);
+                return isTop ? top.Apply(mapped, cloth.y) : mapped;
+            }
+            Vector3 Deform(Vector3 point) => MapLayer(fit == null || values[Hem] == 0 ? point : fit.Apply(point));
+            var protect = renderer.bones.Select(b => b != null && ArmBone(b.name)).ToArray();
+            var weights = source.boneWeights;
+            bool Protected(int i)
+            {
+                if (i >= weights.Length) return false;
+                var skin = weights[i];
+                return skin.weight0 > 0 && protect[skin.boneIndex0] || skin.weight1 > 0 && protect[skin.boneIndex1] ||
+                    skin.weight2 > 0 && protect[skin.boneIndex2] || skin.weight3 > 0 && protect[skin.boneIndex3];
+            }
+            var vertices = source.vertices;
+            var normals = source.normals;
+            var tangents = source.tangents;
+            bool changed = false;
+            const float h = .0002f;
+            for (int i = 0; i < vertices.Length; ++i)
+            {
+                var p = vertices[i];
+                var q = Deform(p);
+                if (q.x == p.x && q.y == p.y && q.z == p.z) continue;
+                if (Protected(i)) continue;
+                vertices[i] = q;
+                changed = true;
+                // Tangents transform by J, normals by its inverse transpose. Preserve split normals.
+                if (normals.Length == 0 && tangents.Length == 0) continue;
+                Vector3 Derivative(Vector3 d) => (Deform(p + d * h) - Deform(p - d * h)) / (2 * h);
+                var u = Derivative(Vector3.right);
+                var v = Derivative(Vector3.up);
+                var w = Derivative(Vector3.forward);
+                if (i < normals.Length)
+                {
+                    var n = normals[i];
+                    normals[i] = (Vector3.Cross(v, w) * n.x + Vector3.Cross(w, u) * n.y + Vector3.Cross(u, v) * n.z).normalized;
+                }
+                if (i < tangents.Length)
+                {
+                    var t = tangents[i];
+                    var dir = (u * t.x + v * t.y + w * t.z).normalized;
+                    tangents[i] = new Vector4(dir.x, dir.y, dir.z, t.w);
+                }
+            }
+            if (top != null && (source == bodyMesh || isBottom))
+                top.Include(vertices.ToArray(), source.triangles.ToArray(), Protected);
+            // Keep the same shirt support even where the new opening removes fabric.
+            if (fit != null && values[Cut] > 0)
+            {
+                var cut = LegCut.Build(source, fit, hip, knee, values[Cut], values[Shape], MapLayer);
+                if (cut != null) return cut;
+            }
+            if (!changed) return null;
+            var copy = Object.Instantiate(source);
+            copy.vertices = vertices;
+            if (normals.Length != 0) copy.normals = normals;
+            if (tangents.Length != 0) copy.tangents = tangents;
+            copy.RecalculateBounds();
+            return copy;
+        }
+    }
+
+    sealed class Layer
+    {
+        readonly List<(SkinnedMeshRenderer Renderer, Mesh Original, Mesh Copy)> owned = new();
+
+        internal void Clear()
+        {
+            foreach (var item in owned)
+            {
+                if (item.Renderer != null && item.Renderer.sharedMesh == item.Copy)
+                    item.Renderer.sharedMesh = item.Original;
+                if (item.Copy != null) Object.Destroy(item.Copy);
+            }
+            owned.Clear();
+        }
+
+        internal bool Apply(Transform root, float[] values)
+        {
+            var renderers = root.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            var body = renderers.FirstOrDefault(r => r.name == "Body" && r.sharedMesh != null);
+            if (body == null) return false;
+            var skin = body.sharedMesh;
+            bool applied = false;
+            // Build the shirt envelope from the final skin and bottoms, independent of hierarchy order.
+            var layers = renderers.Where(r => r.sharedMesh != null && (r == body || Guid.TryParseExact(r.name, "N", out _)))
+                .Select(r =>
+                {
+                    string name = r.sharedMaterial != null ? r.sharedMaterial.name : "";
+                    return (Renderer: r, IsTop: r.sharedMesh.subMeshCount == 1 && name.Contains("_Tops_"),
+                        IsBottom: name.Contains("_Bottoms_"));
+                }).OrderBy(item => item.IsTop).ToArray();
+            var outer = layers.FirstOrDefault(item => item.IsTop).Renderer;
+            var field = new Field(body, values, outer != null && layers.Any(item => item.IsBottom) ? outer.sharedMesh : null);
+            foreach (var (r, isTop, isBottom) in layers)
+            {
+                var original = r.sharedMesh;
+                if (owned.Any(e => e.Copy == original)) continue;
+                var copy = field.Copy(r, skin, isTop && values[Top] > 0, isBottom);
+                if (copy == null) continue;
+                owned.Add((r, original, copy));
+                r.sharedMesh = copy;
+                applied |= r == body;
+            }
+            // Garment controls can be dormant on outfits without a matching mesh.
+            return applied || values.Take(Hem).All(v => v == 0);
+        }
+    }
+
+    static readonly Layer Preview = new(), Export = new();
+    static int seen = -1;
+    internal static string Error { get; private set; }
+    internal static void Invalidate()
+    {
+        EndExport();
+        Preview.Clear();
+        Callbacks.Clear();
+        seen = -1;
+        Error = null;
+    }
+
+    internal static void Tick()
+    {
+        if (exporting != null || !VroidState._inEdit || !VroidState._modelReady || VroidState._modelUpdating ||
+            seen == Signals.ModelVersion) return;
+        try
+        {
+            var values = Read();
+            Preview.Clear();
+            if (values.Any(v => v != 0))
+            {
+                var face = FaceBridgeRuntime.FindFace();
+                if (face == null || !Preview.Apply(face.transform.parent, values))
+                    throw new InvalidOperationException("No active body mesh");
+            }
+            Error = null;
+        }
+        catch (Exception e)
+        {
+            Preview.Clear();
+            Error = e.Message;
+            PluginLog.LogError("Body shape: " + e.Message);
+        }
+        seen = Signals.ModelVersion;
+    }
+
+    static float[] exporting;
+    static bool built;
+    static string exportError;
+    internal static void BeginExport()
+    {
+        ClothingShade.BeginExport();
+        var values = Read();
+        if (!values.Any(v => v != 0)) return;
+        // The booth fires the same rebuild events as the editor. Only the builder may
+        // apply the field there, or the export gets the displacement twice.
+        built = false;
+        exportError = null;
+        exporting = values;
+        Preview.Clear();
+        seen = -1;
+    }
+    internal static void VerifyExport()
+    {
+        ClothingShade.VerifyExport();
+        if (exporting != null && (!built || exportError != null))
+            throw new InvalidOperationException("VRM_BODY_SHAPE: " + (exportError ?? "no body built during export"));
+    }
+
+    internal static void EndExport()
+    {
+        ClothingShade.Reset();
+        exporting = null;
+        Export.Clear();
+    }
+
+    public static void OnBuilt(UnityAvatarBuilder __instance)
+    {
+        ClothingShade.Built(__instance.targetTransform);
+        if (exporting == null) return;
+        try
+        {
+            if (Export.Apply(__instance.targetTransform, exporting)) built = true;
+        }
+        catch (Exception e) { exportError = e.Message; }
+    }
+}

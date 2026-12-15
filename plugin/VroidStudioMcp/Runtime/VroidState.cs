@@ -89,6 +89,7 @@ public static class VroidState
     // captured once and persist across screens (camera Start/OnEnable do not re-fire), so they stay.
     internal static void LeaveEdit()
     {
+        BodyShape.Invalidate();
         FaceBridgeRuntime.Invalidate();
         TextureEditor.Invalidate();
         HairGeometry.Invalidate();

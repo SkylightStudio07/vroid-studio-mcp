@@ -74,6 +74,25 @@ public static class Screenshot
         if (!flipCanonical)
             WritePng(tex, "screenshot.png"); // RenderTexture path reads correctly as-is
     }
+    // Body's height ruler is a translucent horizontal plane in the avatar camera.
+    // Exclude only that renderer for this draw, leaving the editor's next frame intact.
+    private static void RenderWithoutRuler(UnityEngine.RenderTexture rt)
+    {
+        var root = UnityEngine.GameObject.Find("VRoid.Studio.BodyEditor.BodyHeightRulerTransform");
+        if (root == null) return;
+        var ruler = root.GetComponentInChildren<UnityEngine.Renderer>();
+        if (ruler == null || !ruler.enabled || ruler.forceRenderingOff ||
+            ruler.sharedMaterial?.name != "BodyHeightRulerMaterial") return;
+        var camera = AvatarCamera();
+        if (camera == null || camera.targetTexture != rt) return;
+        try
+        {
+            ruler.forceRenderingOff = true;
+            camera.Render();
+        }
+        finally { if (ruler != null) ruler.forceRenderingOff = false; }
+    }
+
     /// <summary>Capture the preview crop. writeFiles=false skips disk entirely but still leaves
     /// the PNG in _lastCanonicalPng for inline (base64) consumers.</summary>
     public static void CaptureScreenshot(bool writeFiles = true)
@@ -84,6 +103,7 @@ public static class Screenshot
         {
             // the 3D-preview RenderTexture (no UI), rendered by the avatar CameraGroup
             UnityEngine.RenderTexture rt = ResolvePreviewRT();
+            if (rt != null && _previewIsViewport) RenderWithoutRuler(rt);
             bool temporary = false;
             bool cameraRender = false;
             if (rt == null)

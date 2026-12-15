@@ -144,7 +144,11 @@ public static class McpHost
                 "- min/max are the UI slider range, not the model's valid domain (preset defaults can sit outside it). set_param " +
                 "clamps to the union of [min,max] and the current value - so it never moves an existing out-of-range default, " +
                 "while still rejecting clearly bogus input - and adds clamped:true when it adjusted the value. With extend=true " +
-                "the limit widens by one slider span on each side and the result carries extended:true when the value is outside [min,max].",
+                "native limits widen by one slider span on each side. Body proportion controls widen from [-1,1] to [-2,2]. " +
+                "bottoms_hem_fit stays in [0,1] and targets separate short leg openings on supported Bottoms meshes. " +
+                "bottoms_leg_cut [0,1] raises and fits those openings. bottoms_leg_cut_shape [-1,1] biases the outer rise from flat to high. " +
+                "tops_fit stays in [0,1] and draws stock shirt panels toward the torso over the waistband. " +
+                "The result carries extended:true when the applied value is outside [min,max].",
             ["tabs"] =
                 "TABS\n" +
                 "- 'Face Sets' is an aggregate tab: it exposes the same underlying parameters as the individual Face tabs. " +
@@ -796,7 +800,20 @@ public static class McpHost
               new[]{"expected_revision"},new[]{"expected_revision"},new(){["expected_revision"]=P("integer","Revision from face_bridge_status.")}),
             T("hair_list", "List active brush/procedural hair groups and strands. Session IDs expire on model/preset changes. Only brush point movement is supported.",
               Array.Empty<string>(), Array.Empty<string>(), new()),
-            T("hair_appearance", "Read native global hair outline width and per-material appearance parameters, IDs and revision. Custom bridge meshes have their own materials.",
+            T("hair_material_set", "Set one shared hair parameter by exact key via native history. Saves a checkpoint, changing the active save path. Verify with hair_appearance.",
+              new[]{"material_id","key","value","expected_revision"},new[]{"material_id","key","value","expected_revision"},
+              new(){["material_id"]=P("string","ID from hair_appearance."),["key"]=P("string","Color, ShadeColor, OutlineColor or NormalMapWeight."),
+                ["value"]=P("string","RGB hex or r,g,b in 0..1 for colors, or 0..1 for NormalMapWeight."),["expected_revision"]=P("integer","Current revision.")}),
+            T("hair_texture_prepare", "Prepare editable shared hair maps via native advanced edit. Checkpoints and changes save path. Re-list texture_targets(section=Hairstyle) before layer I/O.",
+              new[]{"material_id","expected_revision"},new[]{"material_id","expected_revision"},
+              new(){["material_id"]=P("string","ID from hair_appearance."),["expected_revision"]=P("integer","Current revision.")}),
+            T("hair_material_copy", "Duplicate a native shared hair material, optionally enabling alpha blending on the new copy. Checkpoints and changes save path. Assign before saving.",
+              new[]{"material_id","mode","expected_revision"},new[]{"material_id","mode","expected_revision"},
+              new(){["material_id"]=P("string","Source ID from hair_appearance."),["mode"]=P("string","keep, blend or outline (add a width map initialized from a prepared emission layer)."),["expected_revision"]=P("integer","Current revision.")}),
+            T("hair_group_material", "Assign a shared hair material to one brush group. Preserves strand overrides. Checkpoints and changes save path.",
+              new[]{"group_id","material_id","expected_revision"},new[]{"group_id","material_id","expected_revision"},
+              new(){["group_id"]=P("string","Current brush group ID from hair_list."),["material_id"]=P("string","ID from hair_appearance."),["expected_revision"]=P("integer","Current revision.")}),
+            T("hair_appearance", "Read native global hair outline width, shared material IDs, maps, overrides, appearance parameters and revision. Custom bridge meshes have their own materials.",
               Array.Empty<string>(), Array.Empty<string>(), new()),
             T("hair_body_probe", "Read-only export of active avatar world-space triangle meshes and head transform into workspace_root/hair-probes for offline hair/body collision analysis. Bounded to 350000 vertices and 1500000 triangle indices; no geometry mutation.",
               Array.Empty<string>(), Array.Empty<string>(), new()),
@@ -1000,16 +1017,17 @@ public static class McpHost
               "(e.g. 'Face/Irises/L Eye'), or by its short name/label (numeric: 'Iris Size (X)'; colors: 'L Eye', 'Main Color'), " +
               "or by its numeric 'index' (valid only for the category you just entered). " +
               "value: a float as a string for 'float'/'combined', or a color as '#RRGGBB' (or 'r,g,b' in 0..1) for 'color'. " +
-              "Blocks until applied. Returns {index,label,value}. extend=true allows a numeric value up to one slider span beyond " +
-              "[min,max] (the engine extrapolates the shape; results outside the slider range are not guaranteed to look sane, " +
-              "check the preview); the result then carries extended:true.",
+              "Blocks until applied. Returns {index,label,value}. extend=true allows one extra slider span on each side for " +
+              "native sliders and [-2,2] for body proportions. bottoms_hem_fit, bottoms_leg_cut and tops_fit stay in [0,1]. " +
+              "bottoms_leg_cut_shape stays in [-1,1]. Check the preview for clipping. " +
+              "Values outside [min,max] return extended:true.",
               new[] { "section", "category", "index", "value", "extend" }, new[] { "section", "category", "index", "value" },
               new()
               {
                   ["section"] = EnumSchema("Section label.", sections),
                   ["category"] = P("string", "Category/tab name from categories()."),
                   ["index"] = P("string", "Global path from enter() (e.g. \"Face/Irises/L Eye\"), or a short name/label (e.g. \"L Eye\", \"Iris Size (X)\"), or a numeric index as a string."),
-                  ["extend"] = P("boolean", "Allow a numeric value up to one slider span beyond [min,max]. Default false clamps to the slider range."),
+                  ["extend"] = P("boolean", "Allow an extra native slider span on each side or [-2,2] for body proportions. No effect on garment fit or leg cut controls. Default false. Existing values can be written back."),
                   ["value"] = new Dictionary<string, object>
                   {
                       ["description"] = "Float for numeric parameters, or '#RRGGBB' / 'r,g,b' (0..1) for color.",

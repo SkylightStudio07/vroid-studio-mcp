@@ -13,6 +13,8 @@ public static class FaceBridgeRuntime
     public sealed class Package
     {
         public string schema {get;set;}
+        public bool accessories_only {get;set;}
+        public Dictionary<string,float[][]> source_to_bind {get;set;}
         public int vertex_count {get;set;}
         public string topology_sha256 {get;set;}
         public float[][] delta_open {get;set;}
@@ -28,6 +30,10 @@ public static class FaceBridgeRuntime
     {
         public string name {get;set;}
         public string bone_name {get;set;}
+        public Skin skin {get;set;}
+        public float[] shade_rgb {get;set;}
+        public float outline_width_m {get;set;}
+        public float[] outline_rgb {get;set;}
         public float[][] base_world {get;set;}
         public float[][] open_world {get;set;}
         public float[][] half_world {get;set;}
@@ -37,19 +43,35 @@ public static class FaceBridgeRuntime
         public int[] bind_vertices {get;set;}
         public string rgba_png {get;set;}
     }
+    public sealed class Skin
+    {
+        public string[] bones {get;set;}
+        public int[][] joints {get;set;}
+        public float[][] weights {get;set;}
+        public float[][] export_rest_world {get;set;}
+    }
     static SkinnedMeshRenderer Face,Extra;
     static Mesh Original,Applied;
     static Il2CppReferenceArray<Material> OriginalMaterials;
     static readonly List<UnityEngine.Object> Owned=new();
     static int SeenVersion=-1;
     static string LastError,AppliedHash;
-    internal static bool Active=>Applied!=null&&Face!=null&&Face.sharedMesh==Applied;
+    static Dictionary<string,Matrix4x4> AccessoryMaps;
+    internal static object AccessoryBinding => AccessoryMaps==null ? null : new
+    {
+        sha256=AppliedHash,
+        source_to_current=AccessoryMaps.ToDictionary(k=>k.Key,k=>Enumerable.Range(0,4)
+            .Select(i=>new[]{k.Value[i,0],k.Value[i,1],k.Value[i,2],k.Value[i,3]}).ToArray()),
+        rest_world=RestWorld(Face,Original).Select(v=>new[]{v.x,v.y,v.z}).ToArray()
+    };
+    internal static bool Active=>Face!=null&&(Applied!=null?Face.sharedMesh==Applied:
+        AppliedHash!=null&&Face.sharedMesh==Original&&Extra!=null&&Extra.sharedMesh!=null);
     internal static string Error=>LastError;
     internal static string ActiveHash=>AppliedHash;
     internal static int AddedVertices=>Extra?.sharedMesh?.vertexCount??0;
     static Vector3 V(float[] p)=>new(p[0],p[1],p[2]);
-    internal static bool BindingSupported(string name)=>name==null||name=="J_Bip_C_UpperChest"||name=="J_Bip_C_Neck"
-        ||name=="J_Bip_L_LowerArm"||name=="J_Bip_R_LowerArm";
+    internal static bool BindingSupported(string name)=>name==null||name=="J_Bip_C_Head"||name=="J_Bip_C_UpperChest"||name=="J_Bip_C_Neck"
+        ||name=="J_Bip_L_LowerArm"||name=="J_Bip_R_LowerArm"||name=="J_Bip_C_Hips";
 
     internal static Package Parse(byte[] bytes)
     {
@@ -63,23 +85,72 @@ public static class FaceBridgeRuntime
                 if(v==null||v.Length!=dimension||v.Any(x=>!float.IsFinite(x)||Math.Abs(x)>bound))
                     throw new ArgumentException("FACE_PACKAGE_GEOMETRY: invalid finite vector");
         }
-        Vectors(p.delta_open,p.vertex_count,3,.03f);Vectors(p.delta_half,p.vertex_count,3,.03f);Vectors(p.delta_closed,p.vertex_count,3,.03f);
-        Vectors(p.reference_neutral_offset,p.vertex_count,3,.1f);
         Vectors(p.reference_rest_world,p.vertex_count,3,3);
-        if(p.closure_mask==null||p.closure_mask.Length!=p.vertex_count)throw new ArgumentException("FACE_PACKAGE_GEOMETRY: closure mask mismatch");
+        if(p.source_to_bind!=null)
+        {
+            if(!p.accessories_only||p.source_to_bind.Count>p.additions.Length)
+                throw new ArgumentException("FACE_PACKAGE_GEOMETRY: invalid accessory source maps");
+            foreach(var (name,rows) in p.source_to_bind)
+            {
+                Vectors(rows,4,4,3);
+                if(!p.additions.Any(a=>a?.bone_name==name)||!rows[3].SequenceEqual(new float[]{0,0,0,1})
+                    ||Math.Abs(RigidAccessories.Matrix(rows).determinant)<1e-8f)
+                    throw new ArgumentException("FACE_PACKAGE_GEOMETRY: invalid accessory source transform");
+            }
+        }
+        if(p.accessories_only)
+        {
+            if(p.additions.Length==0||p.skin_png!=null||p.delta_open!=null||p.delta_half!=null||p.delta_closed!=null
+                ||p.reference_neutral_offset!=null||p.closure_mask!=null)
+                throw new ArgumentException("FACE_PACKAGE_SCHEMA: accessories only requires rigid additions without face edits");
+        }
+        else
+        {
+            Vectors(p.delta_open,p.vertex_count,3,.03f);Vectors(p.delta_half,p.vertex_count,3,.03f);Vectors(p.delta_closed,p.vertex_count,3,.03f);
+            Vectors(p.reference_neutral_offset,p.vertex_count,3,.1f);
+            if(p.closure_mask==null||p.closure_mask.Length!=p.vertex_count)throw new ArgumentException("FACE_PACKAGE_GEOMETRY: closure mask mismatch");
+            CheckPng(p.skin_png);
+        }
         int total=0;
         foreach(var a in p.additions)
         {
-            if(!BindingSupported(a.bone_name))
+            if(a==null||!BindingSupported(a.bone_name)||(p.accessories_only&&a.bone_name==null))
                 throw new ArgumentException("FACE_PACKAGE_GEOMETRY: unsupported additional binding bone");
-            int n=a.open_world?.Length??0;total+=n;
-            if(n<3||total>60000||a.triangles==null||a.triangles.Length%3!=0||a.triangles.Length>360000
-                ||a.triangles.Any(i=>i<0||i>=n)||a.bind_vertices==null||a.bind_vertices.Length!=n||a.bind_vertices.Any(i=>i<0||i>=p.vertex_count))
+            int n=a.base_world?.Length??0;total+=n;
+            if(n<3||total>(p.accessories_only?120000:60000)||a.triangles==null||a.triangles.Length<3||a.triangles.Length%3!=0||a.triangles.Length>360000
+                ||a.triangles.Any(i=>i<0||i>=n))
                 throw new ArgumentException("FACE_PACKAGE_GEOMETRY: invalid added mesh");
-            Vectors(a.base_world,n,3,3);Vectors(a.open_world,n,3,3);Vectors(a.half_world,n,3,3);Vectors(a.closed_world,n,3,3);Vectors(a.uv,n,2,1.01f);
+            Vectors(a.base_world,n,3,3);Vectors(a.uv,n,2,1.01f);
+            if(!p.accessories_only&&(a.skin!=null||a.shade_rgb!=null))
+                throw new ArgumentException("FACE_PACKAGE_GEOMETRY: garment fields require accessories_only");
+            if(a.shade_rgb is { } shade && (shade.Length!=3||shade.Any(c=>!float.IsFinite(c)||c<0||c>1)))
+                throw new ArgumentException("FACE_PACKAGE_GEOMETRY: invalid shade");
+            if(a.skin is { } skin)
+            {
+                if(skin.bones==null||skin.bones.Length is <1 or >64||skin.bones.Distinct().Count()!=skin.bones.Length||
+                   skin.bones.Any(b=>b==null||b.Length>100||!(b.StartsWith("J_Bip_",StringComparison.Ordinal)||b.StartsWith("J_Sec_",StringComparison.Ordinal)))||
+                   skin.joints==null||skin.joints.Length!=n||skin.joints.Any(row=>row==null||row.Length!=4||row.Any(i=>i<0||i>=skin.bones.Length)))
+                    throw new ArgumentException("FACE_PACKAGE_GEOMETRY: invalid skin joints");
+                Vectors(skin.weights,n,4,1);
+                Vectors(skin.export_rest_world,n,3,3);
+                if(skin.weights.Any(row=>row.Any(w=>w<0)||Math.Abs(row.Sum()-1)>1e-5f))
+                    throw new ArgumentException("FACE_PACKAGE_GEOMETRY: invalid skin weights");
+            }
+            if(p.accessories_only)
+            {
+                if(!float.IsFinite(a.outline_width_m)||a.outline_width_m<0||a.outline_width_m>.003f||
+                    (a.outline_width_m>0&&a.outline_rgb==null)||(a.outline_rgb!=null&&
+                    (a.outline_rgb.Length!=3||a.outline_rgb.Any(c=>!float.IsFinite(c)||c<0||c>1))))
+                    throw new ArgumentException("FACE_PACKAGE_GEOMETRY: invalid accessory outline");
+            }
+            else
+            {
+                if(a.bind_vertices==null||a.bind_vertices.Length!=n||a.bind_vertices.Any(i=>i<0||i>=p.vertex_count))
+                    throw new ArgumentException("FACE_PACKAGE_GEOMETRY: invalid added mesh binding");
+                Vectors(a.open_world,n,3,3);Vectors(a.half_world,n,3,3);Vectors(a.closed_world,n,3,3);
+            }
             CheckPng(a.rgba_png);
         }
-        CheckPng(p.skin_png);
         return p;
     }
     static void CheckPng(string value)
@@ -100,20 +171,30 @@ public static class FaceBridgeRuntime
         }
         return FaceBridge.Hash(stream.ToArray());
     }
-    internal static void ValidateTarget(Package p)
+    static IEnumerable<Vector3> RestWorld(SkinnedMeshRenderer face,Mesh mesh)
+    {
+        var transforms=face.bones;var poses=mesh.bindposes;var weights=mesh.boneWeights;var vertices=mesh.vertices;
+        var matrices=new Matrix4x4[transforms.Length];for(int i=0;i<matrices.Length;i++)matrices[i]=transforms[i].localToWorldMatrix*poses[i];
+        for(int i=0;i<vertices.Length;i++)yield return SkinMatrix(weights[i],matrices).MultiplyPoint3x4(vertices[i]);
+    }
+    internal static void ValidateTarget(Package p)=>ValidateTarget(p,false);
+    static void ValidateTarget(Package p,bool bound)
     {
         var face=FindFace();if(face==null)throw new InvalidOperationException("FACE_NOT_READY: native Face renderer unavailable");
         var mesh=Active&&face==Face?Original:face.sharedMesh;
         if(mesh.vertexCount!=p.vertex_count||Topology(mesh)!=p.topology_sha256)
             throw new ArgumentException("FACE_TOPOLOGY_MISMATCH: package belongs to a different source face mesh");
         if(!face.bones.Any(b=>b!=null&&b.name=="J_Bip_C_Head"))throw new ArgumentException("FACE_RIG_MISMATCH: head bone missing");
-        var transforms=face.bones;var poses=mesh.bindposes;var weights=mesh.boneWeights;var vertices=mesh.vertices;
-        var matrices=new Matrix4x4[transforms.Length];for(int i=0;i<matrices.Length;i++)matrices[i]=transforms[i].localToWorldMatrix*poses[i];
-        for(int i=0;i<vertices.Length;i++)
-            if((SkinMatrix(weights[i],matrices).MultiplyPoint3x4(vertices[i])-V(p.reference_rest_world[i])).sqrMagnitude>.00000001f)
-                throw new ArgumentException("FACE_SOURCE_POSE_MISMATCH: restore source face/body parameters or export a new package");
-        foreach(var name in p.additions.Select(a=>a.bone_name).Where(n=>n!=null).Distinct())
-            if(!face.transform.root.GetComponentsInChildren<Transform>(true).Any(t=>t.name==name))
+        if(!bound)
+        {
+            int i=0;
+            foreach(var vertex in RestWorld(face,mesh))
+                if((vertex-V(p.reference_rest_world[i++])).sqrMagnitude>.00000001f)
+                    throw new ArgumentException("FACE_SOURCE_POSE_MISMATCH: restore source face/body parameters or export a new package");
+        }
+        var rig=face.transform.root.GetComponentsInChildren<Transform>(true).Select(t=>t.name).ToHashSet();
+        foreach(var name in p.additions.SelectMany(a=>(a.skin?.bones??Array.Empty<string>()).Append(a.bone_name)).Where(n=>n!=null).Distinct())
+            if(!rig.Contains(name))
                 throw new ArgumentException("FACE_RIG_MISMATCH: additional binding bone missing: "+name);
     }
     internal static void Reset()
@@ -125,7 +206,7 @@ public static class FaceBridgeRuntime
             for(int i=0;i<weights.Length;i++)Face.SetBlendShapeWeight(i,weights[i]);
         }
         foreach(var o in Owned)if(o!=null)UnityEngine.Object.Destroy(o);
-        Owned.Clear();Face=null;Extra=null;Original=null;Applied=null;OriginalMaterials=null;AppliedHash=null;
+        Owned.Clear();Face=null;Extra=null;Original=null;Applied=null;OriginalMaterials=null;AppliedHash=null;AccessoryMaps=null;
     }
     internal static void Invalidate(){Reset();SeenVersion=-1;LastError=null;}
     static Matrix4x4 SkinMatrix(BoneWeight weights,Matrix4x4[] bones)
@@ -167,8 +248,16 @@ public static class FaceBridgeRuntime
     {
         Reset();SeenVersion=Signals.ModelVersion;LastError=null;
         var bytes=FaceBridge.Stored()??FaceBridge.Carry();if(bytes==null)return;
-        var package=Parse(bytes);ValidateTarget(package);
+        var package=Parse(bytes);
+        var hash=FaceBridge.Hash(bytes);
+        ValidateTarget(package,package.accessories_only&&FaceBridge.Binding!=null);
         Face=FindFace();Original=Face.sharedMesh;OriginalMaterials=Face.sharedMaterials;
+        if(package.accessories_only)
+        {
+            Extra=RigidAccessories.Create(Face,package.additions,Texture,Owned,hash,package.source_to_bind,out AccessoryMaps);
+            AppliedHash=hash;
+            return;
+        }
         var currentWeights=new float[Original.blendShapeCount];for(int i=0;i<currentWeights.Length;i++)currentWeights[i]=Face.GetBlendShapeWeight(i);
         var boneTransforms=Face.bones;var bindposes=Original.bindposes;var originalVertices=Original.vertices;var boneWeights=Original.boneWeights;
         var boneMatrices=new Matrix4x4[boneTransforms.Length];for(int i=0;i<boneMatrices.Length;i++)boneMatrices[i]=boneTransforms[i].localToWorldMatrix*bindposes[i];
@@ -259,11 +348,11 @@ public static class FaceBridgeRuntime
         extraMesh.RecalculateNormals();extraMesh.RecalculateBounds();
         var go=new GameObject("MCPFaceBridge.Details");Owned.Add(go);go.layer=Face.gameObject.layer;go.transform.SetParent(Face.transform,false);
         Extra=go.AddComponent<SkinnedMeshRenderer>();Extra.bones=extraBones.ToArray();Extra.rootBone=Face.rootBone;Extra.sharedMesh=extraMesh;Extra.sharedMaterials=addMaterials.ToArray();Extra.updateWhenOffscreen=true;
-        AppliedHash=FaceBridge.Hash(bytes);CopyWeights();
+        AppliedHash=hash;CopyWeights();
     }
     static void CopyWeights()
     {
-        if(!Active||Extra==null)return;
+        if(Applied==null||!Active||Extra==null)return;
         for(int i=0;i<Face.sharedMesh.blendShapeCount;i++)Extra.SetBlendShapeWeight(i,Face.GetBlendShapeWeight(i));
     }
     internal static void Tick()

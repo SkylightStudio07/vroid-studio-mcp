@@ -110,6 +110,13 @@ public class Plugin : BasePlugin
         var keepBlob = new HarmonyMethod(typeof(FaceBridge).GetMethod(nameof(FaceBridge.KeepBlob), BindingFlags.Public | BindingFlags.Static));
         PatchByTypeName("VRoidCore.Common.SpecificTypes.GarbageCollector", "Run", keepBlob, prefix: true);
         PatchByTypeName("VRoidCore.Common.SpecificTypes.GarbageCollector", "SweepBlobs", keepBlob, prefix: true);
+        PatchByTypeName("VRoidCore.Editing.History.Command.DuplicateMaterialCommand", "ModifyBaseCollection",
+            new HarmonyMethod(typeof(HairMaterials).GetMethod(nameof(HairMaterials.OnDuplicate))));
+        PatchByTypeName("VRoidCore.Editing.GraphMaterialBuilder", "SetupNodeAux",
+            new HarmonyMethod(typeof(HairMaterials).GetMethod(nameof(HairMaterials.OnMaterialBuilt))));
+
+        PatchByTypeName("VRoidCore.ModelIR.Builder.Unity.UnityAvatarBuilder", "Build",
+            new HarmonyMethod(typeof(BodyShape).GetMethod(nameof(BodyShape.OnBuilt))));
 
         // capture camera objects
         // REAL "model loaded" signal: VRoidCoreModelUpdater.IsUpdatingModel true -> false
@@ -205,6 +212,8 @@ public class Plugin : BasePlugin
         // the renderer (see Runtime/WindowBackground.cs).
         WindowBackground.Tick();
         RenderQuality.Tick();
+        BodyShape.Tick();
+        ClothingShade.Tick();
         FaceBridgeRuntime.Tick();
         if (!UnityEngine.Application.runInBackground) UnityEngine.Application.runInBackground = true;
         _refreshDepth = 0;

@@ -16,18 +16,24 @@ namespace VroidStudioMcp;
 public static class FaceBridge
 {
     internal const string BlobKey="com.kokokoshka.face-bridge.v1";
+    const string BindKey="com.kokokoshka.accessory-bind.v1";
     internal static int Kept;
     public static void KeepBlob(GarbageCollector __instance)
     {
         try
         {
             var blobs=__instance.collection?.Blob?.Blobs;
-            if(blobs!=null&&blobs.ContainsKey(BlobKey)&&__instance.visitedBlobs.Add(BlobKey))Kept++;
+            if(blobs==null)return;
+            if(blobs.ContainsKey(ClothingColors.ShadeKey))__instance.visitedBlobs.Add(ClothingColors.ShadeKey);
+            if(!blobs.ContainsKey(BlobKey))return;
+            if(__instance.visitedBlobs.Add(BlobKey))Kept++;
+            if(blobs.ContainsKey(BindKey))__instance.visitedBlobs.Add(BindKey);
         }
         catch(Exception e){PluginLog.LogError("face bridge keep: "+e.Message);}
     }
     const string PaintGroup="TransferableGroupType.N00.Level1.FacePaint",SkinGroup="TransferableGroupType.N00.Level1.FaceSkin";
     static byte[] Held;
+    internal static byte[] Binding {get;private set;}
     static string HeldId;
     static IntPtr HeldContext;
     internal static int Carried;
@@ -49,7 +55,12 @@ public static class FaceBridge
     static Transferable Holder()=>Holder(out _);
     static Transferable Fallback(out string id)=>Leaf((info,t)=>info.GroupType==PaintGroup,out id)??Leaf((info,t)=>info.GroupType==SkinGroup,out id);
     internal static Transferable Carrier()=>Holder()??Fallback(out _);
-    internal static void Forget(){Held=null;HeldId=null;HeldContext=IntPtr.Zero;}
+    internal static void Forget(){Held=null;Binding=null;HeldId=null;HeldContext=IntPtr.Zero;}
+    internal static void RememberBinding(byte[] data)
+    {
+        Holder().Collection.Blob.Blobs[BindKey]=new Il2CppStructArray<byte>(data);
+        Binding=data;
+    }
     // A preset change replaces the carrier with one that has no package. The package belongs to
     // the model, so move it to the replacement in place: no history entry, undo stays intact.
     // A carrier that is still active without the package means removal or undo; respect that.
@@ -59,6 +70,8 @@ public static class FaceBridge
         if(HeldContext!=TextureEditor.Current().Pointer||Leaf((info,t)=>info.Id==HeldId)!=null){Forget();return null;}
         var target=Fallback(out var id);if(target==null)return null;
         target.Collection.Blob.Blobs[BlobKey]=new Il2CppStructArray<byte>(Held);
+        if(Binding!=null)target.Collection.Blob.Blobs[BindKey]=new Il2CppStructArray<byte>(Binding);
+        else target.Collection.Blob.Blobs.Remove(BindKey);
         HeldId=id;Carried++;
         PluginLog.LogInfo("face bridge: package carried to replacement "+HeldId);
         return Held;
@@ -66,9 +79,17 @@ public static class FaceBridge
     internal static byte[] Stored()
     {
         var carrier=Holder(out var id);if(carrier==null)return null;
-        var native=carrier.Collection.Blob.Blobs[BlobKey];
+        var blobs=carrier.Collection.Blob.Blobs;
+        var native=blobs[BlobKey];
         if(native.Length>32*1024*1024) throw new ArgumentException("FACE_PACKAGE_LIMIT: maximum 32 MiB");
         var bytes=new byte[native.Length];for(int i=0;i<bytes.Length;i++) bytes[i]=native[i];
+        Binding=null;
+        if(blobs.ContainsKey(BindKey))
+        {
+            var bind=blobs[BindKey];
+            if(bind.Length>4096)throw new ArgumentException("FACE_RIG_MISMATCH: oversized accessory binding");
+            Binding=new byte[bind.Length];for(int i=0;i<bind.Length;i++)Binding[i]=bind[i];
+        }
         Held=bytes;HeldId=id;HeldContext=TextureEditor.Current().Pointer;
         return bytes;
     }
@@ -98,6 +119,7 @@ public static class FaceBridge
         if(expected!=TextureEditor.Revision)throw new ArgumentException("STALE_FACE_TARGET: expected_revision must match current revision");
         var ctx=TextureEditor.Current();var carrier=Carrier()??throw new InvalidOperationException("FACE_TARGET_MISSING: no face item can hold the package");var transfer=carrier.CloneSpecificDeep();
         transfer.Collection.Blob.Blobs[BlobKey]=new Il2CppStructArray<byte>(bytes);
+        transfer.Collection.Blob.Blobs.Remove(BindKey);
         Signals.Arm();
         ctx.ExecuteSyncCommand(new ReplaceTransferableCommand(transfer).Cast<ISyncCommand<Context.HistoryManagerContext,Model>>());
         ctx.FlushPendingHistory(false);
@@ -107,7 +129,8 @@ public static class FaceBridge
     {
         if(expected!=TextureEditor.Revision)throw new ArgumentException("STALE_FACE_TARGET: expected_revision must match current revision");
         var ctx=TextureEditor.Current();var carrier=Holder()??throw new InvalidOperationException("FACE_TARGET_MISSING");
-        var transfer=carrier.CloneSpecificDeep();transfer.Collection.Blob.Blobs.Remove(BlobKey);Forget();
+        var transfer=carrier.CloneSpecificDeep();transfer.Collection.Blob.Blobs.Remove(BlobKey);
+        transfer.Collection.Blob.Blobs.Remove(BindKey);Forget();
         Signals.Arm();ctx.ExecuteSyncCommand(new ReplaceTransferableCommand(transfer).Cast<ISyncCommand<Context.HistoryManagerContext,Model>>());ctx.FlushPendingHistory(false);return ctx._revision;
     }
     internal static object ExportStored()
@@ -151,7 +174,10 @@ public static class FaceBridge
                     joints[t.name] = new { position = new[] {t.position.x,t.position.y,t.position.z}, rotation = new[] {t.rotation.x,t.rotation.y,t.rotation.z,t.rotation.w} };
         string path = Path.Combine(TextureEditor.Workspace,"face-bridge","probe-"+Guid.NewGuid().ToString("N")+".json");
         Directory.CreateDirectory(Path.GetDirectoryName(path));
-        File.WriteAllText(path,JsonSerializer.Serialize(new Dictionary<string,object> { ["renderers"]=items, ["joints"]=joints, ["model_path"]=FileOps.CurrentModelPath(),["revision"]=ctx._revision }));
+        var probe=new Dictionary<string,object> { ["renderers"]=items, ["joints"]=joints, ["model_path"]=FileOps.CurrentModelPath(),["revision"]=ctx._revision };
+        if(FaceBridgeRuntime.Active && FaceBridgeRuntime.AccessoryBinding is { } binding)
+            probe["accessory_binding"]=binding;
+        File.WriteAllText(path,JsonSerializer.Serialize(probe));
         return new Dictionary<string,object>{["probe_path"]=path,["renderers"]=items.Count};
     }
 }

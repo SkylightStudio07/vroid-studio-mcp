@@ -30,6 +30,10 @@ plugin/VroidStudioMcp/
     Categories.cs           // tabs, search, counters
     Presets.cs              // preset selection/reset, preset display name
     Parameters.cs           // ParamRef + assembly/serialization of category parameters and colors (enter payload)
+    BodyShape.cs            // persistent Body controls and shared preview/export mesh deformation
+    HemFit.cs               // short leg openings and horizontal triangle intersections
+    LegCut.cs               // curved leg openings, triangle refinement and skin weight interpolation
+    TopFit.cs               // shirt fit around the shaped torso and bottoms
     ParamCodec.cs           // color/numbers: Hex/TryParseColor/TryParseFinite/TryDbl/SafeNum
     Colors.cs               // color registry, universal setter
     Camera.cs               // AvatarCameraPosition + region and angle presets (frame)
@@ -42,12 +46,15 @@ plugin/VroidStudioMcp/
     TextureEditor.cs        // editable image queries, bounded PNG I/O, history commands, backups
     CustomItems.cs          // read-only installed custom-item discovery
     HairGeometry.cs         // hair queries, scoped point snapshots and stock point-move commands
-    HairAppearance.cs       // native global hair outline width and material color history commands
+    HairAppearance.cs       // global hair outline width and shared color/normal parameters
+    HairMaterials.cs        // material duplication, brush group assignment and fringe draw order
+    HairTextures.cs         // native hair image preparation, width maps and shared image paths
     HairBodyProbe.cs        // bounded read-only avatar triangle export for hair/body analysis
     Expressions.cs          // native expression settings and temporary expression preview
     FaceBridge.cs           // source probes, validation, embedded package history operations, blob keep/carry
     VrmExport.cs            // VRM 0.x/1.0 export through the export screen, without the file dialog
     FaceBridgeRuntime.cs    // owned renderer restoration and sampled morph/material fitting
+    RigidAccessories.cs     // opaque rigid additions that leave the native face renderer untouched
   Commands/
     CommandServer.cs        // TCP 127.0.0.1:17890, string protocol, main-thread queue + response
     CommandDispatcher.cs    // thin router: queue, watchdog, method→handler registry, Test* hooks
@@ -66,7 +73,7 @@ plugin/VroidStudioMcp/
       TextureHandlers.cs    // texture prepare/read/export/import/restore; checkpoint and verification
       CustomItemHandlers.cs // custom_item_list
       HairHandlers.cs       // hair list/get/move/restore; revision, rebuild and render checks
-      HairAppearanceHandlers.cs // checkpointed outline edits and appearance inspection
+      HairAppearanceHandlers.cs // checkpointed hair appearance and material operations
       ExpressionHandlers.cs // raw expression list/set/preview; native range and revision checks
       FaceBridgeHandlers.cs // face probe/import/status/restore; checkpoint and stable preview
   MCP/

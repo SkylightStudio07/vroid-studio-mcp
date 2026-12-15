@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using VRoidCore.Common.SpecificTypes;
 using VRoidCore.Editing;
@@ -14,23 +15,43 @@ public static class HairAppearance
     internal static float Width() => new GetGlobalParametersQuery().Execute(TextureEditor.Current().editingModel)
         .ShadingParameters.HairParameterSet.OutlineWidth;
 
-    private static SharedHairMaterialPath Material(string id)
+    internal static SharedHairMaterialPath Material(string id)
     {
         if (!new GetGlobalParametersQuery().Execute(TextureEditor.Current().editingModel).HairMaterials.ContainsKey(id ?? ""))
             throw new ArgumentException("Unknown current hair material ID");
         return new SharedHairMaterialPath(id);
     }
-    internal static UnityEngine.Color OutlineColor(string id) => new GetMaterialColorQuery(Material(id),"OutlineColor")
+    internal static UnityEngine.Color GetColor(string id, string key) => new GetMaterialColorQuery(Material(id),key)
         .Execute(TextureEditor.Current().editingModel);
-    internal static long SetOutlineColor(string id, UnityEngine.Color color)
+    internal static long SetColor(string id, string key, UnityEngine.Color color)
     {
         var path = Material(id);
         var context = TextureEditor.Current();
         Signals.Arm();
-        context.ExecuteSyncCommand(new SetMaterialColorCommand(path,"OutlineColor",color)
+        context.ExecuteSyncCommand(new SetMaterialColorCommand(path,key,color)
             .Cast<ISyncCommand<Context.HistoryManagerContext,Model>>());
         context.FlushPendingHistory(false);
         return context._revision;
+    }
+
+    internal static float NormalWeight(string id) => new GetMaterialFloatQuery(Material(id),"NormalMapWeight")
+        .Execute(TextureEditor.Current().editingModel);
+
+    internal static long SetNormalWeight(string id, float weight)
+    {
+        var context = TextureEditor.Current();
+        var command = new SetMaterialFloatCommand(Material(id),"NormalMapWeight",weight);
+        Signals.Arm();
+        context.ExecuteSyncCommand(command.Cast<ISyncCommand<Context.HistoryManagerContext,Model>>());
+        context.FlushPendingHistory(false);
+        return context._revision;
+    }
+
+    internal static string[] MaterialIds(Global global)
+    {
+        var keys = new Il2CppStringArray(global.HairMaterials.Count);
+        global.HairMaterials.Keys.CopyTo(keys,0);
+        return keys.ToArray();
     }
 
     internal static object State()
@@ -64,7 +85,9 @@ public static class HairAppearance
             foreach (var section in new VRoidCore.Editing.Query.AdvancedEdit.GetHairMaterialQuery(path).Execute(context.editingModel).sections)
                 Visit(section,0);
             materials.Add(new Dictionary<string,object> { ["material_id"] = material.SharedHairMaterialId,
-                ["name"] = material.Name, ["parameters"] = parameters });
+                ["name"] = material.Name, ["parameters"] = parameters,
+                ["blend"] = HairMaterials.Blended(material.SharedHairMaterialId),
+                ["textures"] = HairTextures.Describe(material.SharedHairMaterialId) });
         }
         return new Dictionary<string,object> { ["revision"] = context._revision, ["outline_width"] = Width(),
             ["materials"] = materials };

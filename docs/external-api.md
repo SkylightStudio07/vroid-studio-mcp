@@ -149,10 +149,101 @@ Setting: `set_param(section, category, <path|label|key|index>, value)`, dispatch
 accepted. `r,g,b` must be in 0..1; `NaN`/`Infinity` are rejected (they send the engine into an
 infinite rebuild). Numeric read-back is rounded to 3 digits as in the UI; writes are clamped to the
 union of `[min,max]` and the current value; the color echo is normalized to `#RRGGBB`. The optional
-fifth argument `extend=true` widens the numeric limit by one slider span on each side (overdrive past
-the UI slider; the engine extrapolates) and the result carries `extended:true`.
+fifth argument `extend=true` widens native slider limits by one slider span on each side.
+The plugin Body controls have their own limits below. The result carries `extended:true`
+when the applied value exceeds the normal range.
+
+### Body proportions
+
+Use the tab name returned by `categories("Body")` in the app's current language. Its
+`enter` response includes fifteen additional `float` parameters. The eleven body proportions
+accept **−1 to +1** by default and **−2 to +2** with `extend=true`.
+`bottoms_hem_fit`, `bottoms_leg_cut` and `tops_fit` always accept **0 to 1**.
+`bottoms_leg_cut_shape` always accepts **−1 to +1**. The result includes `extended:true` for
+values outside the normal range and `clamped:true` when the request was adjusted.
+As with other sliders, an existing extended value can be written back unchanged.
+All zeros leave native meshes in use. For width, depth and girth, positive values
+increase the dimension and negative values reduce it.
+
+| Stable key and label | Effect |
+| --- | --- |
+| `hip_width` | Side-to-side width across the pelvis |
+| `hip_depth` | Front-to-back depth at the pelvis |
+| `thigh_girth` | Both upper thighs, fading to zero at the knees |
+| `thigh_taper` | Add (+) or remove (−) girth near the hip, fading to zero before the knee. Adds to `thigh_girth` |
+| `thigh_inner` | Narrow (+) or widen (−) the inner gap symmetrically, fading by mid-thigh. Keeps outer width fixed |
+| `thigh_outer` | Widen (+) or narrow (−) the upper outer contour, blending into the pelvis and leaving the inner gap alone |
+| `bottoms_hem_fit` | Pull supported shorts openings toward the thigh, from original fit (0) to close fit (1) |
+| `bottoms_leg_cut` | Raise both shorts openings along a curve from the existing hem (0) to a fitted sports brief (1) |
+| `bottoms_leg_cut_shape` | Bias a nonzero cut from a flatter boy-short edge (−1) through the default curve (0) to a higher outer hip (+1) |
+| `tops_fit` | Draw the torso of a stock shirt toward the waist and hips over the waistband, from original fit (0) to close fit (1) |
+| `calf_girth` | Both upper calves, fading out before the ankles |
+| `waist_width` | Waist width independent of depth |
+| `waist_depth` | Waist depth independent of width |
+| `waist_height` | Raise (+) or lower (−) the waistline between the pelvis and lower ribs |
+| `waist_curve` | Pinch the sides inward (+) or straighten the taper (−), keeping rib and hip widths fixed |
+
+For example, on an installation whose Body tab is named `전신`, the MCP arguments for
+`set_param` can be `{"section":"Body","category":"전신","index":"thigh_girth","value":"1.5","extend":true}`.
+At zero, omitting `extend` in this example applies 1 and returns `clamped:true`.
+With `extend`, a request for 3 applies 2 and returns both flags.
+The returned path or numeric index also works. Use `camera` with `action="frame"`,
+`region="legs"` and front and side angles to check fit. Use `region="upper"` for the
+waistline. Height moves the waist band vertically, including its clothing and any
+curve adjustment. It also tapers the moving ring by up to 8% to show the waistline on
+straight garments. On stock F00, −1 lowers the band by about 52 mm and +1 raises it by
+about 26 mm. Curve alone changes each side by about 13.5 mm at ±1. These are peak
+vertex displacements. The narrowest point depends on stock proportions and garment cut.
+
+For a fuller upper leg with close cuffs, try setting `thigh_taper`, `thigh_inner` and
+`bottoms_hem_fit` to 1 on Black Cuffed Shorts. The first two also affect garments.
+Inner compression preserves the centre plane and does not move either leg joint.
+Hem fit changes only the cloth around the opening. It preserves bind-space height and
+texture coverage, leaving space for the fabric between vertices. The setting follows
+the model across outfit changes. It uses texture alpha and geometry to recognize short
+legs on single-material `_Bottoms_` meshes. Skirts, full trousers and shorts built on
+other templates such as `_Onepiece_` can leave it inactive. Unusual cutouts and layers
+may give a poor fit. Check from several angles after changing outfits.
+
+On Maroon Striped Track Shorts, try `bottoms_hem_fit=1` and `bottoms_leg_cut=0.5`,
+then raise the cut to 1. The plugin trims the mesh and fits the new edge to the
+thigh even at zero hem fit. The centre seam stays covered and the rear rises
+more gradually than the front. At full cut the default outer target is about
+9% of the hip-to-knee length below the upper leg joint. At shape +1 the target
+is about 7% above the joint. The actual height depends on the panel width, pose
+and body settings. The higher curve can reveal the separate stock innerwear.
+Reset the cut to 0 to restore the original geometry with the other controls
+still applied. Shape alone has no effect.
+
+The cut uses the same short-leg detection as hem fit and needs a centre seam
+near the pelvis. Existing fabric texture, skin visibility masks, innerwear and
+legwear are preserved. The tested stock shorts retain opaque skin under the
+openings. Custom masks that hide skin in this region can leave holes. Check
+the front, side and rear after changing presets. Printed cuffs and other texture
+details below the new edge are trimmed away.
+
+For a loose T-shirt over shorts, try `waist_width=-1`, `hip_width=1` and
+`tops_fit=0.5`, then raise `tops_fit` to 1. The fit fades in below the chest and
+preserves the shirt's bind-space height. It uses the outer contour of the shaped body
+and worn `_Bottoms_` mesh, including any hem adjustment. The shirt stays untucked.
+The setting follows single-material `_Tops_` meshes across preset changes. It has
+no effect on dresses or an empty slot. At 0 the shirt retains its original shape.
+Signed body edits can still ease tight spots on the covered waistband inward where
+there is room above the skin. Leave the native shirt sliders at their defaults for
+this example. Negative native sliders, closed hems, layered outfits, transparent
+panels and poses can still produce intersections.
+
+The controls are plugin additions. Values travel in the model's `.vroid` file and survive
+stock preset changes. The plugin is required to see them in the editor and to bake them
+through `vrm_export` in either format. The exported VRM needs no plugin. The settings
+act on the stock body and clothing together, preserve the existing masks and leave joint
+transforms and spring colliders unchanged. Check layered garments and animated clearance
+separately. Existing garment intersections can remain visible. Overdrive and combined
+extremes can stretch textures or cause clipping.
 
 ### Colors as parameters
+
+- **Outfit** exposes worn materials through `enter` and `set_param` at `Outfit/<category>/<material>/Main Color` and `.../Shade Color` where local overrides exist. Stock socks share skin and expose `Overlay/Shade Color` after `texture_prepare` creates a single visible full-opacity sock layer. Its initial `null` inherits body shading. The masked shade requires the plugin for preview and export.
 
 - **Eyes (Iris)** — three separate color parameters (`Both`, `R Eye`, `L Eye`). `Both` changes both;
   `R`/`L` change one side (enables heterochromia). Verified by `eyetest`.
@@ -245,21 +336,46 @@ Native hair appearance is also available through MCP and the raw command channel
 
 | Command/tool | Arguments | Behavior |
 |---|---|---|
-| `hair_appearance` | none | Global hair `outline_width`, current shared material IDs, native appearance parameters and revision. |
+| `hair_appearance` | none | Global hair `outline_width`, current shared material IDs, native parameters, `blend`, texture slots (`key`, `image_id`, `editable`) and revision. |
+| `hair_material_set` | `material_id key value expected_revision` | Set `Color`, `ShadeColor`, `OutlineColor` (RGB as below) or `NormalMapWeight` (finite 0..1). Pass `value` as a string. |
+| `hair_texture_prepare` | `material_id expected_revision` | Prepare the shared hair material's images for native raster editing. Returns `editable_keys` on conversion. Already prepared materials return `changed:false`. |
+| `hair_material_copy` | `material_id mode expected_revision` | Duplicate one shared material. Use `keep` to retain settings, `blend` for depth-writing transparency, or `outline` to add an editable width map. Returns the new `material_id`. Assign it to a group before saving. |
+| `hair_group_material` | `group_id material_id expected_revision` | Assign an existing material to a single current brush group from `hair_list`. Requires at most 64 nonempty brush groups. Leaves individual strand overrides intact. |
 | `hair_outline` | `width expected_revision` | Sets only global hair outline width through `ModifyGlobalParametersCommand`; the API conservatively accepts 0..1. |
 | `hair_outline_color` | `material_id color expected_revision` | Sets the current shared hair material's `OutlineColor` through `SetMaterialColorCommand`. Color uses `#RRGGBB` or three 0..1 components. |
 | `hair_body_probe` | none | Read-only world-space triangle export of active renderers under the current avatar root, with the head transform, model path and revision. Writes a unique JSON under `workspace_root/hair-probes`. |
 
-Outline setters require an exact current revision, save a whole-model checkpoint, wait for the
+The appearance setters, preparation and copy require an exact current revision, save a whole-model checkpoint, wait for the
 model rebuild and verify native readback plus three identical nonempty frames. Equal values are
 no-ops. Width and color are separate operations; a sequence is not atomic. Checkpoint creation
 changes the active save path. Reopen the reported checkpoint after verification failure. Width
 callbacks remain rooted for native history and are capped at 128 per app process. Start with a
 small width and inspect multiple views: every native hair ribbon can receive a contour, including
 overlapping or hidden layers. These controls preserve native hair geometry and other material
-parameters, and persist when saving/reopening the model. Custom face-bridge additions have their
+parameters, and persist when saving/reopening the model. Group assignments have a separate limit
+of 128 callbacks per process. Inspect `hair_list` → `native_parameters.material_id` and `hair_get` →
+`native_parameters.material_id_override` on brush hair to check which material controls a lock.
+Outline color is per material. Global width sets the scale across native hair. Custom face-bridge additions have their
 own materials and do not inherit native hair outlines. The dedicated fixture harness is
 `tools/api-tests/hair_appearance_tests.py`.
+
+For a fringe, prepare the original, copy with `blend`, assign only the intended groups and
+list targets again. Import an RGBA main map with `alpha_mode=replace` on **the copy**. The
+alpha channel sets opacity along each ribbon, including areas away from the eyes. Existing
+face materials are untouched. The plugin marks the new material's BlendMode value and restores
+queue 4001 when the app builds its material graph. Keep the plugin installed for that draw
+order on reopen and during export. VRM 0.x contains the resulting MToon settings and pixels.
+VRM 1.0 retained the maps and transparent ZWrite but reported a queue offset of zero on the
+tested model. Other viewers may remap queues or handle overlapping transparent surfaces differently.
+
+For variable line weight, use `mode=outline` on a prepared source with an editable emission
+image and no width map. This preserves blending on a blended source. The new material's
+`OutlineWidthTexture` starts as an independent copy of the emission raster without its
+modifiers. Replace the pixels via `texture_import` before assigning the material. Use an
+opaque grayscale map, white for full width and darker values to thin the line along a lock.
+Very small widths can produce discontinuous subpixel lines. The original remains available.
+Run `tools/api-tests/hair_material_tests.py` on an open, prepared brush fixture with an
+assigned blended width-map material to check discovery, guards and idempotence.
 
 `hair_body_probe` bakes temporary copies of active skinned meshes and reads active static mesh
 filters without replacing source meshes or materials. It fails above 350000 vertices or 1500000
@@ -313,10 +429,13 @@ silently. See [hair implementation findings](hair-editing-plan.md).
 
 ## Editable textures
 
-These tools operate on the current model's editable raster layers, not preset thumbnails. Initial
-runtime acceptance covers iris, eyeliner, eyelash and prepared FacePaint eyeshadow editing in VRoid Studio 2.14.0. Other targets may be enumerated,
-but coverage is limited to active leaf-transferable editable images. Section is inferred from the
-engine's group-type name; `group_type` is authoritative.
+These tools operate on the current model's editable raster layers. They cover active
+leaf-transferable images and prepared shared hair images in the base collection. The engine
+group type determines the section for leaf transferables. Shared hair targets use
+`section=Hairstyle`, `group_type=SharedHairMaterial` and supply `material_id` and `keys`.
+`MainTexture` and `ShadeTexture` can share one raster. `EmissionMapTexture` is the highlight.
+The observed normal map remained embedded after preparation. Use `NormalMapWeight` for strength.
+After hair preparation or copying, refresh `texture_targets` and `texture_layers` before I/O.
 
 | Tool | Arguments | Result |
 |---|---|---|
@@ -514,7 +633,7 @@ importer or validated VRM export. See [the workflow and limitations](face-bridge
 
 | Tool | Arguments | Result |
 |---|---|---|
-| `face_probe` | none | `probe_path`, renderer count; exports Face/Head and any active bridge geometry/rig metadata, plus world `position`/`rotation` of every `J_*` joint (`joints`), inside the workspace |
+| `face_probe` | none | `probe_path`, renderer count. Exports Face/Head, active bridge geometry and world `position`/`rotation` of every `J_*` joint (`joints`). Active accessory-only packages include [`accessory_binding`](face-bridge.md#opaque-rigid-additions) with `sha256`, per-bone `source_to_current` matrices (four rows each) and native `rest_world` vertices. |
 | `face_package_export` | none | `package_path`, `sha256`, `bytes`, `revision`; writes the embedded package to `face-bridge/exported/<sha256>.json` in the workspace. Read-only |
 | `face_bridge_status` | none | stored/active flags, embedded/active SHA-256, byte and added-vertex counts, revision, runtime error, `plugin_required:true`, `sweeps_survived` and `carried` counters (see [persistence](face-bridge.md#compatibility-and-recovery)) |
 | `face_import` | `input_path`, `expected_revision` | status plus whole-model `checkpoint_path` and stable preview hash |
@@ -522,12 +641,13 @@ importer or validated VRM export. See [the workflow and limitations](face-bridge
 
 Raw commands use the same names and positional argument order. Import accepts a regular `.json`
 file inside `workspace_root`, excluding reparse points, up to 32 MiB. Schema is
-`vroid-face-bridge/1`: at most 20,000 source vertices, 64 additions / 60,000 added vertices,
+`vroid-face-bridge/1`: at most 20,000 source vertices, 64 additions and 60,000 added vertices
+(120,000 in the runtime for `accessories_only`),
 finite bounded pose arrays, valid UVs/triangle indices and embedded 8-bit RGBA PNGs. Source
 vertex count, UV/triangle SHA-256 and rest-world geometry must match. Malformed input, stale
 revision and path/compatibility failures are rejected before checkpoint creation or mutation.
 
-An addition may set `bone_name` to `J_Bip_C_UpperChest`, `J_Bip_C_Neck`,
+An addition may set `bone_name` to `J_Bip_C_Head`, `J_Bip_C_UpperChest`, `J_Bip_C_Hips`, `J_Bip_C_Neck`,
 `J_Bip_L_LowerArm` or `J_Bip_R_LowerArm`. Omission retains
 the existing head binding and face-morph following. Explicit bone-bound additions use a rigid
 single-bone binding and do not inherit facial expressions or sampled blinks. Unknown or absent
@@ -535,6 +655,17 @@ binding bones fail validation before checkpoint creation. This supports fitted r
 rolled cuffs and wrist bands. `accessory_binding_tests.py` checks active weights and guards;
 it does not validate arbitrary animation combinations. This does not support arbitrary bone
 weights, native clothing items, cloth physics or general rig import.
+
+For opaque rigid meshes alone, set top-level `accessories_only:true`. Keep `vertex_count`,
+`topology_sha256` and `reference_rest_world` from the native source. Omit the skin, face deltas,
+closure mask and neutral offset. Supply at least one addition. Each needs an explicit supported
+`bone_name`, `base_world`, `uv`, `triangles` and `rgba_png`. Use a unique `name` for export.
+The optional `outline_width_m` is 0–0.003 metres (default 0). Positive widths require
+`outline_rgb`, three sRGB components in [0,1]. This mode leaves the native face mesh, materials
+and expression renderer intact. It replaces the whole embedded package, including any earlier
+face corrections. The optional `source_to_bind` entry maps anchor names to invertible 4×4 affine
+matrices in row order. It retains earlier source coordinates across a new import after a body
+change. See [rigid export](face-bridge.md#opaque-rigid-additions).
 
 Import saves a new `.vroid` checkpoint, uses `ReplaceTransferableCommand`, waits for a completed
 model rebuild, confirms active runtime restoration and requires three identical nonempty preview

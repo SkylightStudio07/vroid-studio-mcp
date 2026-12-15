@@ -217,7 +217,8 @@ public static class HairGeometry
                 if (brush != null)
                 {
                     var p = new GetBrushHairGroupParameterSetQuery(brush).Execute(ctx.editingModel);
-                    nativeParameters = new Dictionary<string,object> { ["guide_height"] = p.GuideParameterSet.Height,
+                    nativeParameters = new Dictionary<string,object> { ["material_id"] = p.HairMaterialReference?.SharedHairMaterialId,
+                        ["guide_height"] = p.GuideParameterSet.Height,
                         ["guide_offset"] = p.GuideParameterSet.Offset, ["offset_x"] = p.HairParameterSet.PositionOffsetX,
                         ["offset_y"] = p.HairParameterSet.PositionOffsetY, ["width_scale"] = p.HairParameterSet.WidthScale,
                         ["thickness_scale"] = p.HairParameterSet.ThicknessScale, ["division_count"] = p.HairParameterSet.DivisionCount,
@@ -277,7 +278,8 @@ public static class HairGeometry
         var brush = strand.Path.TryCast<BrushHairStrandPath>();
         if (brush != null)
         {
-            var p = new GetBrushHairStrandParameterSetQuery(brush).Execute(Current().editingModel).HairParameterSet;
+            var settings = new GetBrushHairStrandParameterSetQuery(brush).Execute(Current().editingModel);
+            var p = settings.HairParameterSet;
             var curve = new GetHairStrandCurveQuery(strand.Path).Execute(Current().editingModel);
             var profile = new List<object>();
             if (curve != null && curve.RawControlPoints != null)
@@ -286,6 +288,7 @@ public static class HairGeometry
                 foreach (var v in curve.RawControlPoints) profile.Add(new[] {v.x, v.y});
             }
             nativeParameters = new Dictionary<string,object> {
+                ["material_id_override"] = settings.HairMaterialReference?.SharedHairMaterialId,
                 ["width_scale_override"] = p.WidthScale.HasValue ? (object)p.WidthScale.Value : null,
                 ["width_curve_id"] = p.HairWidthCurveId, ["width_curve_points"] = profile };
         }

@@ -94,9 +94,6 @@ def export(client, staging, name, fmt, title, author, merge):
     result = client.call('vrm_export', **arguments)
     merged = None
     if face.get('stored') and merge:
-        if fmt != 'vrm1':
-            raise HandoffError('MERGE_FORMAT: the model embeds a face package, which can only be merged into vrm1; '
-                               'set "format": "vrm1" or pass --no-merge')
         from merge_face import merge as merge_face, MergeError
         package = client.call('face_package_export')
         probe = client.call('face_probe')

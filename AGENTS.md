@@ -49,6 +49,7 @@ Keep translated prose in the corresponding end-user README.
 | `tools/api-tests/` | external protocol/queue/render test harness |
 | `tools/vlm-labeler/` | standalone VLM preset-labeling harness |
 | `tools/engine-handoff/` | VRM handoff to Unity, face-bridge merge, Unity import check |
+| `skills/` | agent skills for the character workflow (`vroid-character`, `character-turnaround`, `codex-art-request`); copy into `~/.claude/skills/` to use |
 | `run/` | local app sandbox (app + BepInEx + artifacts), not in git |
 | `output/` | Il2CppDumper output, not in git |
 

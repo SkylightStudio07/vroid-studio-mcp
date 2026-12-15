@@ -139,25 +139,35 @@ public static class SessionHandlers
         string full = VrmExport.CheckPath(CommandUtil.Arg(ctx, 0));
         string title = CommandUtil.Arg(ctx, 2), author = CommandUtil.Arg(ctx, 3);
         string home = VrmExport.ActiveScreenName;
-        VrmExport.Enter();
-        yield return CommandUtil.WaitUntil(() => VrmExport.OnExportScreen && VrmExport.BoothActive, 30f);
-        if (!VrmExport.OnExportScreen || !VrmExport.BoothActive)
-        { ctx.Error = "VRM_EXPORT_SCREEN: export screen did not open (active: " + VrmExport.ActiveScreenName + ")"; VrmExport.Leave(); yield break; }
-        yield return CommandUtil.Pause(1.5f);
+        var editorCamera = _cameraPosition;
+        var editorController = _cameraController;
         Dictionary<string, object> result = null;
-        try { VrmExport.Begin(full, format == "vrm1", string.IsNullOrEmpty(title) ? null : title, string.IsNullOrEmpty(author) ? null : author); }
-        catch (Exception e) { ctx.Error = (e.InnerException ?? e).Message; }
-        if (ctx.Error == null)
+        try
         {
-            yield return CommandUtil.WaitUntil(() => VrmExport.Completed, 600f);
-            try { result = VrmExport.Finish(full); }
-            catch (Exception e) { ctx.Error = e.Message; }
+            BodyShape.BeginExport();
+            VrmExport.Enter();
+            yield return CommandUtil.WaitUntil(() => VrmExport.OnExportScreen && VrmExport.BoothActive, 30f);
+            if (!VrmExport.OnExportScreen || !VrmExport.BoothActive)
+            { ctx.Error = "VRM_EXPORT_SCREEN: export screen did not open (active: " + VrmExport.ActiveScreenName + ")"; VrmExport.Leave(); yield break; }
+            yield return CommandUtil.Pause(1.5f);
+            try { VrmExport.Begin(full, format == "vrm1", string.IsNullOrEmpty(title) ? null : title, string.IsNullOrEmpty(author) ? null : author); }
+            catch (Exception e) { ctx.Error = (e.InnerException ?? e).Message; }
+            if (ctx.Error == null)
+            {
+                yield return CommandUtil.WaitUntil(() => VrmExport.Completed, 600f);
+                try { result = VrmExport.Finish(full); BodyShape.VerifyExport(); }
+                catch (Exception e) { ctx.Error = e.Message; }
+            }
+            VrmExport.Leave();
+            yield return CommandUtil.WaitUntil(() => VrmExport.ActiveScreenName == home && _modelReady && !_modelUpdating, 60f);
         }
-        VrmExport.Leave();
-        yield return CommandUtil.WaitUntil(() => VrmExport.ActiveScreenName == home && _modelReady && !_modelUpdating, 60f);
+        finally { BodyShape.EndExport(); }
         yield return CommandUtil.Pause(0.5f);
         if (VrmExport.ActiveScreenName != home)
         { ctx.Error = (ctx.Error == null ? "" : ctx.Error + "; ") + "VRM_EXPORT_SCREEN: could not return to the editor (active: " + VrmExport.ActiveScreenName + ")"; yield break; }
+        // The export booth captures another AvatarCameraPosition. The editor's Start does not repeat.
+        _cameraPosition = editorCamera;
+        _cameraController = editorController;
         if (ctx.Error != null) yield break;
         result["format"] = format;
         ctx.Result = result;

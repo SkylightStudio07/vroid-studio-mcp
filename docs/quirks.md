@@ -283,6 +283,23 @@ call the API, see `plugin/VroidStudioMcp/Editor/` and `docs/architecture.md`.
   `SetupAccountMenuItemDataSources`), not the constructor.
 - A reliable per-frame tick — your own `MonoBehaviour` (`VroidTicker`) with a **public** `Update`.
 
+## Bridge rendering and export
+
+- **Stock Body sliders can move the rest face by more than 0.1 mm.** Even arm length can
+  shift the head. The old world-space pose check rejected the rebuild after the bridge had
+  removed its renderer, leaving the package stored but inactive. For `accessories_only`,
+  validate the source pose once and rebind from the [original bone matrices](face-bridge.md#opaque-rigid-additions).
+- The bridge's transparent eye-detail material has depth writes disabled. Closed overlapping
+  surfaces such as a braid need the opaque path, with back-face culling and depth writes.
+  The fixed-color MToon outline uses the world-width keyword and a width in centimetres.
+- For the app's normalized VRM 0.x head, mirroring editor Z about the exported head pivot
+  aligned 3,592 of 4,104 face vertices within 0.02 mm on the rigid hair fixture. Applying
+  inverse editor head rotation again matched none. VRM 1.0 retains the rotation and mirrors X.
+- VRM 0.x sphere offsets use Unity-local coordinates. Reflecting the Z coordinate a second
+  time puts a fitted front-of-chest sphere behind its intended position. In VRM 1.0, convert
+  each bind-space displacement through the inverse rotation of its own body bone. The native
+  upper-chest groups can have different world centres in the two formats. Check both exports.
+
 ## Blob sweep
 
 - `VRoidCore.Common.SpecificTypes.GarbageCollector.Run()` mark-and-sweeps a `SpecificCollection`:
@@ -329,6 +346,29 @@ call the API, see `plugin/VroidStudioMcp/Editor/` and `docs/architecture.md`.
 - For save/reopen preview comparisons, frame the same region after the final mutation and again
   after opening. Opening resets the camera; a preview kept from an earlier framing is not the
   canonical modified-model view. The width/profile harness explicitly re-frames before capture.
+
+## Shared hair textures and transparent locks
+
+- Shared hair maps live in `BaseCollection.Common`. Follow the material body's texture
+  overrides and the advanced query's actual `editableImagePath`. Constructing it with an
+  empty transferable ID throws. `BeginHairMaterialAdvancedEditCommand(path,"Layer 1",false)`
+  exposes main/shade (one image here) and emission, leaving the normal map embedded.
+  In the tested template the main layer is about half the final RGB with a near-white Main
+  tint. The emission layer uses a different scale. Compare the exported maps before tuning.
+- A width map can be added to a duplicate with `DuplicateTextureDeep` on the prepared
+  emission map, clearing modifiers on the copy and binding it to `OutlineWidthTexture`.
+  Resolve the new path relative to the same base collection as the advanced query.
+  Layer node IDs can repeat across independent copies. Always pair them with a target ID.
+- Stock hair uses MToon cutout. With alpha blending and depth writes off, locks disappeared
+  behind the face or the outline pass filled their surfaces. The opt-in duplicate uses
+  transparent ZWrite, alpha blending, and a queue after brows (4000 on the fixture).
+  A serialized `RenderQueueOverride` alone still gave queue 2450 in VRM 0.x. A synchronous
+  graph postfix restores 4001 for the marked BlendMode value. Removing the plugin can
+  change occlusion even though the material and texture edits remain in the file.
+- After entering the export booth, the last captured camera can belong to that booth.
+  Angle readback changed while the preview stayed fixed, even across a model reopen.
+  Restore the editor camera references on return. Compare distinct views as well as
+  three-frame stability within each view.
 
 ## Character expression and guide experiments
 

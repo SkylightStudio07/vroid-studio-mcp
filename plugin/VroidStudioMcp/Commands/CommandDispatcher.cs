@@ -58,6 +58,7 @@ public static class CommandDispatcher
         "set_param", "label_set", "preset_preview_list", "preset_preview_range",
         "camera", "screenshot",
         "custom_item_list",
+        "hair_material_set", "hair_texture_prepare", "hair_material_copy", "hair_group_material",
         "expression_list", "expression_set", "expression_preview",
         "hair_mirror_front", "hair_offset_front", "hair_offset_group", "hair_scale_back", "hair_visibility", "hair_group_width", "hair_profile", "hair_smooth", "hair_appearance", "hair_outline", "hair_outline_color", "hair_body_probe",
     };
@@ -129,6 +130,10 @@ public static class CommandDispatcher
         ["hair_profile"] = HairHandlers.Profile,
         ["hair_smooth"] = HairHandlers.Smooth,
         ["hair_appearance"] = HairAppearanceHandlers.State,
+        ["hair_material_set"] = HairAppearanceHandlers.Parameter,
+        ["hair_texture_prepare"] = HairAppearanceHandlers.Prepare,
+        ["hair_material_copy"] = HairAppearanceHandlers.Copy,
+        ["hair_group_material"] = HairAppearanceHandlers.Assign,
         ["hair_outline"] = HairAppearanceHandlers.Outline,
         ["hair_outline_color"] = HairAppearanceHandlers.Color,
         ["hair_get"] = HairHandlers.Get,

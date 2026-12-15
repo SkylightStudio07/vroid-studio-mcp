@@ -37,7 +37,7 @@ Unity 2022.3 or later.
 ## Face-bridge merge
 
 The app's exporter does not know the package, so a plain export has the stock face and none of the
-added meshes. When the open model embeds a package and the format is `vrm1`, `handoff.py` calls
+added meshes. When the open model embeds a package, `handoff.py` calls
 `face_package_export` and `face_probe` and runs `merge_face.py` on the exported file (also usable
 standalone: `--vrm --package --probe --output`). It mirrors `FaceBridgeRuntime` on the file:
 
@@ -56,7 +56,38 @@ standalone: `--vrm --package --probe --output`). It mirrors `FaceBridgeRuntime` 
   expression binds duplicated onto it) and one rigid mesh for the rest, each addition a primitive
   with its own flat transparent MToon material. Bindings are single-bone, as in the runtime.
 
-`vrm0` is not merged: `handoff.py` stops with `MERGE_FORMAT` unless `--no-merge` is given.
+For [opaque rigid packages](face-bridge.md#opaque-rigid-additions), the merge checks face
+alignment and leaves the source binary buffers, face, morphs and materials intact. It appends
+a skinned `FaceBridgeAccessories` mesh with one opaque primitive per part and baked color
+textures. The app's VRM 0.x export supports explicit head, upper chest and hips bindings.
+It mirrors Z about the corresponding pivot using the normalized export skeleton. VRM 1.0 uses the
+per-bone mapping above. Other packages require VRM 1.0. A VRM 0.x merge of those packages
+fails with `MERGE_FORMAT`. Use `--no-merge` to retain the plain export.
+
+## Accessory springs
+
+For `accessories_only` packages with [Blender armatures](face-bridge.md#opaque-rigid-additions),
+both merge entry points consume `export_springs` automatically. The app's native export and
+`--no-merge` omit these parts. The Blender rig stays editable in the source study.
+
+`spring_chains.py` maps rest points through the parent transform (head by default,
+upper chest or hips), creates one unbranched hierarchy per armature and extends the accessory
+skin and inverse binds.
+Each entry of `parts` maps an addition name to one coordinate per UV-split vertex. For
+example, 1.25 gives 75% to the second bone and 25% to the third. With `blend_parent`
+enabled, coordinate zero refers to the explicit parent and one to the first spring bone.
+Optional `body_weights[part][bone]` arrays assign absolute weights to existing humanoid
+bones. The chain shares the remaining weight. The endpoint has no weights.
+Unlisted parts retain their regular bindings. Verify both files against the original rest
+positions and test poses after export.
+
+VRM 0.x uses a root in `secondaryAnimation.boneGroups` with the legacy spelling
+`stiffiness`. VRM 1.0 uses explicit [spring joint pairs](https://github.com/vrm-c/vrm-specification/blob/master/specification/VRMC_springBone-1.0/README.md)
+and a final tip node. The merger references existing collider groups by bone name and
+appends separate groups for fitted spheres, leaving stock spring assignments unchanged.
+It converts offsets to each body's local space. Legacy sphere XYZ is Unity-local even
+though the glTF skeleton mirrors Z. Missing requested groups, duplicate bindings, invalid
+points or weights fail the merge. Inspect the `spring_chains` report for node and group IDs.
 
 ## Verification
 
@@ -76,7 +107,7 @@ the V49 study model (package `c0a9e93d…`, 43 additions, 36,559 added vertices)
 | Blink | `Fcl_EYE_Close` closes the eye and the added lash/crease meshes follow |
 | Determinism | Two exports of the same model were byte-identical |
 
-Not checked or known limits:
+Limits of the V49 checks:
 
 - Side/back views, other expressions, spring-bone interaction and animation were not reviewed.
 - Lighting differs from the app (hair reads lighter under the test light); no material tuning is done.

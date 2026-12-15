@@ -36,16 +36,37 @@ for a in package['additions']:
     assert all(w[0][0]==index and w[1][0]==1 and all(v==0 for v in w[1][1:]) for w in extra['weights'][offset:offset+count]),a['name']
     offset+=count;bone_parts[name]=bone_parts.get(name,0)+1
 check('each_part_has_its_declared_single_bone_weight',offset==len(extra['weights']),bone_parts)
-check('cuffs_and_wrist_band_use_forearms_not_head',all(next(a for a in package['additions'] if a['name']==name)['bone_name']==bone for name,bone in [
-    ('Asuna.RolledCuff42.L','J_Bip_L_LowerArm'),('Asuna.RolledCuff42.R','J_Bip_R_LowerArm'),('Asuna.WristScrunchie42','J_Bip_L_LowerArm')]))
+if package.get('accessories_only'):
+    check('no_face_morphs_on_accessories',not extra['shapes'])
+    check('native_face_mesh_retained',not next(r for r in probe['renderers'] if r['name']=='Face')['mesh'].startswith('MCPFaceBridge.'))
+    binding=probe.get('accessory_binding')
+    if binding:
+        check('binding_matches_package',binding['sha256']==digest)
+    expected=[]
+    for part in package['additions']:
+        if binding:
+            matrix=binding['source_to_current'][part['bone_name']]
+            expected.extend([[sum(x*y for x,y in zip(row, [*v,1])) for row in matrix[:3]]
+                             for v in part['base_world']])
+        else:
+            expected.extend(part['base_world'])
+    error=max(abs(x-y) for a,b in zip(expected,extra['world_vertices']) for x,y in zip(a,b))
+    check('rigid_world_vertices',len(expected)==len(extra['world_vertices']) and error<2e-6,error)
+else:
+    check('cuffs_and_wrist_band_use_forearms_not_head',all(next(a for a in package['additions'] if a['name']==name)['bone_name']==bone for name,bone in [
+        ('Asuna.RolledCuff42.L','J_Bip_L_LowerArm'),('Asuna.RolledCuff42.R','J_Bip_R_LowerArm'),('Asuna.WristScrunchie42','J_Bip_L_LowerArm')]))
 workspace=Path(c.call('texture_targets')['workspace_root'])
 checkpoints=set((workspace/'face-bridge/checkpoints').glob('*.vroid'))
-invalid=args.package.parent/'invalid-binding-check.json'
-for name in ('J_Bip_R_Hand','J_Bip_X_LowerArm','j_bip_l_lowerarm'):
-    bad=json.loads(args.package.read_text());bad['additions'][-1]['bone_name']=name
+invalid=workspace/'face-bridge'/('invalid-binding-'+digest+'.json')
+cases=[('bone_name',n) for n in ('J_Bip_R_Hand','J_Bip_X_LowerArm','j_bip_l_lowerarm')]
+if package.get('accessories_only'):
+    cases.extend([('bone_name',None),('outline_width_m',0.1),('outline_rgb',[0,0,-1])])
+for key,value in cases:
+    bad=json.loads(args.package.read_text());bad['additions'][-1][key]=value
     invalid.write_text(json.dumps(bad,separators=(',',':')),encoding='utf-8')
     response=c.rpc('tools/call',{'name':'face_import','arguments':{'input_path':str(invalid),'expected_revision':status['revision']}})
-    check('reject_unvalidated_bone_'+name,response.get('isError') and c.call('face_bridge_status')['revision']==status['revision'])
+    check('reject_'+key+'_'+str(value),response.get('isError') and 'FACE_PACKAGE_GEOMETRY' in str(response)
+          and c.call('face_bridge_status')['revision']==status['revision'],str(response)[:220])
 check('invalid_bindings_create_no_checkpoints',set((workspace/'face-bridge/checkpoints').glob('*.vroid'))==checkpoints)
 check('probes_and_invalid_calls_preserve_stable_render',c.stable_preview()==preview)
 check('probes_and_invalid_calls_preserve_package',c.call('face_bridge_status')['active_sha256']==digest)

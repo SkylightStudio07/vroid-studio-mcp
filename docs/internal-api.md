@@ -97,6 +97,88 @@ Discovered scope (this build, default N00 model):
 | Hair (`HairEditor`) | 0 (parameters in Design Editor) | 0 | 393 |
 | Clothing (`ClothingEditor`) | 0 in `ParameterCategoryViewModel`; sliders are on the selected item (`InstanceItemViewModel.BlendShapeParameters`, e.g. `Skirt Flare`/`Hem Flare`), served by `enter` | per item (Onepiece 88, Socks 98, Shoes 38, …) | 379 |
 
+### Lower-body channels in 2.14.0
+
+The F00 template exposes 23 numeric controls on the Body tab before plugin additions.
+Combined bone sliders write pairs via `SetBoneTransformParameterCommand`. The stock file has
+`Level2Leg_LegShort/Long`, `Level2Torso_WaistShort/Long` and `Level2Waist_WaistScaleShrink/Mag`.
+The last pair controls one scale. In a live F00 probe, `editingModel.Recipe.BoneTransformPoseSet`
+had 291 pose differences including the corresponding six short names. There were no independent
+hip axes, leg girths or waist axes in those differences, the added pose set or the saved
+transferable keys. The skinned Body mesh had zero live blend shapes. Both stock export formats
+had zero morph targets on the merged body. Outfit fitting keys belong to particular garments.
+
+`MeshBakePluginImplementation` takes skeleton transforms and blend values. The Unity builder
+uses `MeshBuildUtil` and `BoneTransformApplyUtil`. Scaling a whole leg joint would affect the
+joint boundary and its descendants. The plugin instead derives the shared bind coordinates
+from inverse Body bind poses. In F00 the weighted joints include `J_Adj_L_UpperLeg1`,
+`J_Adj_L_LowerLeg1` and `J_Bip_L_Foot` (and their right counterparts), with Y around
+0.8534, 0.5005 and 0.0858 m. The humanoid UpperLeg and LowerLeg transforms exist in the rig
+but are absent from that mesh's bone array. Spine and chest also use adjustment joints.
+
+`ModifyGlobalParametersCommand` writes namespaced floats into
+`BaseCollection.Global.BoneTransformParameters` through native history. Keys use the prefix
+`com.kokokoshka.body-shape.v1.` and the [Body labels](external-api.md#body-proportions).
+The setter clamps new values to ±1 by default or ±2 with `extend`, retaining the usual
+current-value exception. Reads enforce a hard ±2 limit. The unsigned `bottoms_hem_fit`,
+`bottoms_leg_cut` and `tops_fit` always clamp to [0,1] on read and write.
+`bottoms_leg_cut_shape` stays within [−1,1]. These keys have no
+corresponding recipe deltas. The native serializer retains them, and replacing a garment
+or BodySkin transferable leaves them alone. Removing the entry restores the zero default.
+
+After each completed model rebuild, the editor layer restores its previous renderer references
+and deforms fresh copies of Body and the GUID-named clothing meshes. Inverse bind matrices,
+dynamic skeleton, spring colliders and masks stay native. Only the leg cut generates
+vertices with interpolated weights. The bind pose lowers the
+wrists to waist level. Body includes the forearms, so each renderer skips vertices with
+any positive shoulder, arm or hand influence. Joint height determines the smooth falloff.
+The leg field uses an odd tanh transition between left and right centres at the midline,
+including on skirts. Tangents use the local Jacobian and normals use its inverse transpose.
+
+Taper adds a radial bell centred 16% down the thigh. Inner scales the remaining distance
+to the centre plane inside each leg axis. Outer displaces the opposite side in X.
+Shorts can share the complete trouser mesh down to the shoes. `HemFit` samples material
+alpha in UV space and estimates the cuff height from horizontal bands. It pulls slack
+vertices toward horizontal ray hits on the neutral Body before the shared field, preserving
+the bind-space Y coordinate. Coarse panels need extra clearance between samples.
+
+`LegCut` uses the visible hem estimate and measures the centre seam and panel width
+in neutral bind space. At full cut it leaves 2.7% of the hip-to-knee length below
+the lifted fabric saddle. The lift leaves 3.2% below the skin saddle where the
+stock fabric allows it. The curve follows a power of normalized absolute X with
+a larger exponent on the rear. Shape varies outer height and exponent. The edge
+is clipped on a refined triangle strip, sharing edge splits and interpolating UVs
+and up to four normalized bone influences. A horizontal projection takes up slack
+near the opening with a 1.2% clearance target. Shading normals and tangents are
+rebuilt for the new topology. Shirt support is evaluated before cutting. The
+original material and skin visibility are retained. Never infer skin holes from
+the trouser mesh alone. Compare against the cleared-bottoms silhouette and check
+the exported Body texture at the upper-leg UVs.
+
+The stock tee has sparse rings and a texture-defined hem. For `tops_fit`, process
+the body and bottoms first. `TopFit` samples horizontal support planes on their
+deformed triangle edges. The outer convex section bridges the gap between the legs.
+Slope limiting across height blends the waistband into the waist. The shirt moves
+horizontally with a smoothstep from the lower ribs to just below the waist. A small
+residual fraction of the original slack keeps split normals stable. The shirt fit
+does not touch arm-weighted vertices. With signed body edits, a separate radial
+check can ease a tight waistband inward where there is room above skin, including
+at zero shirt fit. This keeps the zero-fit shirt unchanged. These static clearance
+estimates assume open shirt panels over a waistband. Mesh caps, cutouts and
+arbitrary poses need separate inspection.
+
+The waist ring lies 80% of the way from Spine to Chest. Its upper limit lies 65% of the
+way from Chest to UpperChest. A smoothstep on each side of the ring fades to zero at the
+hips and the upper limit. Height moves the ring by 28% of the available span in the requested
+direction per unit. At ±2 the maximum compression slope is 0.84, leaving positive vertical
+spacing. The same band gives curve a lateral scale change of −15% per unit. Height adds a
+taper of 8% times the squared band times `min(1, abs(height))`. Both use the original
+coordinates on skin and clothing. Mesh sampling and skinning can still produce clipping.
+
+During a plugin export the editor layer suspends and the synchronous
+`UnityAvatarBuilder.Build` postfix supplies the mesh copies before merging. Both paths
+receive booth rebuilds. Running both simultaneously doubled the measured displacements.
+
 ## 5. Presets
 
 `PresetCategoryViewModel.PresetOptions` — `IReadOnlyCollection<IOptionViewModel>`.

@@ -78,6 +78,14 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   it (`.vroid`).
 - **Editor controls** — work through supported sections (`Face`,
   `Hairstyle`, `Body`, `Outfit`), categories, presets, and individual sliders/colors.
+- **Body proportions** — adjust hip and waist width and depth, waist height and curve,
+  thigh and calf girth, thigh taper and inner and outer thigh fullness. These controls
+  accept −1 to +1, or −2 to +2 with `extend=true`. Use `bottoms_hem_fit` to fit shorts,
+  `bottoms_leg_cut` to raise their openings along a curve and `tops_fit` to fit a loose
+  shirt over the waistband. All three range from 0 to 1. `bottoms_leg_cut_shape` adjusts
+  the curve from a flatter hem (−1) to a higher outer rise (+1).
+  The plugin saves the settings in `.vroid` and applies them to skin and clothing in previews
+  and VRM exports. [Controls and limits](docs/external-api.md#body-proportions)
 - **Live visual feedback** — the agent receives rendered previews of the model and preset
   thumbnails, so it decides by looking instead of guessing.
 - **High-quality preview render** — configurable MSAA and supersampling (SSAA) plus anisotropic

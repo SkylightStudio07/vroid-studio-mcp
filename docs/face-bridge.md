@@ -10,7 +10,8 @@ The app saves an embedded face package inside its normal `.vroid` file. This plu
 the custom renderers after opening and after supported rebuilds. No companion asset file is
 needed to reopen the saved model. Without the plugin, the custom appearance is not activated.
 The app's own VRM export does not contain the package geometry. `tools/engine-handoff` merges it
-into an exported VRM 1.0 file afterwards; see [engine handoff](engine-handoff.md) for what was checked.
+into VRM 1.0, or into VRM 0.x for accessory packages bound to the head, upper chest or hips.
+See [engine handoff](engine-handoff.md).
 
 ## Design
 
@@ -35,7 +36,7 @@ color and alpha are baked in Blender and assembled through ComfyUI; textures are
 RGBA PNGs. Cloned MToon materials use emission to reproduce the study's flat colors.
 
 The same renderer can also contain an addition with explicit `bone_name`
-`J_Bip_C_UpperChest`, `J_Bip_C_Neck`, `J_Bip_L_LowerArm` or `J_Bip_R_LowerArm`
+`J_Bip_C_Head`, `J_Bip_C_UpperChest`, `J_Bip_C_Hips`, `J_Bip_C_Neck`, `J_Bip_L_LowerArm` or `J_Bip_R_LowerArm`
 for fitted ribbons, collars, rolled cuffs and wrist bands. These parts use
 their own single-bone weights and bind poses; their vertices do not receive face morphs or
 blink corrections. Existing additions without this field retain the head-bound behavior.
@@ -74,6 +75,76 @@ python tools/face-bridge/pack.py '<workspace_root>/face-bridge/my-face/export.js
 
 The [external API](external-api.md#blender-face-bridge) defines arguments and limits.
 
+### Opaque rigid additions
+
+For a model with an unmodified native face and no existing bridge edits to retain, capture
+`hair_body_probe` at rest with preview weights reset. In Blender use metres, with editor
+(x, y, z) mapped to Blender (x, -z, y). Apply modifiers and use outward winding. Give each
+visible mesh a `bridge_bone` string, a `BridgeUV` layer, and one material with a single packed
+8-bit RGBA PNG containing the final color. UV seams split vertices on export. Optional
+`outline_width_m` and `outline_rgb` custom properties control MToon outlines.
+
+```powershell
+& '<blender.exe>' --background --factory-startup --python-exit-code 1 --python tools/face-bridge/export_accessories.py -- `
+  --blend '<study.blend>' --probe '<body-probe.json>' --output '<workspace_root>/face-bridge/rigid.json'
+```
+
+This writes the complete package directly. Use the same status, import, save and reopen
+sequence as above. `RigidAccessories` binds the meshes with unit weights, depth writes and
+baked color, without adding face morphs. Check the rig and import guards with
+`python tools/api-tests/accessory_binding_tests.py --package <package.json> --out <report-dir>`.
+
+Stock Body sliders can move the native rest face outside the source-pose tolerance.
+On import or first matching open of an older `accessories_only` package, the bridge records
+the original bone matrices in `com.kokokoshka.accessory-bind.v1` alongside the unchanged
+package. This blob contains the package SHA-256 followed by one Unity local-to-world matrix
+per distinct binding bone in first-use order. Each rebuild maps the original points through
+`currentBone × inverse(originalBone)` before binding them to the live skeleton. The parts
+follow bone motion and scale. Review the fit after changing proportions, since this does
+not reshape garments or resolve clipping. Save the model to keep the bindings across opens.
+For VRM merge, use a fresh `face_probe` from the edited model. Its `accessory_binding`
+maps both mesh and spring points to the new pose and supplies the current native rest face.
+Run `python tools/api-tests/body_accessory_tests.py <new-output-dir>` from the main menu
+to compare stock and accessorized renders, check bindings, save/reopen and merge both VRMs.
+
+To extend a rigid package after a body change, retain its existing parts and spring points.
+Copy the active probe's `accessory_binding.rest_world` into `reference_rest_world` and
+`accessory_binding.source_to_current` into the optional package field `source_to_bind`.
+Convert new points on shared anchors through the corresponding inverse matrix before appending.
+New anchors default to the current editor space. The runtime composes each map with subsequent
+bone movement. Merge using the new package's own probe, which already includes that composition.
+Hip-mounted chains use `J_Bip_C_Hips` as both `bridge_bone` and spring `parent`.
+
+In the app, head turns move the rigid parts together. The bridge has no in-app spring solver.
+For hair physics on export, keep the head binding and add a single linear Armature modifier
+with a connected chain in rest pose. Enable vertex groups and weight each vertex to one bone
+or two neighbours. Use a separate armature per chain, with unique
+bone names. The exporter appends an endpoint at the last bone's tail. UV splits inherit the
+same weights. Unmodified rigid parts can share the package.
+
+For draped garments, set both the mesh's `bridge_bone` and the armature recipe's `parent` to
+`J_Bip_C_UpperChest`. Set `blend_parent` to true to include the parent as the first weight
+slot before the connected chain. This lets a shoulder stay anchored while the hem swings.
+Optional additional `J_Bip_*` vertex groups can share weight with the chain, for example at
+the neck and spine. Each vertex must retain a positive chain or parent contribution and
+have at most four influences totalling one. The native groups are resolved at VRM merge time.
+
+Give the armature object a `bridge_spring` string containing JSON such as
+
+```json
+{
+  "stiffness": 1.4, "gravity": 0.15, "drag": 0.47, "radius": 0.022,
+  "reuse": ["J_Bip_C_Neck", "J_Bip_C_UpperChest"],
+  "spheres": [{"bone": "J_Bip_L_Shoulder", "offset": [-0.108, -0.030, -0.010], "radius": 0.063}]
+}
+```
+
+Lengths are metres. Fit the sphere offsets and radii to the specific model. Offsets are
+displacements from body bone origins along Unity world axes in the exported T-pose. The
+exporter stores this recipe, the chain points and weights in `export_springs`. The app
+preserves those bytes through the normal import/save/reopen workflow. Only the
+[engine handoff merge](engine-handoff.md#accessory-springs) consumes them.
+
 ### Scaling captured eyes and brows
 
 `tools/face-bridge/scale_features.py` scales the supported diagnostic package's eye
@@ -96,10 +167,11 @@ geometry; native face/body parameter changes still require a matching package.
 
 ## Compatibility and recovery
 
-- A matching vertex/UV/triangle fingerprint and source rest-world geometry are required.
-  Source pose tolerance is 0.1 mm. Changing source face/body parameters or rig placement can
-  suspend restoration with `FACE_SOURCE_POSE_MISMATCH`; restore those parameters or export a
-  matching package. Native parameter fitting is not automatically regenerated.
+- Every import requires matching topology and source rest-world geometry within 0.1 mm.
+  Restoration still checks topology and required bones. Packages with face corrections
+  also require the original source pose on every rebuild. If an older accessory file was
+  saved after the pose had already diverged and lacks bind matrices, restore the original
+  parameters once or supply a matching package to resolve `FACE_SOURCE_POSE_MISMATCH`.
 - Native Neutral closure at the three sampled poses is validated. Other expressions, gaze
   extremes, topology-changing presets and animation combinations remain outside the verified
   scope. Source captures do not supply a complete independently exportable VRM rig.
