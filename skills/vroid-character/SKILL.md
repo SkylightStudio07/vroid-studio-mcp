@@ -1,6 +1,6 @@
 ---
 name: vroid-character
-description: Build a 3D character in VRoid Studio from one reference illustration through the vroid-studio-mcp plugin, with Claude supervising, Neon (agy / Gemini) painting eyes and art-directing, and Astra (Codex / GPT) doing plugin engineering and Blender parts (braids, tails, accessories, draped clothes, spring bones). Use when the user wants a reference-matched VRoid / VRM character, asks to continue or review one under `run/characters/`, or asks for eye paint-over, blink/expression checks, hair recolour, Blender hair or accessory rounds on such a model. Not for the turnaround sheet itself (use character-turnaround first) and not for 2D art (nai-image, codex-art-request).
+description: Build, edit or review reference-matched VRoid Studio and VRM characters through vroid-studio-mcp. Use for models under run/characters/, Blender props and clothing, hair and spring bones, eye paint-over, gaze, blinks, facial expressions or preserving a character across VRM exports. Use character-turnaround for the four-view sheet itself.
 ---
 
 # VRoid character from a reference
@@ -18,23 +18,23 @@ Read the repo's `AGENTS.md` and `docs/character-editing-harness.md` before the f
 | Eyes (iris, lash line, lid band) | **Neon paint-over** of a bare-eye render, back-projected to the texture by Claude's scripts | The user preferred Neon's eye painting over GPT's |
 | Colour matching, texture maths, expression values | **Claude**, measured against the reference | Needs numbers, not a model round |
 | Missing plugin capability | **Astra** builds it in the plugin | "If the API cannot do it, build it" |
-| Shapes the app cannot make (braid, tail, sunglasses, draped jacket), spring bones, VRM merge | **Astra in Blender**, generator scripts kept per round | Works; about 20 min to several hours per round |
+| Props, layered clothing, shaped hair, tails and secondary motion | **Blender** with editable sources and a verified VRM merge | The side, back, underside and moving attachments need real volume |
 | Review of every result | **Claude**, with its own captures next to the reference | External output is never shown or promoted unreviewed |
 | Acceptance | **The user** | Only then the selected pointer moves |
 
 ## Rules
 
-1. The user's reference image is the authority; generated sheets are estimates. **Follow the
-   reference design as drawn** — body proportions, garment cut and how closely clothes fit are
-   part of the design and are matched, not toned down. The line is: no more revealing or
-   sexualised than the official reference, and nothing the reference does not show.
+1. **Follow the user's original illustration and latest corrections.** Match proportions, garment
+   cut and fit. Keep coverage consistent with the original. Use generated views only for
+   approved purposes. Label interpretations of hidden details separately.
 2. One folder per character under `run/characters/<name>/` (git-ignored): `reference/`,
    `turnaround/`, `eyes/`, `orch/`, `rounds/<n>/`, versioned `<name>-vNN-<what>.vroid`, and
    `SELECTED.txt` naming the accepted file. **Never overwrite a version; update `SELECTED.txt`
    only after the user accepts.** A rejected version stays on disk and is named as rejected.
-3. Lock what is accepted. Each brief lists locked parts (face, hair materials, earlier Blender
-   parts). After every round run `eyecheck.py compare <accepted snapshot> <new snapshot>`:
-   `face_data_changed` must be `false`.
+3. List locked parts and intended changes. For a locked face, compare the two snapshots with
+   `orch/eyecheck.py compare <baseline> <candidate>` and require `face_data_changed=false`.
+   For intentional face edits, check the actual changed keys and textures against the brief.
+   Compare expression values separately with `expression_list`.
 4. Review with your own captures, not the agent's sheets. Report to the user what you verified
    yourself separately from what the agent only claimed.
 5. Measure before asking a model. Hair that "looks lavender" was fixed in minutes by sampling
@@ -57,22 +57,30 @@ everything with the character folder as the working directory. `orch/eyecheck.py
 - `vc.py` — MCP client: `python vc.py <tool> '<json args>'`, `python vc.py shot out.png`;
   in Python `vc.text(tool, **args)`, `vc.shot(path)`.
 - `raw.py` — raw line protocol (`expression_list`, `expression_set`, `expression_preview`).
-- App start: launch `run/game/VRoidStudio.exe`; it may auto-open a recovery copy with a hash
-  name — `main_menu` (discard) then `open` the wanted file. Plugin builds need an app restart.
+- Launch `run/game/VRoidStudio.exe` if needed. Check the active document first. Preserve unsaved
+  work or a recovery copy before switching models. `main_menu` discards pending edits. Restart
+  after a plugin build and confirm the expected document and embedded package on reopen.
 
 ## Stages
 
 ### 1. Reference and sheet
-Use `character-turnaround`: four-view sheet, user accepts it, then crop the head and eyes of the
-*original* (`turnaround/ref-head.png`, `ref-eyes.png`) for magnified comparison.
+Use `character-turnaround` for missing views. Record each character's approved scope, including
+whether the back can guide hidden details. Keep original head and eye crops, hair silhouette,
+asymmetries and prop attachments alongside the sheet. Track left and right from the wearer.
+Plan large Blender parts here so later clothing and hair fit around them.
 
 ### 2. Base model
 Presets and sliders through MCP (`sections` → `categories` → `enter` → `set_param`; `extend`
 lets a value pass the slider range). Save a baseline version before each kind of change.
 
 ### 3. Eyes — Neon paint-over, back-projected
+Read [Eye and expression review](references/face-review.md) for the artist brief, upper
+eyeliner endpoint, high-angle checks and speech controls.
+
 1. Hide/blank the eye textures and capture the bare eye (`camera frame face front`, `zoom 5.5`).
-2. Neon paints the eye over that render, matching the reference close-up.
+2. Send Neon the original eye crop and bare-eye render in a separate request. Specify how far
+   the dark upper lash descends at the inner corner nearest the nose. Preserve its thickness
+   and taper. Keep the iris and pupil on the moving eye surface.
 3. `orch/uvpass.py` renders a screen-space UV pass; `eyes/project_paint.py` (or
    `project_warp.py`) maps the paint-over into the Eyeline/iris textures.
 4. `eyes/defringe.py` is applied before saving the texture: paint-over extraction leaves skin
@@ -83,10 +91,9 @@ lets a value pass the slider range). Save a baseline version before each kind of
 6. Checks: `orch/eyecheck.py snapshot <dir>` (render jitter over 5 frames, dark line crossing
    the iris, fingerprint of all Face params and textures) and `orch/blink_sweep.py <dir>`
    (blink 25–100 %, winks, every stock expression). Look at the sheet.
-7. Closed-eye shape: tune the expression mix with `orch/exprtune.py` (worked values: Close /
-   CloseL / CloseR `Fcl_EYE_Close*` 90, Joy `Fcl_EYE_Joy` 92). `expression_set` applies the
-   value but answers `STALE_EXPRESSION_REVISION`; verify by read-back. The values are baked into
-   exported VRM morph targets (checked: 0.90× / 0.92× displacement).
+7. Tune closure on a copy with `orch/exprtune.py` or revision-checked `expression_set` calls.
+   Read back the actual values, including after a stale revision response. Check the exported
+   eyelids on this face before choosing a final weight.
 
 ### 4. Hair colour and fringe
 Hair tools (`hair_appearance`, `hair_material_set`, `hair_material_copy`, `hair_group_material`,
@@ -97,8 +104,14 @@ texture; `orch/fringealpha.py <k> <shot>` scales the see-through fringe (min alp
 keeps brows visible while the fringe still reads solid). The fringe draw order is restored by
 the plugin, so such models need that plugin build.
 
-### 5. Blender parts — Astra rounds
-Write `rounds/<n>/modeler-brief.md` and run in the background:
+### 5. Blender props and layered clothing
+**Model substantial props in Blender by default.** A buckle, headset, mask, case or pouch
+needs its own shape as soon as the camera moves. Use garment textures for surface detail
+such as stitches, prints and small markings. Read [Blender props and rear views](references/blender-props.md)
+before blocking out the parts. Review the back with hair clear of the garment.
+
+Keep the plan in `rounds/<n>/modeler-brief.md`. Work directly in Blender or, when the user
+has requested a separate modeler, pass the same brief to the bundled runner.
 
 ```
 python orch/modeler.py --brief rounds/<n>/modeler-brief.md --out rounds/<n> \
@@ -113,13 +126,9 @@ the Blender path; the bridge route (`docs/face-bridge.md`, `tools/face-bridge/`,
 captures next to the reference, save → `main_menu` → `open` → compare, eyecheck, merged VRM
 0.x and 1.0); and an honest report format. `vrm_export format=vrm1` needs `title` and `author`.
 
-Expect two passes per part: the first gives the shape, the fix pass (written from your own
-close-up comparison, with numbered defects) gives the look. First-pass defects seen so far:
-baked dark shading that makes the part look like grey clay, tangled roots, parts sticking out
-rigidly, accent colours too large. Order of rounds: shape → look → swing bones and colliders →
-next part. Rigid parts are bound to a bone; swing rigs live in the merged VRM only (the app
-shows the rigid shape). Check spring stiffness/gravity in posed renders (a stiff braid floats
-sideways on head roll).
+Review volume and attachment before material polish. Inspect posed renders for tangled roots,
+rigid braids and clipping. The app previews the rigid attachment. Test added spring chains and
+colliders in the merged VRM, including a head roll and return to rest.
 
 ### 6. Body shape and fitted clothes
 Compare in the same pose: put the accepted T/A-pose turnaround beside fixed-camera captures of the
@@ -152,7 +161,16 @@ What was learned:
 - Embedded Blender parts follow their bones when body values change but are not refitted;
   re-check jacket fit after a body change.
 
-### 7. Review and hand-over
+### 7. Facial expressions and speech
+For expression work, follow [Eye and expression review](references/face-review.md). Keep the
+neutral face fixed, distinguish full-face poses from dialogue layers and check vowel motion
+on each mouth. Save an editable copy before adding export-only controls.
+
+### 8. Review and hand-over
+When the user requested Neon feedback, send targeted comparisons at meaningful milestones
+such as the first face, the rear silhouette and a posed export. Reproduce important findings
+at full resolution before changing a model. Respect the user's stopping point.
+
 For each result: `orch/capture.py` or your own fixed-camera sheet, a close-up next to the
 reference crop, `eyecheck compare`, pixel diff against the previous accepted version where the
 part should be unchanged, and a parse of exported VRMs when the round touched export. Tell the

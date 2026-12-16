@@ -15,8 +15,11 @@ accept or reject them before any modelling time is spent.
    generated view disagrees with the reference, the reference wins and the view is regenerated or
    marked. Record which details are visible in the reference and which were invented (back of the
    hair, back of the outfit, hidden hand).
-2. **The user accepts the sheet before it drives modelling.** Show it, list the invented details,
-   and wait. A sheet that only passed the numeric check is not accepted.
+2. **Record what the user approved for each character.** Show the sheet and identify guesses
+   before using it. Reuse an existing decision for that sheet. Approval for proportions and
+   garment placement leaves the back undecided. If the user also approves unseen rear surfaces,
+   use those views for the hidden seams, lining and attachments. Keep the original in charge of
+   visible details. Record later corrections alongside the views they affect.
 3. **agy runs one job at a time**, never with `--dangerously-skip-permissions`; the script grants
    per-run permissions. Do not read anything under `~/.gemini`. Never buy credits.
 4. **Image quota is small and `agy usage` does not show it.** About 15 images in a few hours has
@@ -43,7 +46,9 @@ Keep one folder per character, outside git when the project ignores art work:
 
 Look at it and write down, before generating: hair shape and colour, eye shape and colour, outfit
 pieces, accessories, asymmetries (which side), body proportion in heads, and what cannot be seen.
-The asymmetry list matters most: generators mirror or drop one-sided details.
+Use the character's own left and right. Follow each visible strap, bag and hair tie from front
+to side to back. Mark what disappears behind hair or a coat. Keep the untouched head and eye
+crops from the original for a separate face pass.
 
 ### 2. Generate the sheet (1 image)
 
@@ -68,8 +73,11 @@ horizontal line. T-pose: arms straight out horizontally, palms down, legs slight
 (side view: arms at the sides so the torso is visible). Orthographic, no perspective, eye-level
 camera. Neutral face, mouth closed, eyes open. Hair and clothes hang still, no wind.
 Keep exactly: [hair], [eyes], [outfit pieces], [accessories and which side each is on].
-Flat even lighting, cel shading as in the reference, clean line art. Plain white background,
-no text, no labels, no props, no ground shadow, clear empty gap between the views.
+Preserve the original line weight, eye angles, fringe breaks, colour relationships and cel
+shading. Keep the same worn accessories and attachment points as the figure turns. Show the
+back of each visible layer, including [collar, straps, lining, closures]. Keep loose items
+clear of the body silhouette when they would hide the garment cut. Plain white background,
+no added props, no text, no labels, no ground shadow, clear empty gap between the views.
 ```
 
 ### 3. Check the views
@@ -88,11 +96,20 @@ the failure named in the prompt; after two failures show the user what keeps goi
 
 ### 4. Detail views (optional, 1 image each)
 
-A 16:9 sheet leaves about 250 px for a face. When the face or an accessory needs more, generate a
-head sheet (front, side, back of the head, 16:9) with both the reference and the accepted
-`sheet.png` as `--ref`, and say "same character and design as the model sheet".
+For faces, start from the **original portrait and eye crops**. A generated full-body sheet
+can soften the upper lashes, change the inner corners or shorten the hair. Use a separate
+eye request with a bare-eye render when painting for VRoid. Pass the original's upper-line
+weight, nose-side endpoint, iris exposure and gaze to the artist. If a mask conceals the
+mouth, label any proposed lower face as an interpretation and keep the visible eyes locked.
 
-### 5. Parts and depth (1 image each)
+For an accessory, supply the original detail and only the approved views needed to resolve
+its depth or attachment. Label uncertain rear details as guesses in the handoff.
+
+### 5. Optional parts and depth guides
+
+Use these guides when they resolve a real uncertainty. Plan separate Blender geometry for a
+part that stands proud of the body, casts a changing silhouette, swings or can be removed.
+Keep painted guides out of the finished garment texture when they depict that same part.
 
 Give the accepted view as `--ref` and ask for one layer per call on the same canvas:
 
@@ -127,9 +144,10 @@ outline matches; face, colour and line quality still need eyes on the overlay.
 
 ## Handing over to the model
 
-Work outline first, in this order: body proportion, head and face outline, hair mass (front, side
-and back separately), outfit, accessories, then face details and texture. Re-run step 6 after each
-group and keep the comparison image next to the saved model version, so a version is kept for a
-measured reason.
+Hand over the original crops, the permitted uses of each view, character-side asymmetries,
+unknowns and a list of parts to model in Blender. Block in large props with the body, hair
+and clothing so the profile and back can be judged before painting. Compare like poses and
+keep the relevant comparisons next to the saved version. For a limited approval, compare
+only the approved aspects of the sheet.
 
 In `vroid-studio-mcp`, also follow `docs/character-editing-harness.md`.
