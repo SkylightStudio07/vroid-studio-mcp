@@ -73,7 +73,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
 - **VRM export and Unity handoff** — `vrm_export` writes VRM 0.x/1.0 through the app's own
   exporter without the file dialog, and `tools/engine-handoff` places the file in a Unity project.
   A model with Blender additions is merged into the VRM 1.0 file so Unity shows what the app shows.
-  Needs UniVRM in the project; Unreal is not supported yet. [Workflow and limits](docs/engine-handoff.md).
+  After a re-export, `--expressions-from` restores extra single-target face expressions from a
+  matching VRM of the same version. The app's own expression editor still lists its built-in controls.
+  Unity needs UniVRM. Unreal is not supported yet. [Workflow and limits](docs/engine-handoff.md).
 - **Character creation and editing** — create or open a character, let the agent build it, and save
   it (`.vroid`).
 - **Editor controls** — work through supported sections (`Face`,

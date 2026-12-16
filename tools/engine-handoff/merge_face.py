@@ -36,14 +36,16 @@ class MergeError(Exception):
 class Glb:
     def __init__(self, path):
         data = Path(path).read_bytes()
-        if data[:4] != b'glTF':
+        if len(data) < 28 or data[:4] != b'glTF':
             raise MergeError('VRM_INVALID: not a binary glTF container')
-        length = struct.unpack('<I', data[12:16])[0]
+        version, total, length, kind = struct.unpack_from('<IIII', data, 4)
+        if version != 2 or total != len(data) or kind != 0x4E4F534A or length + 28 > total:
+            raise MergeError('VRM_INVALID: bad glTF header or JSON chunk')
         self.json = json.loads(data[20:20 + length])
         start = 20 + length
         size, kind = struct.unpack('<II', data[start:start + 8])
-        if kind != 0x004E4942:
-            raise MergeError('VRM_INVALID: binary chunk missing')
+        if kind != 0x004E4942 or start + 8 + size > total:
+            raise MergeError('VRM_INVALID: binary chunk missing or truncated')
         self.bin = bytearray(data[start + 8:start + 8 + size])
         if not {'VRMC_vrm', 'VRM'}.intersection(self.json.get('extensions', {})):
             raise MergeError('VRM_FORMAT: expected an app VRM 0.x or 1.0 export')

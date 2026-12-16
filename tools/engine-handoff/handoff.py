@@ -116,6 +116,7 @@ def main():
     parser.add_argument('--title')
     parser.add_argument('--author')
     parser.add_argument('--source', help='hand off this existing .vrm instead of exporting from the app')
+    parser.add_argument('--expressions-from', help='restore appended face expressions from a matching extended VRM')
     parser.add_argument('--no-merge', action='store_true', help='do not bake an embedded face-bridge package into the VRM')
     parser.add_argument('--install-univrm', action='store_true',
                         help='add the missing UniVRM packages to the project manifest (a backup is kept)')
@@ -140,6 +141,12 @@ def main():
                 from vroid_client import VroidClient
                 staged, exported, custom_face, merged = export(VroidClient(config.get('vroid_mcp', 'http://127.0.0.1:17891/mcp')),
                                                                staging, args.name, fmt, args.title, args.author, not args.no_merge)
+            expressions = None
+            if args.expressions_from:
+                from carry_expressions import carry
+                extended = staging / (args.name + '.expressions.vrm')
+                expressions = carry(staged, args.expressions_from, extended)
+                staged = extended
             gltf, digest, size = read_vrm(staged)
             summary = summarize(gltf, fmt)
             if custom_face and not merged:
@@ -156,7 +163,8 @@ def main():
         print(json.dumps({'ok': True, 'engine': 'unity', 'project': str(project), 'asset': str(destination),
                           'asset_path': destination.relative_to(project).as_posix(), 'replaced': replaced, 'format': fmt,
                           'bytes': size, 'sha256': digest, 'summary': summary, 'packages': packages,
-                          'export': exported, 'face_merge': merged, 'warnings': warnings}, indent=2, ensure_ascii=False))
+                          'export': exported, 'face_merge': merged, 'expressions': expressions,
+                          'warnings': warnings}, indent=2, ensure_ascii=False))
     except Exception as error:
         code = type(error).__name__ if not isinstance(error, HandoffError) else 'HandoffError'
         print(json.dumps({'ok': False, 'error': f'{code}: {error}'}, ensure_ascii=False))

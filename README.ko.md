@@ -72,7 +72,9 @@ Blender 렌더가 아닙니다. V49에서는 실행 상태·기존 데이터 보
   [API와 렌더 요구 사항](docs/external-api.md#hair-geometry).
 - **VRM 내보내기와 Unity 전달** — `vrm_export`가 파일 대화상자 없이 앱의 자체 내보내기 기능으로
   VRM 0.x/1.0을 쓰고, `tools/engine-handoff`가 그 파일을 Unity 프로젝트에 넣습니다. Blender 추가
-  형상이 있는 모델은 VRM 1.0 파일에 합쳐 넣어 Unity에서도 앱과 같은 모습이 나옵니다. 프로젝트에
+  형상이 있는 모델은 VRM 1.0 파일에 합쳐 넣어 Unity에서도 앱과 같은 모습이 나옵니다.
+  다시 내보낼 때 `--expressions-from`으로 같은 얼굴과 같은 규격 버전의 VRM에서 단일 모프 타깃을
+  쓰는 추가 표정을 복원할 수 있습니다. 앱의 표정 편집기에는 기존 항목만 표시됩니다. 프로젝트에
   UniVRM이 필요하며 Unreal은 아직 지원하지 않습니다. [작업 흐름과 한계](docs/engine-handoff.md).
 - **캐릭터 생성·편집·저장** — 새 캐릭터를 만들거나 기존 모델을 열고 편집한 뒤 `.vroid`로 저장합니다.
 - **에디터 제어** — 지원되는 `Face`, `Hairstyle`, `Body`, `Outfit` 섹션의 카테고리, 프리셋,

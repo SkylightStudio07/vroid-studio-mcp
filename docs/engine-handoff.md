@@ -11,7 +11,8 @@ Copy `config.example.json`, set `project` to the Unity project root, then with a
 
 ```bash
 python tools/engine-handoff/handoff.py --config <config.json> --name <asset-name> \
-  [--title <t>] [--author <a>] [--install-univrm] [--no-merge] [--source <existing.vrm>]
+  [--title <t>] [--author <a>] [--install-univrm] [--no-merge] [--source <existing.vrm>] \
+  [--expressions-from <extended.vrm>]
 ```
 
 | Profile key | Meaning |
@@ -33,6 +34,36 @@ unless `--install-univrm` is passed; then it adds the git URLs
 (`https://github.com/vrm-c/UniVRM.git?path=/Packages/<UniGLTF|VRM|VRM10>#<tag>`) to
 `Packages/manifest.json` and keeps `manifest.json.before-vroid-handoff`. UniVRM 0.128+ supports
 Unity 2022.3 or later.
+
+## Keep custom face expressions after re-export
+
+The app saves its built-in expression recipes in the model. A separate VRM may have extra
+expressions authored after export. Keep a copy of that VRM and pass it to `--expressions-from`
+when handing off the same face after clothing or material edits. The tool runs after the optional
+face-bridge merge. It also works with `--source`. The JSON report includes the added names, changed
+preset overrides and maximum rest-position difference in millimetres.
+
+To make a separate file without a Unity project, use Python with NumPy and a new output path.
+
+```bash
+python tools/engine-handoff/carry_expressions.py --source edited.vrm \
+  --expressions-from extended.vrm --output combined.vrm
+```
+
+Both inputs must be app-style VRMs of the same version, either 0.x or 1.0. The single `Face`
+mesh must have the same indexed triangles, vertex order and rest positions within 0.02 mm.
+The extended mesh must start with the complete target-name list of the fresh export. Each
+additional target must be neutral at rest with one full-weight, same-named custom expression
+bound to it. The tool copies position and optional normal deltas, updates primitive names and
+weights, and remaps face node or mesh indices. It preserves the fresh export's base morphs.
+For the five standard VRM 1.0 moods it also carries blink and mouth overrides when the
+underlying face bindings agree.
+
+This path does not support cross-character retargeting, extra expressions that animate
+materials, secondary meshes that follow face morphs, sparse or interleaved face accessors, or
+adding controls to the app's expression editor. A matching mesh alone cannot establish visual
+likeness. Check each added expression, blink, and lip sync after import. Run the offline tests
+with `python tools/engine-handoff/test_carry_expressions.py`.
 
 ## Face-bridge merge
 
