@@ -427,6 +427,82 @@ frames. Change the servers JSON and restart to apply. Unstable previews fail wit
 the implementation does not weaken the three-frame equality requirement or change render settings
 silently. See [hair implementation findings](hair-editing-plan.md).
 
+## Garment mesh editing
+
+Use the [Blender add-on](../tools/garment-bridge/vroid_garment.py) or call these tools directly.
+Open a model and finish native body and clothing fit adjustments first. All coordinates are
+renderer-local **bind space in metres**, after the plugin's fit operations and before skinning.
+These are geometric surfaces including alpha-hidden fabric. Body is a reference only.
+
+1. `garment_list()` returns `revision`, `session`, `items`, `stored_targets`, and `error`.
+   Use an editable item's **target** as the `group` argument. The short names `Tops`, `Bottoms`
+   and `Shoes` also work for single layers. Repeated material names are common. The layer token
+   includes a hash of base positions, UVs and ordered submesh indices. Indistinguishable layers
+   are refused. Stock body-composited socks, Face Bridge additions and arbitrary external meshes
+   are outside this tool's scope.
+2. `garment_export(group)` returns `path`, `group` (resolved token), `revision`, `session`,
+   `source` (current geometry hash) and vertex count. The new JSON under
+   `workspace_root/garments` includes `mesh` and optional `body`, each with `vertices`
+   (XYZ triples), `uv` (pairs) and flat `triangles` (zero-based triples). Unity XYZ maps to
+   Blender XZY, with reversed winding.
+3. Pick one edit method, using the export's revision and identifiers without modification.
+   - `garment_brush(group,expected_revision,session,source,vertex,radius,dx,dy,dz)`
+     displaces points around one vertex. The multiplier is `t²(3−2t)` where
+     `t=max(0,1−distance/radius)`. Radius is in (0,1] m. The sphere can reach the opposite
+     side of thin fabric. Use a sparse patch when this is undesirable.
+   - `garment_apply(group,expected_revision,input_path)` reads a regular workspace JSON file
+     up to 8 MiB. Supply `session`, `source`, `indices` and `offsets`. Pair each unique
+     zero-based vertex index with one incremental XYZ triple in metres. No full mesh import.
+     Up to 100,000 entries per layer, 64 layers and 8 MiB per embedded stack. Each displacement
+     and its cumulative length must be finite and at most 0.25 m. A nondegenerate triangle
+     that reverses, turns at least 90 degrees or loses more than 99% of its area is rejected.
+4. `garment_restore(group,expected_revision)` removes the entire stored edit for one layer.
+   Use a full token from `stored_targets` to remove a stale edit. Always relist after changes.
+
+Example with an MCP client's keyword-based call function:
+
+```python
+layer = next(x for x in call("garment_list")["items"] if x["editable"])
+snap = call("garment_export", group=layer["target"])
+result = call("garment_brush", group=snap["group"], expected_revision=snap["revision"],
+              session=snap["session"], source=snap["source"], vertex=0, radius=0.08,
+              dx=0, dy=0.002, dz=0)
+```
+
+Mutations first save a whole-model checkpoint, **changing the active save path**. Use Save As
+to another file to preserve it. They commit through native clothing history, wait for a rebuild,
+check storage and three stable preview frames, and return the new revision, checkpoint path,
+stable preview hash, group, embedded flag and submitted vertex count (null for restore).
+If post-commit verification fails, reopen the reported checkpoint. Inspect multiple views.
+Hidden fabric or an overlay can obscure a real edit. No collision solver runs.
+
+Each clothing group stores offsets together on one active transferable. Replacing the carrier
+can remove that group's edits. A different base mesh can make a patch stale, disabling direct
+edits until the source is restored or stale patches are removed. Back up before changing presets.
+The plugin is required to reconstruct the saved edits on reopen. `vrm_export` applies them
+to the builder mesh. VRM 0.x and 1.0 were checked on the stock female T-shirt. The separate
+Face Bridge still requires its own handoff.
+
+### Blender workflow
+
+Install the single Python file via Preferences → Add-ons → Install from Disk and enable
+**VRoid Garment Bridge**. The add-on connects to the local default MCP endpoint on port 17891
+and reads its workspace directly. In Object Mode, open **N → VRoid → Refresh layers** and click
+one layer. Edit the garment in Edit Mode, return to Object Mode and choose **Send edit to VRoid**.
+Sending is explicit and synchronous. It checks the source, topology, UVs and vertex IDs, then
+compares the new bind positions with the Blender mesh to within 2 micrometres. Keep the object
+transform at identity. Avoid modifiers, shape keys, remeshing, or deleting the vertex ID attribute.
+Scene materials and the wire body are not sent. After reopening a saved pair, refresh and use
+**Reconnect matching layer** to rebind to the same source. If the source changed, pull again.
+
+Run the integration test only with a dedicated prepared app at its model menu. It creates a stock
+model, edits it via Blender and MCP, runs negative tests, saves/reopens and restores, and leaves
+the app at its menu. Use a new output directory.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python tools/garment-bridge/test_live_blender.py -- run/qa/garment-live
+```
+
 ## Editable textures
 
 These tools operate on the current model's editable raster layers. They cover active

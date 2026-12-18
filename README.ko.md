@@ -62,6 +62,12 @@ Blender 렌더가 아닙니다. V49에서는 실행 상태·기존 데이터 보
 
 ## 주요 기능
 
+- **의상 메시 편집** — Blender에서 [vroid_garment.py](tools/garment-bridge/vroid_garment.py)를
+  설치하고 오브젝트 모드의 **N → VRoid → Refresh layers**에서 상의·하의·신발 레이어를
+  불러옵니다. 정점 위치만 편집하고 오브젝트 모드로 돌아와 전송하세요. 면 연결과 UV를
+  유지해야 합니다. Blender 없이 [MCP 브러시](docs/external-api.md#garment-mesh-editing)도
+  사용할 수 있습니다. 체크포인트를 보존하려면 전송 후 **다른 이름으로 저장**하세요.
+  편집 결과를 다시 열 때는 플러그인이 필요합니다.
 - **실험적 눈화장 편집** — 알파 채널을 명시적으로 교체하여 아이라인의 불투명도와 외곽 형태를
   바꾸고, RGBA 원본을 정확히 백업·복원합니다. 기본 아이라인·속눈썹·FacePaint 아이섀도의 편집,
   화면 변화, 저장 후 재열기를 검증했습니다. FacePaint를 편집 가능한 레이어로 준비할 때는 모델

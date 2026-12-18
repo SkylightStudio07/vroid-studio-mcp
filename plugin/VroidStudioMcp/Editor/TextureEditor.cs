@@ -29,6 +29,7 @@ public static class TextureEditor
     private static readonly Dictionary<string, Target> Targets = new();
     private static readonly Dictionary<string, Backup> Backups = new();
     private static string _session = Guid.NewGuid().ToString("N");
+    internal static string Session => _session;
     private static IntPtr _contextPointer;
     internal const int MaxBytes = 64 * 1024 * 1024;
     internal const long MaxPixels = 16 * 1024 * 1024;

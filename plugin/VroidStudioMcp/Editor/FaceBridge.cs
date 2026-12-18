@@ -25,6 +25,7 @@ public static class FaceBridge
             var blobs=__instance.collection?.Blob?.Blobs;
             if(blobs==null)return;
             if(blobs.ContainsKey(ClothingColors.ShadeKey))__instance.visitedBlobs.Add(ClothingColors.ShadeKey);
+            if(blobs.ContainsKey(GarmentMesh.Key))__instance.visitedBlobs.Add(GarmentMesh.Key);
             if(!blobs.ContainsKey(BlobKey))return;
             if(__instance.visitedBlobs.Add(BlobKey))Kept++;
             if(blobs.ContainsKey(BindKey))__instance.visitedBlobs.Add(BindKey);

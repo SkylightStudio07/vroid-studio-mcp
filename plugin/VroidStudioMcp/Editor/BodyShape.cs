@@ -252,8 +252,24 @@ public static class BodyShape
     {
         readonly List<(SkinnedMeshRenderer Renderer, Mesh Original, Mesh Copy)> owned = new();
 
+        readonly List<(SkinnedMeshRenderer Renderer, Mesh Original, Mesh Copy)> garments = new();
+        internal Mesh Before(SkinnedMeshRenderer r) =>
+            garments.FirstOrDefault(x => x.Renderer == r && r.sharedMesh == x.Copy).Original ?? r.sharedMesh;
+
+        internal void ClearGarments()
+        {
+            foreach (var edit in garments)
+            {
+                if (edit.Renderer != null && edit.Renderer.sharedMesh == edit.Copy)
+                    edit.Renderer.sharedMesh = edit.Original;
+                if (edit.Copy != null) Object.Destroy(edit.Copy);
+            }
+            garments.Clear();
+        }
+
         internal void Clear()
         {
+            ClearGarments();
             foreach (var item in owned)
             {
                 if (item.Renderer != null && item.Renderer.sharedMesh == item.Copy)
@@ -263,7 +279,7 @@ public static class BodyShape
             owned.Clear();
         }
 
-        internal bool Apply(Transform root, float[] values)
+        internal bool Fit(Transform root, float[] values)
         {
             var renderers = root.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             var body = renderers.FirstOrDefault(r => r.name == "Body" && r.sharedMesh != null);
@@ -283,7 +299,7 @@ public static class BodyShape
             foreach (var (r, isTop, isBottom) in layers)
             {
                 var original = r.sharedMesh;
-                if (owned.Any(e => e.Copy == original)) continue;
+                if (owned.Any(e => e.Copy == original) || garments.Any(e => e.Copy == original)) continue;
                 var copy = field.Copy(r, skin, isTop && values[Top] > 0, isBottom);
                 if (copy == null) continue;
                 owned.Add((r, original, copy));
@@ -293,9 +309,23 @@ public static class BodyShape
             // Garment controls can be dormant on outfits without a matching mesh.
             return applied || values.Take(Hem).All(v => v == 0);
         }
+
+        internal void ApplyGarments(Transform root, Dictionary<string, GarmentMesh.Patch> edits)
+        {
+            foreach (var (group, patch) in edits)
+            {
+                var r = GarmentMesh.Target(root, group, Before);
+                if (garments.Any(e => e.Copy == r.sharedMesh)) continue;
+                var edited = GarmentMesh.Edited(r.sharedMesh, patch);
+                garments.Add((r, r.sharedMesh, edited));
+                r.sharedMesh = edited;
+            }
+        }
     }
 
     static readonly Layer Preview = new(), Export = new();
+    internal static Mesh BeforeGarment(SkinnedMeshRenderer r) => Preview.Before(r);
+    static Dictionary<string, GarmentMesh.Patch> exportEdits;
     static int seen = -1;
     internal static string Error { get; private set; }
     internal static void Invalidate()
@@ -311,21 +341,27 @@ public static class BodyShape
     {
         if (exporting != null || !VroidState._inEdit || !VroidState._modelReady || VroidState._modelUpdating ||
             seen == Signals.ModelVersion) return;
+        bool fitted = false;
         try
         {
-            var values = Read();
             Preview.Clear();
-            if (values.Any(v => v != 0))
+            var values = Read();
+            var edits = GarmentMesh.Read();
+            if (values.Any(v => v != 0) || edits.Count != 0)
             {
                 var face = FaceBridgeRuntime.FindFace();
-                if (face == null || !Preview.Apply(face.transform.parent, values))
+                if (face == null || (values.Any(v => v != 0) && !Preview.Fit(face.transform.parent, values)))
                     throw new InvalidOperationException("No active body mesh");
+                fitted = true;
+                Preview.ApplyGarments(face.transform.parent, edits);
             }
             Error = null;
         }
         catch (Exception e)
         {
-            Preview.Clear();
+            // A stale garment must not undo a valid body fit.
+            if (fitted) Preview.ClearGarments();
+            else Preview.Clear();
             Error = e.Message;
             PluginLog.LogError("Body shape: " + e.Message);
         }
@@ -337,9 +373,12 @@ public static class BodyShape
     static string exportError;
     internal static void BeginExport()
     {
+        Tick();
+        if (Error != null) throw new InvalidOperationException("VRM_BODY_SHAPE: " + Error);
         ClothingShade.BeginExport();
         var values = Read();
-        if (!values.Any(v => v != 0)) return;
+        exportEdits = GarmentMesh.Read();
+        if (!values.Any(v => v != 0) && exportEdits.Count == 0) return;
         // The booth fires the same rebuild events as the editor. Only the builder may
         // apply the field there, or the export gets the displacement twice.
         built = false;
@@ -359,6 +398,7 @@ public static class BodyShape
     {
         ClothingShade.Reset();
         exporting = null;
+        exportEdits = null;
         Export.Clear();
     }
 
@@ -368,7 +408,10 @@ public static class BodyShape
         if (exporting == null) return;
         try
         {
-            if (Export.Apply(__instance.targetTransform, exporting)) built = true;
+            var root = __instance.targetTransform;
+            if (exporting.Any(v => v != 0) && !Export.Fit(root, exporting)) return;
+            Export.ApplyGarments(root, exportEdits);
+            built = true;
         }
         catch (Exception e) { exportError = e.Message; }
     }

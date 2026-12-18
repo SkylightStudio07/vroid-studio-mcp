@@ -62,6 +62,11 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
 
 ## Features
 
+- **Garment editing** — install [vroid_garment.py](tools/garment-bridge/vroid_garment.py)
+  in Blender. In Object Mode open **N → VRoid → Refresh layers**, pull a top, bottom or
+  shoe layer, edit vertex positions and send it back in Object Mode. Keep topology and UVs
+  intact. The [MCP brush](docs/external-api.md#garment-mesh-editing) also works without Blender.
+  After sending, **Save As** a new file to keep the checkpoint. Reopening requires the plugin.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared
