@@ -503,6 +503,68 @@ the app at its menu. Use a new output directory.
 blender --background --factory-startup --python-exit-code 1 --python tools/garment-bridge/test_live_blender.py -- run/qa/garment-live
 ```
 
+## Custom outfits
+
+The same [Blender add-on](../tools/garment-bridge/vroid_garment.py) can create a new
+skinned layer with arbitrary topology. Stock clothing stays on the model. Keep the original
+`.blend` for editing. The app stores one multipart outfit per active BodySkin carrier.
+
+1. Open a model in the prepared app. In Blender Object Mode choose **N → VRoid → Custom
+   Outfit → Load body reference** to load a wire body in metres. **Connect / refresh**
+   gets the same bind data without adding an object. Previously loaded wires are static.
+2. Select all clothing meshes for this outfit. **Preview selected meshes** submits their
+   evaluated geometry, including modifiers, world transforms, split normals and active UVs.
+   Use an opaque Principled Base Color or an Image Texture wired directly to that input
+   (loaded RGBA, up to 4 megapixels per image). Bake complex shaders first.
+3. **Live sync selected** watches those objects across Object and Edit Mode. After about
+   350 ms of idle time the add-on synchronously submits changed geometry and materials.
+   Large meshes can pause Blender. **Stop live sync** leaves the last preview in place.
+   Preview once more after any unsent edits. **Discard preview** restores the saved outfit.
+4. Review intersecting triangle counts and approximate near-inside vertices. **Push out
+   near body (3 mm)** is an explicit undoable Blender edit for local single-user base meshes
+   without modifiers or shape keys. It moves points within 20 mm of the nearest body surface
+   towards 3 mm outside. Preview again. This checks only the bind body. Folds, nearby limbs,
+   other clothing, deep intersections and motion still need manual inspection.
+5. **Commit preview** or **Replace saved outfit** applies the last preview in one history
+   command. **Remove saved outfit** clears the layer. Both save a whole-model checkpoint
+   first and change the app's save path. **Save As** a new file immediately to preserve the
+   checkpoint. Reopening requires this plugin. Use MCP `vrm_export` for VRM 0.x or 1.0.
+
+Rebuilding the avatar discards pending previews. Body geometry changes can invalidate the
+saved fingerprint. Reconnect, refit and replace the outfit, or remove it. Replacing the
+BodySkin carrier can drop the saved package entirely. Keep a backup before switching presets.
+
+### MCP contract
+
+- `outfit_status()` returns `session`, `revision`, nullable SHA-256 digests `saved` and
+  `preview`, `active`, `error`, and counts `vertices` and `multi_weight` for the displayed layer.
+- `outfit_reference()` adds `body` (bind mesh fingerprint) and `path` pointing to a new JSON
+  file under `workspace_root/garments` with `body`, XYZ `vertices` and flat `triangles`.
+- `outfit_preview(session,expected_revision,preview,input_path)` validates a regular workspace
+  JSON file, binds the mesh and returns status. Pass the latest preview digest or the
+  literal string `none` when absent. No history entry or checkpoint is made.
+- `outfit_cancel(session,expected_revision,preview)`, `outfit_commit(session,expected_revision,preview)`
+  and `outfit_remove(session,expected_revision,preview)` require the same current tokens.
+  Commit and remove also return `checkpoint_path` and `stable_preview_hash`. Remove and
+  VRM export require no pending preview. Export verifies skinned part index counts in the GLB.
+
+Use the add-on's `outfit_data` as the reference encoder. The JSON package is limited to
+24 MiB. It includes the reference `body` digest and equal-length arrays of `vertices` and
+`normals` (XYZ in app bind space, Y up), `uv` (pairs), `anchors` (zero-based body triangle
+numbers) and `bary` (three nonnegative weights in body triangle order summing to one).
+The app interpolates the body's bone influences at each anchor, smooths loose panels and
+normalizes up to four weights per vertex. The `parts` array contains one object per material
+with flat zero-based `triangles` and a base64 `png` (8-bit RGBA). Limits are 65,000 split
+vertices, 200,000 triangles, 16 materials and 16 megapixels total. Stay within 1 m of the body.
+
+Run with a dedicated app at the model menu and a fresh output directory. This test creates
+a pleated skirt, exercises live sync and clearance, checks persistence, inspects both VRMs
+and removes the outfit.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python tools/garment-bridge/test_outfit_blender.py -- run/qa/outfit-live
+```
+
 ## Editable textures
 
 These tools operate on the current model's editable raster layers. They cover active

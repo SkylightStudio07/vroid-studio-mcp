@@ -299,7 +299,7 @@ public static class BodyShape
             foreach (var (r, isTop, isBottom) in layers)
             {
                 var original = r.sharedMesh;
-                if (owned.Any(e => e.Copy == original) || garments.Any(e => e.Copy == original)) continue;
+                if (Outfit.Attached(original) || owned.Any(e => e.Copy == original) || garments.Any(e => e.Copy == original)) continue;
                 var copy = field.Copy(r, skin, isTop && values[Top] > 0, isBottom);
                 if (copy == null) continue;
                 owned.Add((r, original, copy));
@@ -331,6 +331,7 @@ public static class BodyShape
     internal static void Invalidate()
     {
         EndExport();
+        Outfit.Reset();
         Preview.Clear();
         Callbacks.Clear();
         seen = -1;
@@ -375,6 +376,7 @@ public static class BodyShape
     {
         Tick();
         if (Error != null) throw new InvalidOperationException("VRM_BODY_SHAPE: " + Error);
+        Outfit.BeginExport();
         ClothingShade.BeginExport();
         var values = Read();
         exportEdits = GarmentMesh.Read();
@@ -389,6 +391,7 @@ public static class BodyShape
     }
     internal static void VerifyExport()
     {
+        Outfit.VerifyExport();
         ClothingShade.VerifyExport();
         if (exporting != null && (!built || exportError != null))
             throw new InvalidOperationException("VRM_BODY_SHAPE: " + (exportError ?? "no body built during export"));
@@ -396,6 +399,7 @@ public static class BodyShape
 
     internal static void EndExport()
     {
+        Outfit.EndExport();
         ClothingShade.Reset();
         exporting = null;
         exportEdits = null;
@@ -405,12 +409,13 @@ public static class BodyShape
     public static void OnBuilt(UnityAvatarBuilder __instance)
     {
         ClothingShade.Built(__instance.targetTransform);
-        if (exporting == null) return;
+        if (exporting == null) { Outfit.Built(__instance.targetTransform); return; }
         try
         {
             var root = __instance.targetTransform;
             if (exporting.Any(v => v != 0) && !Export.Fit(root, exporting)) return;
             Export.ApplyGarments(root, exportEdits);
+            Outfit.Built(root);
             built = true;
         }
         catch (Exception e) { exportError = e.Message; }

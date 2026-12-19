@@ -67,6 +67,11 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   shoe layer, edit vertex positions and send it back in Object Mode. Keep topology and UVs
   intact. The [MCP brush](docs/external-api.md#garment-mesh-editing) also works without Blender.
   After sending, **Save As** a new file to keep the checkpoint. Reopening requires the plugin.
+- **[Custom outfits](docs/external-api.md#custom-outfits)** — in the same add-on, open
+  **N → VRoid → Custom Outfit → Load body reference**. Select your own Blender meshes and
+  preview or live-sync one multipart outfit with automatic skin weights and opaque materials.
+  Check body intersections in bind pose. Commit, then **Save As** and keep the source
+  `.blend`. Reopening requires the plugin. Use `vrm_export` for VRM 0.x or 1.0.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

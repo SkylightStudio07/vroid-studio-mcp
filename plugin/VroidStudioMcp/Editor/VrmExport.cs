@@ -103,6 +103,7 @@ public static class VrmExport
         if(!ok||!file.Exists||file.Length<12)throw new InvalidOperationException($"VRM_EXPORT_FAILED: engine reported {ok}, file present {file.Exists}");
         using var stream=file.OpenRead();var head=new byte[4];stream.Read(head,0,4);
         if(head[0]!='g'||head[1]!='l'||head[2]!='T'||head[3]!='F')throw new InvalidOperationException("VRM_EXPORT_FAILED: output is not a binary glTF container");
+        Outfit.VerifyFile(stream);
         return new Dictionary<string,object>{["path"]=WinePaths.ToHost(full),["bytes"]=file.Length,["callback_fired"]=CallbackFired,
             ["face_package_included"]=false,["face_package_active"]=FaceBridgeRuntime.Active};
     }

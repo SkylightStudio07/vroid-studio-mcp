@@ -781,6 +781,17 @@ public static class McpHost
         var camRegions = new[] { "body", "face", "head", "upper", "legs", "feet" };
         var camAngles = new[] { "front", "back", "left", "right", "threequarter_left", "threequarter_right" };
 
+        Tool OutfitTool(string name, string desc, bool input = false)
+        {
+            var fields = new Dictionary<string, object> {
+                ["session"] = P("string", "Session from outfit_reference"),
+                ["expected_revision"] = P("integer", "Current model revision"),
+                ["preview"] = P("string", "Current preview hash or none")
+            };
+            if (input) fields["input_path"] = P("string", "Blender outfit JSON in the texture workspace");
+            return T(name, desc, fields.Keys.ToArray(), fields.Keys.ToArray(), fields);
+        }
+
         Tool T(string name, string desc, string[] order, string[] required, Dictionary<string, object> props) =>
             new() { Name = name, Description = desc, Order = order, Required = required, Props = props };
 
@@ -788,6 +799,12 @@ public static class McpHost
         {
             T("vrm_export", "Export the open model as a VRM file through the app's own exporter, without the file dialog. Reduction and atlas options are those currently set on the export screen. Blender face-bridge additions are not part of the engine export; see face_package_included in the result.",
               new[]{"output_path","format","title","author"},new[]{"output_path"},new(){["output_path"]=P("string","Absolute .vrm path in an existing directory; an existing file is replaced."),["format"]=P("string","vrm0 (default) or vrm1."),["title"]=P("string","Optional model title for the VRM meta."),["author"]=P("string","Optional author for the VRM meta.")}),
+            T("outfit_reference", "Write a bind-space body reference for the Blender garment add-on.", Array.Empty<string>(), Array.Empty<string>(), new()),
+            T("outfit_status", "Inspect saved and temporary custom clothing, session and current revision.", Array.Empty<string>(), Array.Empty<string>(), new()),
+            OutfitTool("outfit_preview", "Preview a new skinned garment in memory. No save or history entry.", true),
+            OutfitTool("outfit_cancel", "Discard the current preview and show the committed outfit."),
+            OutfitTool("outfit_commit", "Checkpoint and replace the saved custom outfit with this preview. Changes save path."),
+            OutfitTool("outfit_remove", "Checkpoint and remove the saved custom outfit. Changes save path."),
             T("garment_list", "List clothing renderers, revision, geometry fingerprints, embedded edits and runtime errors.",
               Array.Empty<string>(), Array.Empty<string>(), new()),
             T("garment_export", "Write garment bind mesh, UVs, triangle indices and body reference to a new workspace JSON.",

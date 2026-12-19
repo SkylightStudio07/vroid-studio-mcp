@@ -38,7 +38,7 @@ internal static class GarmentMesh
         return Groups.FirstOrDefault(g => mat.Contains("_" + g + "_"));
     }
 
-    static string Fingerprint(Mesh mesh)
+    internal static string Fingerprint(Mesh mesh)
     {
         using var bytes = new MemoryStream();
         using var w = new BinaryWriter(bytes);

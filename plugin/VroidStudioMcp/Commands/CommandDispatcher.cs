@@ -109,6 +109,12 @@ public static class CommandDispatcher
     {
         ["ping"] = ctx => { ctx.Result = "pong"; return CommandUtil.Done(); },
         ["state"] = SessionHandlers.State,
+        ["outfit_reference"] = ctx => { ctx.Result = Outfit.Reference(); return CommandUtil.Done(); },
+        ["outfit_status"] = ctx => { ctx.Result = Outfit.Status(); return CommandUtil.Done(); },
+        ["outfit_preview"] = OutfitHandlers.Change,
+        ["outfit_cancel"] = OutfitHandlers.Change,
+        ["outfit_commit"] = OutfitHandlers.Change,
+        ["outfit_remove"] = OutfitHandlers.Change,
         ["garment_list"] = ctx => { ctx.Result = GarmentMesh.List(); return CommandUtil.Done(); },
         ["garment_export"] = ctx => { ctx.Result = GarmentMesh.Export(CommandUtil.Arg(ctx, 0)); return CommandUtil.Done(); },
         ["garment_brush"] = ctx => GarmentHandlers.Change(ctx, false),
