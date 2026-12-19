@@ -214,6 +214,7 @@ public class Plugin : BasePlugin
         RenderQuality.Tick();
         BodyShape.Tick();
         Outfit.Tick();
+        HairMesh.Tick();
         ClothingShade.Tick();
         FaceBridgeRuntime.Tick();
         if (!UnityEngine.Application.runInBackground) UnityEngine.Application.runInBackground = true;

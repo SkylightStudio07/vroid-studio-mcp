@@ -80,6 +80,11 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared
   as editable layers with a model checkpoint. [Scope and examples](docs/makeup-editing.md).
+- **[Blender hair meshes](docs/external-api.md#hair-mesh-bridge)** — with Base Hair applied,
+  open **N → VRoid → Hair Mesh** to reshape native strand vertices or generate a fringe, side
+  locks, back layers and ponytails. Live-sync selected meshes to the app or follow changes in
+  a separate Blender mirror. New locks follow the head without spring bones. **Save As** after
+  committing. Reopening requires the plugin. Use `vrm_export` for VRM.
 - **Experimental hair geometry editing** — inspect hair groups/strands, move a non-root brush
   control point, and restore the edit. Includes backups, revision checks and render verification.
   Save/reopen is tested on a front-hair fixture; automatic hairstyle reconstruction and guide

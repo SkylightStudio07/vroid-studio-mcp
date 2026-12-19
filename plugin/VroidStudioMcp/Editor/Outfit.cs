@@ -48,14 +48,14 @@ internal static class Outfit
         return ids.SingleOrDefault();
     }
 
-    static byte[] Read()
+    internal static byte[] Read(string key = Key)
     {
         var id = Carrier();
         if (id == null) return null;
         var blobs = TextureEditor.Current().editingModel._transferables[id].Collection.Blob.Blobs;
-        if (!blobs.ContainsKey(Key)) return null;
-        if (blobs[Key].Length > Limit) throw new ArgumentException("OUTFIT_LIMIT");
-        return blobs[Key].ToArray();
+        if (!blobs.ContainsKey(key)) return null;
+        if (blobs[key].Length > Limit) throw new ArgumentException("OUTFIT_LIMIT");
+        return blobs[key].ToArray();
     }
 
     static SkinnedMeshRenderer Body(Transform root = null)
@@ -446,7 +446,7 @@ internal static class Outfit
         if (hash != (previewHash ?? "none")) throw new ArgumentException("STALE_OUTFIT_PREVIEW");
     }
 
-    internal static object Preview(string path)
+    internal static byte[] ReadPackage(string path)
     {
         var file = TextureEditor.AllowedPath(path + ".png")[..^4];
         Require(Path.GetExtension(file) == ".json" && FileOps.IsRegularFile(file) &&
@@ -464,6 +464,12 @@ internal static class Outfit
                 pos += got;
             }
         }
+        return data;
+    }
+
+    internal static object Preview(string path)
+    {
+        var data = ReadPackage(path);
         var hash = FaceBridge.Hash(data);
         if (hash == previewHash && preview?.Active == true) return Status();
         var layer = Create(Body(), JsonSerializer.Deserialize<Package>(data));
@@ -487,11 +493,16 @@ internal static class Outfit
     internal static void Store(bool remove)
     {
         CheckCommit(remove);
+        StoreBlob(Key, remove ? null : pending);
+    }
+
+    internal static void StoreBlob(string key, byte[] bytes)
+    {
         var ctx = TextureEditor.Current();
         var copy = ctx.editingModel._transferables[Carrier()].CloneSpecificDeep();
         var blobs = copy.Collection.Blob.Blobs;
-        if (remove) blobs.Remove(Key);
-        else blobs[Key] = new Il2CppStructArray<byte>(pending);
+        if (bytes == null) blobs.Remove(key);
+        else blobs[key] = new Il2CppStructArray<byte>(bytes);
         Signals.Arm();
         ctx.ExecuteSyncCommand(new ReplaceTransferableCommand(copy).Cast<ISyncCommand<Context.HistoryManagerContext, Model>>());
         ctx.FlushPendingHistory(false);
@@ -534,6 +545,11 @@ internal static class Outfit
     internal static void VerifyFile(Stream stream)
     {
         if (exporting == null) return;
+        VerifyParts(stream, "MCPOutfit_", exporting.parts.Select(p=>p.triangles.Length).ToArray());
+    }
+
+    internal static void VerifyParts(Stream stream, string prefix, int[] expected)
+    {
         stream.Position = 12;
         using var reader = new BinaryReader(stream, System.Text.Encoding.UTF8, true);
         int length = reader.ReadInt32();
@@ -549,16 +565,16 @@ internal static class Outfit
             if (!primitive.TryGetProperty("material", out var index) ||
                 !materials[index.GetInt32()].TryGetProperty("name", out var name)) continue;
             var key = name.GetString().Split(' ')[0];
-            if (!key.StartsWith("MCPOutfit_", StringComparison.Ordinal)) continue;
+            if (!key.StartsWith(prefix, StringComparison.Ordinal)) continue;
             var attributes = primitive.GetProperty("attributes");
             if (!attributes.TryGetProperty("JOINTS_0", out _) || !attributes.TryGetProperty("WEIGHTS_0", out _) ||
                 !attributes.TryGetProperty("TEXCOORD_0", out _)) throw new InvalidDataException("OUTFIT_EXPORT: missing attributes");
             int accessor = primitive.GetProperty("indices").GetInt32();
             counts[key] = counts.GetValueOrDefault(key) + root.GetProperty("accessors")[accessor].GetProperty("count").GetInt32();
         }
-        for (int i = 0; i < exporting.parts.Length; i++)
-            if (counts.GetValueOrDefault("MCPOutfit_" + i) != exporting.parts[i].triangles.Length)
-                throw new InvalidDataException("OUTFIT_EXPORT: missing or incomplete part " + i);
+        for (int i = 0; i < expected.Length; i++)
+            if (counts.GetValueOrDefault(prefix + i) != expected[i])
+                throw new InvalidDataException("VRM_EXPORT: missing or incomplete part " + prefix + i);
     }
 
     internal static void EndExport()

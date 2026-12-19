@@ -262,6 +262,69 @@ provides read-only installed-item discovery and reports item/group identity, rev
 selection state. It switches section but does not select an item. Custom-item import/apply remain
 unsupported; each response explicitly reports this limit.
 
+## Hair mesh bridge
+
+Install the [single-file Blender add-on](../tools/garment-bridge/vroid_garment.py) version
+1.3 or later alongside the matching app plugin. Both processes must have access to the same
+workspace and the local MCP endpoint on port 17891. Start with a model wearing Base Hair.
+In Blender Object Mode open **N → VRoid → Hair Mesh**.
+
+1. **Pull editable hair** adds a new collection with native hair meshes, a wire face and any
+   saved generated locks in head-local space. Native objects use their original vertex IDs
+   and UVs. Keep topology and UVs intact. Use only vertex moves or object transforms, up to
+   250 mm cumulative displacement per vertex. The app retains the original materials,
+   skinning and hair rig. The editor's native brush guides remain unchanged.
+2. **Generate locks** creates a new editable Blender mesh. Choose temple locks, back fan,
+   fringe or ponytail, then adjust count, drop, width, curl, sweep, seed and color. The panel
+   estimates triangles from length segments and cross-section sides. Keep the `.blend`
+   for separate bundles. All selected generated bundles share one opaque texture and replace
+   the complete generated layer. Select them together. Sending only native strands preserves
+   the generated layer. Unselected native patches stay intact.
+3. **Live sync selected hair** sends changed geometry after about 350 ms of idle time in
+   Object or Edit Mode. **Preview selected hair** sends once. **Follow VRoid in new mirror**
+   checks session, revision and preview changes at roughly 650 ms intervals, rebuilding a
+   separate non-selectable geometry preview. Choose one direction at a time. Follow tracks
+   mesh state, not per-frame hair physics or material changes. Editable copies are never
+   automatically replaced. Stop and reconnect after a model switch. Pull again if the
+   underlying strands changed. Calls are synchronous and large meshes can pause Blender.
+4. Stop live sync, preview the final selection, then **Commit hair preview** or **Discard
+   hair preview**. A native rebuild discards a draft. **Remove saved hair edits** removes
+   the whole hair mesh package. Commit and remove create a checkpoint and change the
+   current save path. **Save As** a new file immediately. Reopening requires the plugin.
+   The package shares the BodySkin carrier with custom clothing under a separate key.
+   Back up before switching presets. A changed scalp or strand can invalidate the package.
+   Restore the matching preset or remove stale edits.
+
+New locks are head-weighted meshes. They have no independent spring chains. Inspect roots,
+tips, face clearance and shoulder contact before using them in motion. Export through
+`vrm_export` for VRM 0.x or 1.0. Native and generated meshes can coexist with fitted clothing.
+
+### Hair mesh tools
+
+- `hair_mesh_status()` returns `session`, `revision`, nullable `preview` and `saved` digests,
+  `active`, `error`, `edited_layers` and `generated_vertices`.
+- `hair_mesh_reference()` adds `path` and `omitted` (ambiguous identical geometry).
+  The workspace JSON contains a `scalp` fingerprint, head-local `face`, original `layers`
+  with stable geometry IDs and the `current` package. Native edits use the unpatched
+  layer as their origin. Positions use app XYZ in metres. Blender swaps Y/Z and reverses
+  winding. The face is a reference from the current pose.
+- `hair_mesh_preview(session,expected_revision,preview,input_path)` takes regular workspace
+  JSON up to 24 MiB. Include `scalp` and `edits`, an array of objects with `source` (layer ID),
+  `indices` and corresponding head-space XYZ `offsets`. Optional generated geometry uses
+  `vertices`, `uv`, flat triangle indices in `triangles` and an 8-bit RGBA base64 `png`.
+  Limits are 60,000 split vertices, 120,000 triangles, 2 m from the head pivot and 65,535
+  vertices including the scalp. Supply the latest preview digest or the literal `none`.
+- `hair_mesh_cancel`, `hair_mesh_commit` and `hair_mesh_remove` require the same three tokens
+  without a path. Commit and remove return `checkpoint_path` and `stable_preview_hash`.
+  Resolve all drafts before VRM export.
+
+Run with a dedicated app at its menu and a new directory. An optional second argument
+points to a saved brush-hair fixture with Base Hair and no previous hair mesh package.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python tools/garment-bridge/test_hair_blender.py -- run/qa/hair-live
+```
+
 ## Hair geometry
 
 Experimental brush-strand point editing, verified on a stock front-hair preset in 2.14.0.

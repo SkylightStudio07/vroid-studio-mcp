@@ -784,11 +784,11 @@ public static class McpHost
         Tool OutfitTool(string name, string desc, bool input = false)
         {
             var fields = new Dictionary<string, object> {
-                ["session"] = P("string", "Session from outfit_reference"),
+                ["session"] = P("string", "Session from the matching reference tool"),
                 ["expected_revision"] = P("integer", "Current model revision"),
                 ["preview"] = P("string", "Current preview hash or none")
             };
-            if (input) fields["input_path"] = P("string", "Blender outfit JSON in the texture workspace");
+            if (input) fields["input_path"] = P("string", "Blender mesh JSON in the texture workspace");
             return T(name, desc, fields.Keys.ToArray(), fields.Keys.ToArray(), fields);
         }
 
@@ -806,6 +806,12 @@ public static class McpHost
             OutfitTool("outfit_probe", "Write displayed garment bind geometry, weights and hidden body face IDs for pose tests."),
             OutfitTool("outfit_commit", "Checkpoint and replace the saved custom outfit with this preview. Changes save path."),
             OutfitTool("outfit_remove", "Checkpoint and remove the saved custom outfit. Changes save path."),
+            T("hair_mesh_reference", "Write hair bind meshes, head reference and existing edits to workspace JSON.", Array.Empty<string>(), Array.Empty<string>(), new()),
+            T("hair_mesh_status", "Inspect saved and temporary hair mesh edits.", Array.Empty<string>(), Array.Empty<string>(), new()),
+            OutfitTool("hair_mesh_preview", "Preview native hair vertex edits and generated locks in memory.", true),
+            OutfitTool("hair_mesh_cancel", "Cancel hair mesh preview."),
+            OutfitTool("hair_mesh_commit", "Checkpoint and replace hair mesh edits. Changes save path."),
+            OutfitTool("hair_mesh_remove", "Checkpoint and remove hair mesh edits. Changes save path."),
             T("garment_list", "List clothing renderers, revision, geometry fingerprints, embedded edits and runtime errors.",
               Array.Empty<string>(), Array.Empty<string>(), new()),
             T("garment_export", "Write garment bind mesh, UVs, triangle indices and body reference to a new workspace JSON.",

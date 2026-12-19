@@ -331,6 +331,7 @@ public static class BodyShape
     internal static void Invalidate()
     {
         EndExport();
+        HairMesh.Reset();
         Outfit.Reset();
         Preview.Clear();
         Callbacks.Clear();
@@ -378,6 +379,7 @@ public static class BodyShape
         Tick();
         if (Error != null) throw new InvalidOperationException("VRM_BODY_SHAPE: " + Error);
         Outfit.BeginExport();
+        HairMesh.BeginExport();
         ClothingShade.BeginExport();
         var values = Read();
         exportEdits = GarmentMesh.Read();
@@ -401,6 +403,7 @@ public static class BodyShape
     internal static void EndExport()
     {
         Outfit.EndExport();
+        HairMesh.EndExport();
         ClothingShade.Reset();
         exporting = null;
         exportEdits = null;
@@ -410,6 +413,7 @@ public static class BodyShape
     public static void OnBuilt(UnityAvatarBuilder __instance)
     {
         ClothingShade.Built(__instance.targetTransform);
+        HairMesh.Built(__instance.targetTransform);
         if (exporting == null) { Outfit.Built(__instance.targetTransform); return; }
         try
         {

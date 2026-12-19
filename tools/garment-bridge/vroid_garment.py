@@ -2,7 +2,7 @@
 bl_info = {
     "name": "VRoid Garment Bridge",
     "author": "VRoid Studio MCP contributors",
-    "version": (1, 2, 0),
+    "version": (1, 3, 0),
     "blender": (4, 2, 0),
     "location": "3D View > Sidebar > VRoid",
     "category": "Import-Export",
@@ -385,6 +385,7 @@ def clear_body(objects, surface, gap=.003):
 
 
 class OutfitLink:
+    prefix = "outfit_"
     def __init__(self):
         self.state = call("outfit_reference")
         path = Path(self.state["path"])
@@ -401,22 +402,27 @@ class OutfitLink:
                     preview=self.state["preview"] or "none")
 
     def check(self):
-        current = call("outfit_status")
+        current = call(self.prefix + "status")
         if any(current[key] != self.state[key] for key in ("session", "revision", "preview", "saved")):
             raise ValueError("VRoid changed. Connect again and check the body before sending")
 
     def send(self, objects):
         data, report = outfit_data(objects, self.reference, self.surface)
+        self.submit(data, objects)
+        self.report = report
+        return report
+
+    def submit(self, data, objects):
         payload = json.dumps(data, separators=(",", ":"), allow_nan=False).encode()
         if len(payload) > 24*1024*1024:
-            raise ValueError("Outfit JSON exceeds 24 MiB")
+            raise ValueError("Mesh JSON exceeds 24 MiB")
         digest = hashlib.sha256(payload).hexdigest()
         if digest != self.last:
             dest = self.folder / (uuid.uuid4().hex + ".json")
             with dest.open("xb") as stream:
                 stream.write(payload)
             try:
-                result = call("outfit_preview", **self.args(), input_path=str(dest))
+                result = call(self.prefix + "preview", **self.args(), input_path=str(dest))
             finally:
                 dest.unlink(missing_ok=True)
             if result["preview"] != digest or not result["active"]:
@@ -426,12 +432,10 @@ class OutfitLink:
             self.poses = None
         else:
             self.check()
-        self.report = report
         self.objects = list(objects)
-        return report
 
     def change(self, action):
-        result = call("outfit_" + action, **self.args())
+        result = call(self.prefix + action, **self.args())
         self.state.update(result)
         self.last = None
         self.poses = None
@@ -487,14 +491,18 @@ def sync_tick():
 
 @bpy.app.handlers.persistent
 def reset_link(_):
-    global _link, _message
+    global _link, _message, _hair, _hair_message
+    stop_hair()
+    _hair = None
+    _hair_message = ""
     stop_watch()
     _link = None
     _message = ""
 
 
 def selected_meshes(context):
-    objects = [o for o in context.selected_objects if o.type == "MESH" and not o.get("vroid_reference")]
+    objects = [o for o in context.selected_objects if o.type == "MESH" and not o.get("vroid_reference")
+               and not o.get("hair_source") and not o.get("hair_locks")]
     if not objects:
         raise ValueError("Select one or more garment meshes")
     return sorted(objects, key=lambda o: o.name)
@@ -919,7 +927,521 @@ class VROID_PT_fit(bpy.types.Panel):
                              icon="ERROR" if counts["visible"] else "CHECKMARK")
 
 
+def hair_defaults(options, context):
+    options.count, options.length, options.width, options.curl, options.sweep = {
+        "SIDE": (6, 225, 24, 19, 0.15),
+        "BACK": (24, 265, 36, 34, 0.08),
+        "BANG": (12, 36, 19, 4, 0.13),
+        "PONY": (15, 380, 26, 52, 0.12),
+    }[options.style]
+
+
+class VROID_PG_hair(bpy.types.PropertyGroup):
+    style: bpy.props.EnumProperty(
+        name="Pattern",
+        items=[
+            ("SIDE", "Temple locks", "Mirrored side locks"),
+            ("BACK", "Back fan", "Layers around the crown and nape"),
+            ("BANG", "Fringe", "Fringe swept across the forehead"),
+            ("PONY", "Ponytail", "Bundle from a high tie"),
+        ],
+        update=hair_defaults,
+    )
+    count: bpy.props.IntProperty(name="Locks", min=2, max=48, default=6)
+    segments: bpy.props.IntProperty(name="Length segments", min=8, max=40, default=26)
+    sides: bpy.props.IntProperty(name="Cross-section sides", min=4, max=12, default=8)
+    length: bpy.props.FloatProperty(name="Drop mm", min=20, max=950, default=225)
+    width: bpy.props.FloatProperty(name="Width mm", min=3, max=70, default=24)
+    curl: bpy.props.FloatProperty(name="Curl mm", min=-95, max=95, default=19)
+    sweep: bpy.props.FloatProperty(name="Sweep", min=-1, max=1, default=0.15)
+    seed: bpy.props.IntProperty(name="Seed", min=0, max=100000, default=7)
+    color: bpy.props.FloatVectorProperty(
+        name="Hair", subtype="COLOR", size=3, min=0, max=1, default=(0.23, 0.078, 0.044)
+    )
+
+
+def lock_material(rgb):
+    import numpy as np
+
+    m = bpy.data.materials.new("VRoid · satin strands")
+    m.diffuse_color = (*rgb, 1)
+    m.use_nodes = True
+    shader = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    shader.inputs["Roughness"].default_value = 0.48
+    size = 256
+    image = bpy.data.images.new("Strand shading", size, size, alpha=True, float_buffer=True)
+    v, u = np.indices((size, size)) / size
+    band = np.exp(-(((v - 0.69 - 0.012 * np.cos(u * math.tau * 8)) / 0.034) ** 2))
+    streak = 0.038 * np.cos(u * math.tau * 24) + 0.022 * np.sin(u * math.tau * 37)
+    light = 0.75 + 0.22 * np.sin(v * math.pi) - 0.25 * np.cos(u * math.tau) ** 8 + streak
+    pixels = np.ones((size, size, 4), dtype=np.float32)
+    pixels[:, :, :3] = np.clip(
+        np.array(rgb) * light[:, :, None] + (0.22 * np.array(rgb) + 0.064) * band[:, :, None], 0, 1
+    )
+    image.pixels.foreach_set(pixels.ravel())
+    image.update()
+    image.pack()
+    node = m.node_tree.nodes.new("ShaderNodeTexImage")
+    node.location = (-310, 290)
+    node.image = image
+    m.node_tree.links.new(node.outputs["Color"], shader.inputs["Base Color"])
+    return m
+
+
+def generate_locks(context, link):
+    from random import Random
+    from math import sin, cos, pi
+
+    opt = context.scene.vroid_hair
+    rng = Random(opt.seed)
+    scalp = link.layers[link.reference["scalp"]]["vertices"]
+    rx = max(abs(v[0]) for v in scalp)
+    top = max(v[1] for v in scalp)
+    forward = max(v[2] for v in scalp)
+    back = -min(v[2] for v in scalp)
+    points, faces_out, coords = [], [], []
+    steps, sides = opt.segments, opt.sides
+    for i in range(opt.count):
+        side = 1 if i % 2 else -1
+        f = (i + 0.5) / opt.count
+        phase = rng.uniform(-0.45, 0.45)
+        spread = (i // 2 + 0.5) / math.ceil(opt.count / 2)
+        depth = rng.uniform(-0.004, 0.006)
+        length = 0.001 * opt.length * rng.uniform(0.87, 1.07)
+        width = 0.0005 * opt.width * rng.uniform(0.86, 1.07)
+
+        def center(t):
+            curl = opt.curl * 0.001 * t**2 * sin(2 * pi * t + 0.92 + phase)
+            if opt.style == "PONY":
+                a = f * 2 * pi + t * opt.sweep
+                radius = 0.008 + 0.051 * sin(pi * t * 0.92)
+                return Vector(
+                    (
+                        radius * sin(a) + curl,
+                        -0.60 * back - 0.102 * sin(t * pi * 0.75) + radius * 0.53 * cos(a),
+                        top * 0.81 - length * t * t + 0.041 * sin(t * pi),
+                    )
+                )
+            front = opt.style == "BANG"
+            angle = (
+                (f - 0.5) * 1.65
+                if front
+                else 1.17 + f * (2 * pi - 2.34)
+                if opt.style == "BACK"
+                else side * (0.73 + 0.58 * spread)
+            )
+            angle += opt.sweep * 0.57 * t + phase * 0.05
+            k = min(1, t / 0.53)
+            polar = 0.10 + 1.47 * k
+            r = sin(polar)
+            extra = (0.021 + depth + (0.004 if opt.style == "SIDE" else 0)) * r
+            x = (rx * r + extra) * sin(angle)
+            y = ((forward if cos(angle) > 0 else back) * r + extra) * cos(angle)
+            z = top + 0.012 - (top * 0.46) * (1 - cos(polar))
+            tail = max(0, (t - 0.53) / 0.47)
+            z -= length * tail
+            if front:
+                y += 0.012 * tail
+            elif opt.style == "BACK":
+                drape = min(1, length * tail / 0.228)
+                drape = drape * drape * (3 - 2 * drape)
+                y -= (0.045 + 0.102 * max(0, cos(angle) + 0.60)) * drape
+                x *= 1 + 0.18 * tail
+                x += 0.001 * opt.curl * tail * sin(1.5 * pi * tail + 4 * f + phase)
+            else:
+                x += side * (0.012 * sin(pi * tail) - 0.017 * tail)
+                y += (0.042 + 0.044 * spread) * tail**1.5
+            return Vector((x + curl * sin(angle), y + curl * cos(angle), z))
+
+        base = len(points)
+        path = [center(j / steps) for j in range(steps + 1)]
+        previous = None
+        for j, p in enumerate(path):
+            t = j / steps
+            tangent = (path[min(steps, j + 1)] - path[max(0, j - 1)]).normalized()
+            if previous is None:
+                previous = Vector((p.y, -p.x, 0)).normalized()
+            w = (previous - tangent * previous.dot(tangent)).normalized()
+            if w.length_squared < 0.5:
+                w = tangent.orthogonal().normalized()
+            previous = w
+            b = tangent.cross(w)
+            radius = width * (0.09 + 0.91 * min(1, 0.27 + 3 * t)) * max(0.018, 1 - t**3.5)
+            for k in range(sides + 1):
+                angle = k * 2 * pi / sides
+                points.append(p + radius * (w * cos(angle) + 0.32 * b * sin(angle)))
+                coords.append((k / sides, 1 - t))
+                if j and k:
+                    a = base + (j - 1) * (sides + 1) + k - 1
+                    faces_out.append((a, a + 1, a + sides + 2, a + sides + 1))
+    mesh = bpy.data.meshes.new("Tapered locks")
+    mesh.from_pydata(points, [], faces_out)
+    mesh.update()
+    uv = mesh.uv_layers.new()
+    for loop in mesh.loops:
+        uv.data[loop.index].uv = coords[loop.vertex_index]
+    for poly in mesh.polygons:
+        poly.use_smooth = True
+    mesh.materials.append(lock_material(opt.color))
+    obj = bpy.data.objects.new("Locks · " + opt.style, mesh)
+    context.collection.objects.link(obj)
+    obj["hair_locks"] = link.reference["scalp"]
+    for other in context.selected_objects:
+        other.select_set(False)
+    obj.select_set(True)
+    context.view_layer.objects.active = obj
+    context.view_layer.update()
+    return obj
+
+
+def locks_data(objects):
+    coords, vertices, indices = [], [], []
+    png = None
+    dg = bpy.context.evaluated_depsgraph_get()
+    for obj in objects:
+        evaluated = obj.evaluated_get(dg)
+        mesh = evaluated.to_mesh()
+        try:
+            if len(mesh.materials) != 1 or not mesh.uv_layers.active:
+                raise ValueError("Generated locks need one material and active UVs")
+            texture = png_for(mesh.materials[0])
+            if png and texture != png:
+                raise ValueError("Use the same strand texture for all generated locks")
+            png = texture
+            mesh.calc_loop_triangles()
+            world = evaluated.matrix_world
+            reverse = world.to_3x3().determinant() > 0
+            corners = {}
+            for tri in mesh.loop_triangles:
+                for corner in reversed(tri.loops) if reverse else tri.loops:
+                    v = mesh.loops[corner].vertex_index
+                    uv = tuple(mesh.uv_layers.active.data[corner].uv)
+                    if (v, uv) not in corners:
+                        if len(vertices) >= 60000:
+                            raise ValueError("Generated locks exceed 60,000 split vertices")
+                        corners[v, uv] = len(vertices)
+                        vertices.append(xyz(world @ mesh.vertices[v].co))
+                        coords.append(uv)
+                    indices.append(corners[v, uv])
+        finally:
+            evaluated.to_mesh_clear()
+    return dict(vertices=vertices, uv=coords, triangles=indices, png=png)
+
+
+class HairLink(OutfitLink):
+    prefix = "hair_mesh_"
+
+    def __init__(self):
+        self.state = call("hair_mesh_reference")
+        path = Path(self.state["path"])
+        self.folder = path.parent
+        self.reference = json.loads(path.read_text(encoding="utf-8"))
+        self.layers = {x["id"]: x for x in self.reference["layers"]}
+        self.current = self.reference["current"] or {"edits": [], "scalp": self.reference["scalp"]}
+        self.last = None
+        self.objects = []
+
+    def positions(self, layer):
+        points = [Vector(p) for p in layer["vertices"]]
+        for edit in self.current["edits"]:
+            if edit["source"] == layer["id"]:
+                for idx, delta in zip(edit["indices"], edit["offsets"]):
+                    points[idx] += Vector(delta)
+        return points
+
+    def pull(self, context):
+        collection = bpy.data.collections.new("Hair · " + self.state["session"][:6])
+        context.scene.collection.children.link(collection)
+        face = create_mesh(collection, "Face · reference", self.reference["face"])
+        face["vroid_reference"] = True
+        face.hide_select = True
+        face.hide_render = True
+        face.display_type = "WIRE"
+        for layer in self.layers.values():
+            data = dict(layer, vertices=self.positions(layer))
+            obj = create_mesh(collection, layer["name"], data)
+            obj["hair_source"] = layer["id"]
+            obj["hair_scalp"] = self.reference["scalp"]
+            mesh = obj.data
+            mesh.attributes.new("vroid_vertex", "INT", "POINT").data.foreach_set(
+                "value", list(range(len(mesh.vertices)))
+            )
+            for f in mesh.polygons:
+                f.use_smooth = True
+        if self.current.get("vertices"):
+            obj = create_mesh(collection, "Locks · saved", self.current)
+            obj["hair_locks"] = self.reference["scalp"]
+            material = bpy.data.materials.new("VRoid · saved locks")
+            material.use_nodes = True
+            nodes = material.node_tree.nodes
+            shader = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
+            node = nodes.new("ShaderNodeTexImage")
+            path = self.folder / (uuid.uuid4().hex + ".png")
+            with path.open("xb") as stream:
+                stream.write(base64.b64decode(self.current["png"]))
+            try:
+                node.image = bpy.data.images.load(str(path))
+                node.image.pack()
+            finally:
+                path.unlink(missing_ok=True)
+            material.node_tree.links.new(node.outputs["Color"], shader.inputs["Base Color"])
+            obj.data.materials.append(material)
+            for f in obj.data.polygons:
+                f.use_smooth = True
+        context.view_layer.update()
+        return collection
+
+    def send(self, objects):
+        if not objects:
+            raise ValueError("Select native strands or generated locks")
+        data = dict(self.current)
+        edits = {x["source"]: x for x in data["edits"]}
+        seen = set()
+        generated = []
+        for obj in objects:
+            if obj.mode == "EDIT":
+                obj.update_from_editmode()
+            if obj.get("hair_locks") == self.reference["scalp"]:
+                generated.append(obj)
+                continue
+            key = obj.get("hair_source")
+            if key not in self.layers or obj.get("hair_scalp") != self.reference["scalp"] or key in seen:
+                raise ValueError("Stale, duplicate or unlinked strand. Pull a fresh copy")
+            seen.add(key)
+            layer = self.layers[key]
+            if obj.modifiers or obj.data.shape_keys:
+                raise ValueError("Native hair edits must preserve vertex IDs, UVs and topology")
+            mesh = obj.data
+            attr = mesh.attributes.get("vroid_vertex")
+            if (
+                not attr
+                or len(mesh.vertices) != len(layer["vertices"])
+                or any(v.value != i for i, v in enumerate(attr.data))
+                or [tuple(f.vertices) for f in mesh.polygons] != faces(layer)
+            ):
+                raise ValueError("Native hair topology or IDs changed")
+            uv = mesh.uv_layers.active
+            if not uv or any(
+                (loopuv.uv - Vector(layer["uv"][l.vertex_index])).length > 1e-5
+                for l, loopuv in zip(mesh.loops, uv.data)
+            ):
+                raise ValueError("Native hair UVs changed")
+            indices, offsets = [], []
+            for v in mesh.vertices:
+                d = Vector(xyz(obj.matrix_world @ v.co)) - Vector(layer["vertices"][v.index])
+                if d.length > 0.25:
+                    raise ValueError("Move each native vertex by at most 250 mm")
+                if d.length > 1e-7:
+                    indices.append(v.index)
+                    offsets.append(list(d))
+            edits.pop(key, None)
+            if indices:
+                edits[key] = dict(source=key, indices=indices, offsets=offsets)
+        data["edits"] = [edits[k] for k in sorted(edits)]
+        if generated:
+            data.update(locks_data(generated))
+        if not data["edits"] and not data.get("vertices"):
+            if self.state["saved"]:
+                raise ValueError("Use Remove saved hair edits to clear the final edit")
+            if self.state["preview"]:
+                self.change("cancel")
+            self.objects = list(objects)
+        else:
+            self.submit(data, objects)
+        self.current = data
+
+    def change(self, action):
+        result = super().change(action)
+        if action in {"cancel", "remove"}:
+            self.__init__()
+        return result
+
+    def mirror(self, obj):
+        mesh = obj.data
+        if obj.mode != "OBJECT" or mesh.users != 1 or mesh.shape_keys or not obj.hide_select:
+            raise ValueError("Mirror is in use. Stop following and create a new mirror")
+        points, polys = [], []
+        for layer in [*self.layers.values(), self.current]:
+            if not layer.get("vertices"):
+                continue
+            start = len(points)
+            coords = self.positions(layer) if "id" in layer else layer["vertices"]
+            points.extend((x, z, y) for x, y, z in coords)
+            polys.extend(tuple(start + i for i in tri) for tri in faces(layer))
+        mesh.clear_geometry()
+        mesh.from_pydata(points, [], polys)
+        mesh.update()
+
+
+_hair = None
+_hair_message = ""
+_hair_mode = None
+_hair_dirty = None
+_mirror = None
+
+
+def hair_dirty(scene, depsgraph):
+    global _hair_dirty
+    if _hair_mode == "WATCH" and any(
+        isinstance(
+            u.id, (bpy.types.Object, bpy.types.Mesh, bpy.types.Material, bpy.types.Image, bpy.types.NodeTree)
+        )
+        for u in depsgraph.updates
+    ):
+        _hair_dirty = time.monotonic()
+
+
+def stop_hair():
+    global _hair_mode, _hair_dirty
+    _hair_mode = None
+    _hair_dirty = None
+    if hair_dirty in bpy.app.handlers.depsgraph_update_post:
+        bpy.app.handlers.depsgraph_update_post.remove(hair_dirty)
+    if bpy.app.timers.is_registered(hair_tick):
+        bpy.app.timers.unregister(hair_tick)
+
+
+def hair_tick():
+    global _hair, _hair_dirty, _hair_message, _hair_mode
+    if not _hair_mode:
+        return None
+    try:
+        if _hair_mode == "FOLLOW":
+            state = call("hair_mesh_status")
+            if any(_hair.state[k] != state[k] for k in ("session", "revision", "preview", "saved")):
+                _hair = HairLink()
+                _hair.mirror(_mirror)
+                redraw()
+            return 0.65
+        if _hair_dirty is not None and time.monotonic() - _hair_dirty >= 0.35:
+            _hair.send(_hair.objects)
+            _hair_dirty = None
+            redraw()
+        return 0.15
+    except Exception as exc:
+        _hair_message = str(exc)
+        _hair_mode = None
+        if hair_dirty in bpy.app.handlers.depsgraph_update_post:
+            bpy.app.handlers.depsgraph_update_post.remove(hair_dirty)
+        redraw()
+        return None
+
+
+class VROID_OT_hair_mesh(bpy.types.Operator):
+    bl_idname = "vroid.hair_mesh"
+    bl_label = "Hair mesh bridge"
+    action: bpy.props.StringProperty()
+
+    def invoke(self, context, event):
+        if self.action in {"COMMIT", "REMOVE"}:
+            return context.window_manager.invoke_confirm(self, event)
+        return self.execute(context)
+
+    def execute(self, context):
+        global _hair, _hair_mode, _hair_message, _mirror
+        stop_hair()
+        _hair_message = ""
+        try:
+            if self.action == "STOP":
+                return {"FINISHED"}
+            if self.action in {"CONNECT", "PULL", "FOLLOW"}:
+                _hair = HairLink()
+                if self.action == "PULL":
+                    _hair.pull(context)
+                elif self.action == "FOLLOW":
+                    _mirror = bpy.data.objects.new("VRoid · live mirror", bpy.data.meshes.new("Mirror"))
+                    context.collection.objects.link(_mirror)
+                    _mirror["vroid_reference"] = True
+                    _mirror.hide_select = True
+                    _mirror.hide_render = True
+                    _hair.mirror(_mirror)
+                    _hair_mode = "FOLLOW"
+                    bpy.app.timers.register(hair_tick, first_interval=0.65)
+            elif self.action == "GENERATE":
+                _hair.check()
+                generate_locks(context, _hair)
+            elif self.action in {"WATCH", "SEND"}:
+                objects = [o for o in context.selected_objects if o.get("hair_source") or o.get("hair_locks")]
+                _hair.send(sorted(objects, key=lambda o: o.name))
+                if self.action == "WATCH":
+                    _hair_mode = "WATCH"
+                    bpy.app.handlers.depsgraph_update_post.append(hair_dirty)
+                    bpy.app.timers.register(hair_tick, first_interval=0.15)
+            elif self.action in {"CANCEL", "COMMIT", "REMOVE"}:
+                result = _hair.change(self.action.lower())
+                if "checkpoint_path" in result:
+                    self.report({"INFO"}, "Save As in VRoid. Backup: " + result["checkpoint_path"])
+        except Exception as exc:
+            _hair_message = str(exc)
+            self.report({"ERROR"}, _hair_message)
+            return {"CANCELLED"}
+        return {"FINISHED"}
+
+
+class VROID_PT_hair_mesh(bpy.types.Panel):
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "VRoid"
+    bl_label = "Hair Mesh"
+
+    def draw(self, context):
+        layout = self.layout
+
+        def op(action, label):
+            layout.operator("vroid.hair_mesh", text=label).action = action
+
+        if _hair_message:
+            layout.label(text=_hair_message, icon="ERROR")
+        if _hair_mode:
+            op("STOP", "Stop following" if _hair_mode == "FOLLOW" else "Stop live sync")
+        elif context.mode == "OBJECT":
+            op("CONNECT", "Connect / refresh")
+            op("PULL", "Pull editable hair")
+            op("FOLLOW", "Follow VRoid in new mirror")
+        if not _hair or _hair_mode == "FOLLOW":
+            return
+        state = _hair.state
+        if state["error"]:
+            layout.label(text=state["error"], icon="ERROR")
+        layout.label(
+            text="Edits %d · Generated vertices %d" % (state["edited_layers"], state["generated_vertices"])
+        )
+        if context.mode == "OBJECT" and not _hair_mode:
+            box = layout.box()
+            options = context.scene.vroid_hair
+            for key in (
+                "style",
+                "count",
+                "length",
+                "width",
+                "curl",
+                "sweep",
+                "seed",
+                "color",
+                "segments",
+                "sides",
+            ):
+                box.prop(options, key)
+            box.label(text="Triangles: %d" % (2 * options.count * options.segments * options.sides))
+            box.operator("vroid.hair_mesh", text="Generate locks").action = "GENERATE"
+            layout.label(text="Send all generated locks together")
+            op("SEND", "Preview selected hair")
+            op("WATCH", "Live sync selected hair")
+        if state["preview"] or state["saved"]:
+            layout.label(text="Commit / remove changes save path")
+        if state["preview"]:
+            op("CANCEL", "Discard hair preview")
+            if context.mode == "OBJECT":
+                op("COMMIT", "Commit hair preview")
+        elif state["saved"] and not _hair_mode:
+            op("REMOVE", "Remove saved hair edits")
+
+
 def register():
+    bpy.utils.register_class(VROID_PG_hair)
+    bpy.types.Scene.vroid_hair = bpy.props.PointerProperty(type=VROID_PG_hair)
+    bpy.utils.register_class(VROID_OT_hair_mesh)
+    bpy.utils.register_class(VROID_PT_hair_mesh)
     bpy.utils.register_class(VROID_PG_fit)
     bpy.types.Scene.vroid_fit = bpy.props.PointerProperty(type=VROID_PG_fit)
     bpy.utils.register_class(VROID_OT_fit)
@@ -934,6 +1456,10 @@ def register():
 
 def unregister():
     reset_link(None)
+    bpy.utils.unregister_class(VROID_PT_hair_mesh)
+    bpy.utils.unregister_class(VROID_OT_hair_mesh)
+    del bpy.types.Scene.vroid_hair
+    bpy.utils.unregister_class(VROID_PG_hair)
     bpy.utils.unregister_class(VROID_PT_fit)
     bpy.utils.unregister_class(VROID_OT_fit)
     del bpy.types.Scene.vroid_fit
