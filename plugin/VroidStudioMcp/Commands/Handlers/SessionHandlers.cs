@@ -135,6 +135,9 @@ public static class SessionHandlers
     {
         string format = (CommandUtil.Arg(ctx, 1) ?? "vrm0").ToLowerInvariant();
         string hairPhysics = (CommandUtil.Arg(ctx, 4) ?? "auto").ToLowerInvariant();
+        string outfitPhysics = (CommandUtil.Arg(ctx, 5) ?? "auto").ToLowerInvariant();
+        if (outfitPhysics is not ("auto" or "off" or "soft" or "firm"))
+        { ctx.Error = "VRM_EXPORT_CLOTH: outfit_physics must be auto, off, soft or firm"; yield break; }
         if (hairPhysics is not ("auto" or "off" or "soft" or "firm"))
         { ctx.Error = "VRM_EXPORT_HAIR: hair_physics must be auto, off, soft or firm"; yield break; }
         if (format != "vrm0" && format != "vrm1") { ctx.Error = "VRM_EXPORT_FORMAT: format must be vrm0 or vrm1"; yield break; }
@@ -158,7 +161,7 @@ public static class SessionHandlers
             if (ctx.Error == null)
             {
                 yield return CommandUtil.WaitUntil(() => VrmExport.Completed, 600f);
-                try { result = VrmExport.Finish(full, hairPhysics); BodyShape.VerifyExport(); }
+                try { result = VrmExport.Finish(full, hairPhysics, outfitPhysics); BodyShape.VerifyExport(); }
                 catch (Exception e) { ctx.Error = e.Message; }
             }
             VrmExport.Leave();

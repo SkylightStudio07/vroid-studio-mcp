@@ -612,6 +612,49 @@ Rebuilding the avatar discards pending previews. Body geometry changes can inval
 saved fingerprint. Reconnect, refit and replace the outfit, or remove it. Replacing the
 BodySkin carrier can drop the saved package entirely. Keep a backup before switching presets.
 
+### Spring panels
+
+Use Blender add-on 1.4 or later with a matching plugin. In **N → VRoid → Custom Outfit**,
+connect, stop live sync and choose **Spring skirt** (closed) or **Coat tails** (open front).
+Set length, flare, pleat depth and the coat opening. The generator adds a lower panel only.
+Select the underlayer and any other outfit parts you want to keep along with the panel.
+Preview, commit and **Save As**. The editor shows ordinary body skinning. Only MCP
+`vrm_export` creates the moving rig in the exported VRM. Re-export after changing a panel.
+
+Edit vertex positions and the texture while keeping the smooth grid, one material per
+panel, the seam and original active UVs. Avoid modifiers, cuts, hard edges and repacking.
+The add-on tags a separate part with `hem` set to `skirt` or `coat`. Untagged pieces
+retain their normal skinning. Open panels use 13 chains with independent edges. Closed
+panels use 12 with interpolation across the seam. Each chain has four weighted joints
+and a tip. A narrow waistband follows the hips. Twenty-two shared spheres follow the
+hips, thighs and calves. These approximate the body and do not model fabric self-contact.
+Invalid tagged export geometry raises `VRM_EXPORT_CLOTH`. Use `outfit_physics="off"`
+to export with regular body weights while repairing the Blender source.
+
+#### Motion inspection and correction
+
+From the repository root, install the pinned dependencies once using Node.js 22+ and npm.
+The last path is optional. Omit it for inspection alone. Use new output paths.
+
+```sh
+npm ci --prefix tools/cloth-motion --ignore-scripts
+node tools/cloth-motion/check.mjs input.vrm report.json candidate.vrm
+```
+
+The offline tool runs three-vrm spring physics at 60 Hz and samples every third frame
+across bind, walking, running, sitting and a kick on each side. It checks the skinned
+panel triangles against visible non-hair body and underlayer primitives in the same
+exported mesh. Counts represent unique intersecting panel triangles per sample, summed
+over 106 samples. Reports include the worst frame and zero-based primitive triangle IDs
+for each motion. They do not measure depth, containment, panel-to-panel collision or
+intersections between samples. Compare scores only on the same mesh and motion suite.
+
+When a candidate path is supplied, the tool tries seven combinations of collision radius
+and stiffness on generated cloth chains only. It writes a separate VRM only when total
+intersections decrease without raising any motion's total or peak. The input, mesh data,
+native springs, generated hair and saved project stay unchanged. Inspect the resulting
+silhouette and residual intersections in the target runtime, especially during high kicks.
+
 ### Body Fit
 
 In Blender add-on 1.2, use **N → VRoid → Body Fit**. Connect to the prepared app with an
@@ -879,11 +922,16 @@ The agent must not be left with the "unsaved changes" dialog.
 
 ## VRM export
 
-`vrm_export(output_path, format?, title?, author?, hair_physics?)` writes the open model as a VRM through the app's
+`vrm_export(output_path, format?, title?, author?, hair_physics?, outfit_physics?)` writes the open model as a VRM through the app's
 own exporter, without the file dialog. `output_path` is an absolute `.vrm` path in an existing
 directory; an existing file is replaced. `format` is `vrm0` (default) or `vrm1`. The command opens
 the app's export screen, exports, and returns to the editor; the model revision advances. Result:
-`{path, bytes, format, callback_fired, face_package_included, face_package_active, hair_physics}`.
+`{path, bytes, format, callback_fired, face_package_included, face_package_active, hair_physics, outfit_physics}`.
+
+`outfit_physics` controls [spring panels](#spring-panels) independently with `auto` (default),
+`soft`, `firm` or `off`. The corresponding result is
+`{mode, panels, chains, weighted_bones, added_colliders}`. Counts are zero if disabled or
+the outfit has no tagged panels.
 
 `hair_physics` selects the response of [generated hair](#hair-mesh-bridge). Use `auto`
 (default), `soft` for more swing, `firm` for less, or `off` to retain the original head binding.

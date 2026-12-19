@@ -33,3 +33,4 @@ run/game/dump_catalog
 # ---- Python ----
 __pycache__/
 *.pyc
+/tools/cloth-motion/node_modules/

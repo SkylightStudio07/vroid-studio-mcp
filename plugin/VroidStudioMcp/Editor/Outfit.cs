@@ -25,6 +25,7 @@ internal static class Outfit
     public sealed class Part
     {
         public string png { get; set; }
+        public string hem { get; set; }
         public int[] triangles { get; set; }
     }
 
@@ -269,6 +270,7 @@ internal static class Outfit
             int total = 0;
             foreach (var part in p.parts)
             {
+                Require(part?.hem is null or "" or "skirt" or "coat", "hem type");
                 var indices = part?.triangles;
                 Require(indices != null && indices.Length > 0 && indices.Length % 3 == 0 &&
                     (total += indices.Length) <= 600000 && indices.All(i => i >= 0 && i < n), "triangles");
@@ -358,6 +360,7 @@ internal static class Outfit
     static string savedHash, previewHash, error, exportError;
     static byte[] pending;
     static Package exporting;
+    internal static Part[] ExportParts => exporting?.parts;
     static bool booth;
 
     internal static Mesh FullBody(Mesh mesh)

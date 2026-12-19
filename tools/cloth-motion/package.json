@@ -1,0 +1,11 @@
+{
+  "name": "vroid-cloth-motion",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@pixiv/three-vrm": "3.6.1",
+    "three": "0.180.0",
+    "three-mesh-bvh": "0.9.8"
+  }
+}

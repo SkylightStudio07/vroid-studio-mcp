@@ -2,7 +2,7 @@
 bl_info = {
     "name": "VRoid Garment Bridge",
     "author": "VRoid Studio MCP contributors",
-    "version": (1, 3, 0),
+    "version": (1, 4, 0),
     "blender": (4, 2, 0),
     "location": "3D View > Sidebar > VRoid",
     "category": "Import-Export",
@@ -324,10 +324,16 @@ def outfit_data(objects, reference, surface):
             uv = mesh.uv_layers.active
             for tri in mesh.loop_triangles:
                 mat = mesh.materials[tri.material_index] if tri.material_index < len(mesh.materials) else None
-                if mat not in parts:
+                hem = obj.get("vroid_hem", "")
+                part_key = (mat, obj if hem else None)
+                if part_key not in parts:
                     if len(parts) == 16:
                         raise ValueError("At most 16 materials")
-                    parts[mat] = dict(png=png_for(mat), triangles=[])
+                    parts[part_key] = dict(png=png_for(mat), triangles=[])
+                    if hem:
+                        if len(mesh.materials) != 1 or not uv or obj.modifiers:
+                            raise ValueError("Keep one material, the original UV grid and no modifiers on spring panels")
+                        parts[part_key]["hem"] = hem
                 for loop in (reversed(tri.loops) if reverse else tri.loops):
                     vertex = mesh.loops[loop].vertex_index
                     coord = positions[vertex]
@@ -353,7 +359,7 @@ def outfit_data(objects, reference, surface):
                         data["uv"].append(tex)
                         data["anchors"].append(face)
                         data["bary"].append(weights)
-                    parts[mat]["triangles"].append(corners[key])
+                    parts[part_key]["triangles"].append(corners[key])
         finally:
             evaluated.to_mesh_clear()
     data["parts"] = list(parts.values())
@@ -572,6 +578,85 @@ class VROID_OT_clearance(bpy.types.Operator):
             return {"CANCELLED"}
 
 
+class VROID_OT_hem(bpy.types.Operator):
+    bl_idname = "vroid.hem"
+    bl_label = "Generate spring panel"
+    bl_options = {"REGISTER", "UNDO"}
+    style: bpy.props.EnumProperty(items=[("skirt", "Skirt", ""), ("coat", "Coat tails", "")])
+    length: bpy.props.IntProperty(name="Length (mm)", min=200, max=850, default=430)
+    flare: bpy.props.IntProperty(name="Flare (mm)", min=10, max=240, default=95)
+    pleat: bpy.props.IntProperty(name="Pleat depth (mm)", min=0, max=20, default=7)
+    gap: bpy.props.FloatProperty(name="Front opening (degrees)", min=15, max=155, default=70)
+
+    def invoke(self, context, event):
+        if self.style == "coat":
+            self.length, self.pleat = 660, 3
+        return context.window_manager.invoke_props_dialog(self)
+
+    def execute(self, context):
+        if not _link or _watching or context.mode != "OBJECT":
+            self.report({"ERROR"}, "Connect in Object mode and stop live sync")
+            return {"CANCELLED"}
+        try:
+            _link.check()
+            panel = make_hem(context, _link, self)
+            panel.select_set(True)
+            context.view_layer.objects.active = panel
+            return {"FINISHED"}
+        except Exception as e:
+            self.report({"ERROR"}, str(e))
+            return {"CANCELLED"}
+
+
+def make_hem(context, link, opt):
+    from math import sin, cos, pi
+    closed = opt.style == "skirt"
+    waist = pivot(link.reference, "C_Spine").y + .018
+    hip = pivot(link.reference, "L_UpperLeg").y
+    scale = abs(pivot(link.reference, "L_UpperLeg").x) / .077
+    if waist - opt.length * .001 < .08:
+        raise ValueError("Shorten this panel to clear the floor")
+    columns, rows = 72, 24
+    stride = columns if closed else columns + 1
+    verts, polys, tex = [], [], []
+    for j in range(rows + 1):
+        t = j / rows
+        z = waist - t * opt.length * .001
+        s = min(1, (waist - z) / max(.04, waist - hip))
+        border = 0 if closed else math.radians(opt.gap * .5) * (.65 + .35 * t)
+        for i in range(stride):
+            u = i / columns
+            a = border + u * (2 * pi - 2 * border)
+            pleat = opt.pleat * .001 * sin(u * 2 * pi * (18 if closed else 6)) * t
+            extra = opt.flare * .001 * t**1.35 + pleat
+            x = ((.139 + .036 * s) * scale + extra) * sin(a)
+            y = ((.101 + .016 * s) * scale + extra) * cos(a) + .018 * (1 - s)
+            verts.append((x, y, z))
+        if j == 0:
+            continue
+        for i in range(columns):
+            a, b = (j-1) * stride + i, (j-1) * stride + (i+1) % stride
+            polys.append((a, b, b+stride, a+stride))
+            tex.extend([(i/columns, 1-(j-1)/rows), ((i+1)/columns, 1-(j-1)/rows),
+                        ((i+1)/columns, 1-t), (i/columns, 1-t)])
+    name = "VRoid · " + ("Pleated skirt" if closed else "Open coat tails")
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts, [], polys)
+    uv = mesh.uv_layers.new()
+    for loop, point in zip(uv.data, tex):
+        loop.uv = point
+    for face in mesh.polygons:
+        face.use_smooth = True
+    mesh.update()
+    mat = bpy.data.materials.new(name)
+    mat.diffuse_color = (.024, .056, .115, 1)
+    mesh.materials.append(mat)
+    obj = bpy.data.objects.new(name, mesh)
+    obj["vroid_hem"] = opt.style
+    context.collection.objects.link(obj)
+    return obj
+
+
 class VROID_PT_outfit(bpy.types.Panel):
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
@@ -599,6 +684,10 @@ class VROID_PT_outfit(bpy.types.Panel):
         if _link.state["preview"] or _link.state["saved"]:
             layout.label(text="Commit / remove changes VRoid's save path")
         if not _watching and context.mode == "OBJECT":
+            row = layout.row(align=True)
+            row.operator("vroid.hem", text="Spring skirt").style = "skirt"
+            row.operator("vroid.hem", text="Coat tails").style = "coat"
+            layout.label(text="Select all outfit parts. Physics runs in VRM.")
             op("SEND", "Preview selected meshes")
             op("WATCH", "Live sync selected")
             layout.operator("vroid.clearance")
@@ -1438,6 +1527,7 @@ class VROID_PT_hair_mesh(bpy.types.Panel):
 
 
 def register():
+    bpy.utils.register_class(VROID_OT_hem)
     bpy.utils.register_class(VROID_PG_hair)
     bpy.types.Scene.vroid_hair = bpy.props.PointerProperty(type=VROID_PG_hair)
     bpy.utils.register_class(VROID_OT_hair_mesh)
@@ -1456,6 +1546,7 @@ def register():
 
 def unregister():
     reset_link(None)
+    bpy.utils.unregister_class(VROID_OT_hem)
     bpy.utils.unregister_class(VROID_PT_hair_mesh)
     bpy.utils.unregister_class(VROID_OT_hair_mesh)
     del bpy.types.Scene.vroid_hair

@@ -8,24 +8,12 @@ using System.Text.Json.Nodes;
 
 namespace VroidStudioMcp;
 
-internal sealed class HairSprings
+internal sealed class HairSprings : SpringRig
 {
-    const int Segments = 4, ChainLimit = 12;
+    const int ChainLimit = 12;
     // The Blender generator wraps the scalp up to t = .53. glTF V runs from crown to tip.
     const float Anchor = .53f;
-    readonly HairSpringFile file;
-    readonly JsonNode root, skin;
-    readonly JsonArray nodes, joints;
-    readonly List<Matrix4x4> binds;
     readonly int head, headSlot;
-    readonly bool legacy;
-    readonly HairSpringFile.Memory<Vector2> uv;
-    readonly HairSpringFile.Memory<Vector3> positions;
-    readonly HairSpringFile.Memory<Vector4> weights;
-    readonly HairSpringFile.Memory<Slots> slots;
-    readonly int[] indices;
-
-    readonly record struct Slots(ushort A, ushort B, ushort C, ushort D);
     sealed record Lock(int[] Vertices, Vector3[] Path);
 
     internal static object Report(string mode, int locks = 0, int chains = 0, int colliders = 0) =>
@@ -38,49 +26,19 @@ internal sealed class HairSprings
             ["added_colliders"] = colliders
         };
 
-    internal static object Apply(string path, string mode)
+    internal static object Apply(SpringFile file, string mode)
     {
-        try { return new HairSprings(path).Rig(path, mode); }
+        try { return new HairSprings(file).Rig(mode); }
         catch (Exception e) { throw new InvalidDataException("VRM_EXPORT_HAIR: " + e.Message, e); }
     }
 
-    HairSprings(string path)
+    HairSprings(SpringFile file) : base(file, "MCPHair_0")
     {
-        file = new HairSpringFile(path);
-        root = file.Root;
-        nodes = root["nodes"].AsArray();
-        legacy = root["extensions"]["VRM"] != null;
-        var meshes = root["meshes"].AsArray();
-        var hair = meshes.SelectMany(m => m["primitives"].AsArray()).Single(p =>
-            ((string)root["materials"][(int)p["material"]]["name"])?.StartsWith("MCPHair_", StringComparison.Ordinal) == true);
-        var primitives = hair.Parent.AsArray();
-        int mesh = meshes.IndexOf(primitives.Parent);
-        var body = nodes.Single(n => (int?)n["mesh"] == mesh);
-        skin = root["skins"][(int)body["skin"]];
-        joints = skin["joints"].AsArray();
-        binds = file.ReadArray<Matrix4x4>(skin["inverseBindMatrices"], "MAT4", 5126).Span.ToArray().ToList();
         headSlot = Slot("C_Head");
         head = (int)joints[headSlot];
-        if (binds.Count != joints.Count || joints.Count + ChainLimit * Segments > ushort.MaxValue)
-            throw new InvalidDataException("Unexpected skin palette");
-        var attr = hair["attributes"];
-        uv = file.ReadArray<Vector2>(attr["TEXCOORD_0"], "VEC2", 5126);
-        positions = file.ReadArray<Vector3>(attr["POSITION"], "VEC3", 5126);
-        weights = file.ReadArray<Vector4>(attr["WEIGHTS_0"], "VEC4", 5126);
-        slots = file.ReadArray<Slots>(attr["JOINTS_0"], "VEC4", 5123);
-        indices = file.Indices(hair["indices"]);
-        var used = indices.ToHashSet();
-        if (indices.Length % 3 != 0 || used.Any(v => slots[v].A != headSlot || weights[v] != Vector4.UnitX))
+        if (indices.Any(v => slots[v].A != headSlot || weights[v] != Vector4.UnitX))
             throw new InvalidDataException("Expected head-bound triangles");
-        foreach (var p in primitives)
-            if (p != hair && ((int)p["attributes"]["JOINTS_0"] == (int)attr["JOINTS_0"] ||
-                (int)p["attributes"]["WEIGHTS_0"] == (int)attr["WEIGHTS_0"]) &&
-                file.Indices(p["indices"]).Any(used.Contains))
-                throw new InvalidDataException("Hair vertices shared with another material");
     }
-
-    int Slot(string name) => Enumerable.Range(0, joints.Count).Single(i =>
-        (string)nodes[(int)joints[i]]["name"] == "J_Bip_" + name);
 
     IEnumerable<Lock> Locks()
     {
@@ -143,16 +101,6 @@ internal sealed class HairSprings
         return locks.Select((l, i) => (l, i)).GroupBy(x => labels[x.i], x => x.l).Select(g => g.ToArray());
     }
 
-    static JsonArray ArrayOf(JsonNode node, string name) => (node[name] ??= new JsonArray()).AsArray();
-    static JsonNode Data(object value) => JsonSerializer.SerializeToNode(value);
-    static float[] XYZ(Vector3 v) => new[] { v.X, v.Y, v.Z };
-
-    Vector3 Origin(int slot)
-    {
-        if (!Matrix4x4.Invert(binds[slot], out var rest)) throw new InvalidDataException("Singular bind matrix");
-        return rest.Translation;
-    }
-
     List<int> Colliders(JsonNode physics, out int added)
     {
         var groups = ArrayOf(physics, "colliderGroups");
@@ -172,27 +120,8 @@ internal sealed class HairSprings
         int count = 0;
         void Add(int slot, float r, params Vector3[] offsets)
         {
-            int node = (int)joints[slot];
-            float radius = scale * r;
-            var entries = new JsonArray();
-            foreach (var delta in offsets)
-            {
-                // VRM 0.x stores collider offsets in Unity coordinates, unlike node translations.
-                var local = Vector3.TransformNormal(delta * scale, binds[slot]);
-                if (legacy)
-                    entries.Add(Data(new { offset = new { x = local.X, y = local.Y, z = -local.Z }, radius }));
-                else
-                {
-                    entries.Add(colliders.Count);
-                    colliders.Add(Data(new { node, shape = new { sphere = new { offset = XYZ(local), radius } } }));
-                }
-                count++;
-            }
-            ids.Add(groups.Count);
-            var group = new JsonObject { ["colliders"] = entries };
-            if (legacy) group["node"] = node;
-            else group["name"] = "MCPHair_" + (string)nodes[node]["name"];
-            groups.Add(group);
+            AddSpheres(physics, ids, "MCPHair_", slot, scale * r, offsets.Select(d => d * scale).ToArray());
+            count += offsets.Length;
         }
         float back = legacy ? 1 : -1;
         Add(left, .049f, new Vector3(0, -.008f, .008f * back));
@@ -205,27 +134,9 @@ internal sealed class HairSprings
 
     int[] Bind(string name, Lock[] cluster)
     {
-        int first = joints.Count, parent = head;
-        var chain = new int[Segments + 1];
-        var inverse = binds[headSlot];
-        var previous = Vector3.Zero;
-        for (int i = 0; i <= Segments; i++)
-        {
-            var point = Average(cluster.Select(l => l.Path[i]));
-            var local = Vector3.Transform(point, inverse);
-            if (i > 0 && Vector3.Distance(local, previous) < .001f)
-                throw new InvalidDataException("Degenerate spring segment");
-            int id = chain[i] = nodes.Count;
-            nodes.Add(Data(new { name = name + "_" + i, translation = XYZ(local - previous) }));
-            ArrayOf(nodes[parent], "children").Add(id);
-            previous = local;
-            parent = id;
-            if (i == Segments) break;
-            joints.Add(id);
-            // glTF column-major matrices map to System.Numerics row-vector transforms.
-            binds.Add(inverse * Matrix4x4.CreateTranslation(-local));
-        }
-
+        int first = joints.Count;
+        var path = Enumerable.Range(0, Segments + 1).Select(i => Average(cluster.Select(l => l.Path[i]))).ToArray();
+        var chain = Chain(name, headSlot, path);
         foreach (var strand in cluster)
             foreach (int v in strand.Vertices)
             {
@@ -244,20 +155,11 @@ internal sealed class HairSprings
         return chain;
     }
 
-    object Rig(string path, string mode)
+    object Rig(string mode)
     {
         var locks = Locks().ToArray();
         if (locks.Length == 0) return Report(mode);
-        var ext = root["extensions"];
-        JsonNode physics;
-        if (legacy) physics = ext["VRM"]["secondaryAnimation"] ??= new JsonObject();
-        else
-        {
-            physics = ext["VRMC_springBone"] ??= Data(new { specVersion = "1.0" });
-            var used = ArrayOf(root, "extensionsUsed");
-            if (!used.Any(x => (string)x == "VRMC_springBone")) used.Add("VRMC_springBone");
-        }
-        var springs = ArrayOf(physics, legacy ? "boneGroups" : "springs");
+        var physics = Physics();
         var colliderGroups = Colliders(physics, out int added);
         var (stiffness, dragForce) = mode switch { "soft" => (.75f, .32f), "firm" => (2.8f, .55f), _ => (1.45f, .42f) };
         const float hitRadius = .009f, gravityPower = .075f;
@@ -266,35 +168,8 @@ internal sealed class HairSprings
         {
             string name = $"MCPHairSpring_{chains++:D2}";
             var chain = Bind(name, cluster);
-            if (legacy)
-                springs.Add(Data(new
-                {
-                    comment = name,
-                    bones = new[] { chain[0] },
-                    center = -1,
-                    colliderGroups,
-                    stiffiness = stiffness,
-                    gravityDir = new { x = 0, y = -1, z = 0 },
-                    gravityPower,
-                    dragForce,
-                    hitRadius
-                }));
-            else
-            {
-                var links = chain.Take(Segments).Select(node => Data(new
-                {
-                    node,
-                    stiffness,
-                    gravityPower,
-                    gravityDir = new[] { 0, -1, 0 },
-                    dragForce,
-                    hitRadius
-                })).ToList();
-                links.Add(Data(new { node = chain[^1] }));
-                springs.Add(Data(new { name, joints = links, colliderGroups }));
-            }
+            AddSpring(physics, name, chain, colliderGroups, stiffness, dragForce, hitRadius, gravityPower);
         }
-        file.Write(path, skin, binds.ToArray());
         return Report(mode, locks.Length, chains, added);
     }
 }

@@ -92,7 +92,7 @@ public static class VrmExport
         return string.Join(" <- ",parts);
     }
     internal static bool Completed=>_task==null||Interop.Get(_task,"IsCompleted") is true;
-    internal static Dictionary<string,object> Finish(string full, string hairPhysics)
+    internal static Dictionary<string,object> Finish(string full, string hairPhysics, string outfitPhysics)
     {
         var task=_task;_task=null;
         if(task==null)throw new InvalidOperationException("VRM_EXPORT_FAILED: no export in progress");
@@ -106,12 +106,16 @@ public static class VrmExport
         Outfit.VerifyFile(stream);
         HairMesh.VerifyFile(stream);
         stream.Dispose();
-        var physics = HairMesh.HasGeneratedExport && hairPhysics != "off"
-            ? HairSprings.Apply(full, hairPhysics)
-            : HairSprings.Report(hairPhysics);
+        bool hair = HairMesh.HasGeneratedExport && hairPhysics != "off";
+        var parts = Outfit.ExportParts;
+        bool cloth = outfitPhysics != "off" && parts?.Any(p => !string.IsNullOrEmpty(p.hem)) == true;
+        var rig = hair || cloth ? new SpringFile(full) : null;
+        var physics = hair ? HairSprings.Apply(rig, hairPhysics) : HairSprings.Report(hairPhysics);
+        var outfit = ClothSprings.Apply(rig, outfitPhysics, parts);
+        rig?.Write(full);
         file.Refresh();
         return new Dictionary<string,object>{["path"]=WinePaths.ToHost(full),["bytes"]=file.Length,["callback_fired"]=CallbackFired,
-            ["hair_physics"]=physics,
+            ["hair_physics"]=physics, ["outfit_physics"]=outfit,
             ["face_package_included"]=false,["face_package_active"]=FaceBridgeRuntime.Active};
     }
 }

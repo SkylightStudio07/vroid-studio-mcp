@@ -72,6 +72,10 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   preview or live-sync one multipart outfit with automatic skin weights and opaque materials.
   Check body intersections in bind pose. Commit, then **Save As** and keep the source
   `.blend`. Reopening requires the plugin. Use `vrm_export` for VRM 0.x or 1.0.
+- **[Skirt and coat physics](docs/external-api.md#spring-panels)** — Blender add-on 1.4 adds
+  **Spring skirt** and **Coat tails** in **Custom Outfit**. Commit all pieces together and
+  **Save As**. MCP `vrm_export` rigs these panels in VRM 0.x and 1.0. The offline motion
+  checker tests intersections and can save an improved copy. Extreme poses can still clip.
 - **[Body Fit](docs/external-api.md#body-fit)** — in **N → VRoid → Body Fit**, generate
   a suit, top, leggings or a selection of body faces. Adjust clearance in millimetres,
   inherit exact skin weights, optionally hide covered skin and check seven static poses.

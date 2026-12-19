@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
@@ -8,14 +10,14 @@ using System.Text.Json.Nodes;
 namespace VroidStudioMcp;
 
 // Only the app's dense, single-buffer GLB layout. Keep all stock buffer offsets intact.
-internal sealed class HairSpringFile
+internal sealed class SpringFile
 {
     internal readonly JsonNode Root;
     readonly byte[] bytes;
     readonly int start, size;
     const int Magic = 0x46546C67, Json = 0x4E4F534A, Bin = 0x004E4942;
 
-    internal HairSpringFile(string path)
+    internal SpringFile(string path)
     {
         bytes = File.ReadAllBytes(path);
         int Read(int offset) => BitConverter.ToInt32(bytes, offset);
@@ -40,7 +42,7 @@ internal sealed class HairSpringFile
         if ((int)view["buffer"] != 0 || (string)a["type"] != type || (int)a["componentType"] != component ||
             a["sparse"] != null || ((int?)view["byteStride"] ?? stride) != stride ||
             offset < 0 || origin < 0 || end > (int)view["byteLength"] || checked(origin + end) > size)
-            throw new InvalidDataException("Unsupported hair accessor " + index);
+            throw new InvalidDataException("Unsupported spring mesh accessor " + index);
         return new Memory<T>(bytes.AsMemory(start + origin + offset, end - offset));
     }
 
@@ -59,8 +61,26 @@ internal sealed class HairSpringFile
         return ReadArray<int>(index, "SCALAR", 5125).Span.ToArray();
     }
 
-    internal void Write(string path, JsonNode skin, Matrix4x4[] matrices)
+    JsonNode skin;
+    List<Matrix4x4> palette;
+    int originalCount;
+
+    internal List<Matrix4x4> Palette(JsonNode selected)
     {
+        if (palette != null && skin != selected) throw new InvalidDataException("Expected one body skin");
+        if (palette == null)
+        {
+            skin = selected;
+            palette = ReadArray<Matrix4x4>(skin["inverseBindMatrices"], "MAT4", 5126).Span.ToArray().ToList();
+            originalCount = palette.Count;
+        }
+        return palette;
+    }
+
+    internal void Write(string path)
+    {
+        if (palette == null || palette.Count == originalCount) return;
+        var matrices = palette.ToArray();
         var extra = MemoryMarshal.AsBytes(matrices.AsSpan());
         var views = Root["bufferViews"].AsArray();
         var accessors = Root["accessors"].AsArray();
