@@ -2,7 +2,7 @@
 bl_info = {
     "name": "VRoid Garment Bridge",
     "author": "VRoid Studio MCP contributors",
-    "version": (1, 1, 0),
+    "version": (1, 2, 0),
     "blender": (4, 2, 0),
     "location": "3D View > Sidebar > VRoid",
     "category": "Import-Export",
@@ -229,6 +229,10 @@ class BodySurface:
         self.points = [Vector((x, z, y)) for x, y, z in data["vertices"]]
         self.faces = faces(data)
         self.tree = BVHTree.FromPolygons(self.points, self.faces, all_triangles=True)
+        self.anchors = {}
+        for i, (a, c, b) in enumerate(self.faces):
+            for k, vertex in enumerate((a,b,c)):
+                self.anchors[vertex] = (i, [int(j == k) for j in range(3)])
 
     def bind(self, point):
         hit, normal, face, distance = self.tree.find_nearest(point)
@@ -291,6 +295,7 @@ def outfit_data(objects, reference, surface):
     data = dict(body=reference["body"], vertices=[], normals=[], uv=[], anchors=[], bary=[], parts=[])
     report = dict(crossings=0, near_inside=0, max_gap_mm=0)
     parts = {}
+    sources = []
     for obj in objects:
         if obj.mode == "EDIT":
             obj.update_from_editmode()
@@ -299,6 +304,11 @@ def outfit_data(objects, reference, surface):
         evaluated = obj.evaluated_get(depsgraph)
         mesh = evaluated.to_mesh()
         try:
+            ids = None
+            if obj.get("fit_body"):
+                if obj["fit_body"] != reference["body"]:
+                    raise ValueError("Refit the garment to the current body first")
+                ids = fit_ids(obj, reference, mesh)
             world = evaluated.matrix_world
             normal_matrix = world.to_3x3().inverted().transposed()
             reverse = world.to_3x3().determinant() > 0
@@ -327,6 +337,8 @@ def outfit_data(objects, reference, surface):
                     if key not in corners:
                         if vertex not in bindings:
                             face, weights, side, distance = surface.bind(coord)
+                            if ids is not None:
+                                face, weights = surface.anchors[ids[vertex]]
                             bindings[vertex] = (face, weights)
                             report["near_inside"] += int(side < -.0001 and distance < .03)
                             report["max_gap_mm"] = max(report["max_gap_mm"], round(distance*1000, 1))
@@ -335,6 +347,7 @@ def outfit_data(objects, reference, surface):
                         if index >= 65000:
                             raise ValueError("Over 65000 vertices after splitting UVs and normals")
                         corners[key] = index
+                        sources.append(ids[vertex] if ids is not None else -1)
                         data["vertices"].append(xyz(coord))
                         data["normals"].append(xyz(normal))
                         data["uv"].append(tex)
@@ -344,6 +357,9 @@ def outfit_data(objects, reference, surface):
         finally:
             evaluated.to_mesh_clear()
     data["parts"] = list(parts.values())
+    if any(i >= 0 for i in sources):
+        data["source_vertices"] = sources
+        data["hide_covered"] = bpy.context.scene.vroid_fit.hide_skin
     return data, report
 
 
@@ -378,6 +394,7 @@ class OutfitLink:
         self.objects = []
         self.last = None
         self.report = None
+        self.poses = None
 
     def args(self):
         return dict(session=self.state["session"], expected_revision=self.state["revision"],
@@ -406,6 +423,7 @@ class OutfitLink:
                 raise ValueError("Preview readback failed")
             self.state.update(result)
             self.last = digest
+            self.poses = None
         else:
             self.check()
         self.report = report
@@ -416,6 +434,8 @@ class OutfitLink:
         result = call("outfit_" + action, **self.args())
         self.state.update(result)
         self.last = None
+        self.poses = None
+        self.report = None
         return result
 
 
@@ -496,6 +516,9 @@ class VROID_OT_outfit(bpy.types.Operator):
             _message = ""
             stop_watch()
             if self.action == "STOP":
+                return {"FINISHED"}
+            if self.action == "PROBE":
+                pose_checks(_link)
                 return {"FINISHED"}
             if self.action in {"CONNECT", "BODY"}:
                 _link = OutfitLink()
@@ -583,7 +606,324 @@ class VROID_PT_outfit(bpy.types.Panel):
             op("REMOVE", "Remove saved outfit")
 
 
+def pivot(ref, joint):
+    for name in ("J_Bip_" + joint, "J_Adj_" + joint + "1", "J_Adj_" + joint):
+        for bone in ref["rig"]:
+            if bone["name"] == name:
+                return Vector(bone["pivot"])
+    raise ValueError("Unsupported body rig, missing " + joint)
+
+
+def fit_field(ref, options):
+    """Offsets share a normal and a distance across UV seams."""
+    if "rig" not in ref:
+        raise ValueError("Update the app plugin and reconnect")
+    points = [Vector((x, z, y)) for x, y, z in ref["vertices"]]
+    normals = {tuple(p): Vector() for p in points}
+    for tri in faces(ref):
+        a, b, c = (points[i] for i in tri)
+        normal = (b-a).cross(c-a).normalized()
+        for p, q, r in ((a,b,c), (b,c,a), (c,a,b)):
+            normals[tuple(p)] += normal * (q-p).angle(r-p, 0)
+    hip = pivot(ref, "L_UpperLeg").y
+    waist = pivot(ref, "C_Spine").y
+    chest = pivot(ref, "C_Chest").y
+    neck = pivot(ref, "C_Neck")
+    shoulder = abs(pivot(ref, "L_UpperArm").x)
+    forearm = {}
+    for side in ("L", "R"):
+        elbow = pivot(ref, side+"_LowerArm")
+        axis = pivot(ref, side+"_Hand") - elbow
+        forearm[side] = (elbow, axis / axis.length_squared)
+    ankle = pivot(ref, "L_Foot").y
+
+    def ramp(a, b, v):
+        t = max(0, min(1, (v-a)/(b-a)))
+        return t*t*(3-2*t)
+
+    def distance(p):
+        leg = ramp(hip, waist, p.z)
+        torso = ramp(waist, chest, p.z)
+        sleeve = ramp(1.02*shoulder, 1.65*shoulder, abs(p.x)) * ramp(hip, waist, p.z)
+        gap = options.legs*(1-leg) + leg*(options.waist*(1-torso) + options.torso*torso)
+        return (1-sleeve)*gap + sleeve*options.arms
+
+    def include(tri):
+        p = sum((points[i] for i in tri), Vector())/3
+        # Use the whole triangle at cuffs and collar to avoid alternating half-quads.
+        if p.z < ankle + .04*(hip-ankle) or any(
+            points[i].z + .08*(points[i].y-neck.z) > neck.y + .104*(neck.y-chest) for i in tri
+        ):
+            return False
+        if abs(p.x) > 1.65*shoulder:
+            elbow, axis = forearm["L" if p.x < 0 else "R"]
+            if any((Vector(xyz(points[i])) - elbow).dot(axis) > .88 for i in tri):
+                return False
+        if options.cut == "TOP":
+            return p.z >= waist or abs(p.x) > 1.65*shoulder
+        if options.cut == "LEGS":
+            return p.z < waist and abs(p.x) < 1.65*shoulder
+        return True
+
+    return points, [normals[tuple(p)].normalized() for p in points], [distance(p) for p in points], include
+
+
+def topology(ref):
+    return hashlib.sha256(json.dumps(ref["triangles"]).encode()).hexdigest()
+
+
+def fit_ids(obj, ref, mesh=None):
+    if obj.get("fit_topology") != topology(ref):
+        raise ValueError("Body topology changed. Create a new fitted garment")
+    if obj.modifiers or obj.data.shape_keys or obj.data.users != 1 or obj.library or obj.data.library:
+        raise ValueError("Use a local single-user fitted mesh without modifiers or shape keys")
+    source = (mesh or obj.data).attributes.get("fit_vertex")
+    if not source or source.domain != "POINT" or source.data_type != "INT":
+        raise ValueError("Missing fit_vertex attribute")
+    ids = [v.value for v in source.data]
+    if not ids or min(ids) < 0 or max(ids) >= len(ref["vertices"]) or len(set(ids)) != len(ids):
+        raise ValueError("Fitted vertex IDs changed. Only delete faces or detach the fit")
+    return ids
+
+
+def make_fit(context, link, options, selection=None):
+    ref = link.reference
+    points, normals, gaps, include = fit_field(ref, options)
+    tris = [tri for i,tri in enumerate(faces(ref)) if (i in selection if selection is not None else include(tri))]
+    if not tris:
+        raise ValueError("Select body faces first")
+    ids = sorted({v for tri in tris for v in tri})
+    remap = {v:i for i,v in enumerate(ids)}
+    mesh = bpy.data.meshes.new("Fitted shell")
+    mesh.from_pydata([points[i]+normals[i]*(gaps[i]*.001) for i in ids], [],
+                     [tuple(remap[v] for v in tri) for tri in tris])
+    mesh.update()
+    for face in mesh.polygons:
+        face.use_smooth = True
+    uv = mesh.uv_layers.new()
+    for loop in mesh.loops:
+        uv.data[loop.index].uv = ref["uv"][ids[loop.vertex_index]]
+    mesh.attributes.new("fit_vertex", "INT", "POINT").data.foreach_set("value", ids)
+    mesh.attributes.new("fit_override_mm", "FLOAT", "POINT").data.foreach_set("value", [-1.0]*len(ids))
+    obj = bpy.data.objects.new("VRoid · fitted garment", mesh)
+    context.collection.objects.link(obj)
+    obj["fit_topology"] = topology(ref)
+    obj["fit_body"] = ref["body"]
+    for other in context.selected_objects:
+        other.select_set(False)
+    obj.select_set(True)
+    context.view_layer.objects.active = obj
+    return obj
+
+
+def refit(obj, ref, options, mode):
+    ids = fit_ids(obj, ref)
+    points, normals, gaps, _ = fit_field(ref, options)
+    overrides = obj.data.attributes.get("fit_override_mm")
+    if not overrides:
+        raise ValueError("Missing fit_override_mm")
+    inverse = obj.matrix_world.inverted()
+    selected = {tuple(points[ids[v.index]]) for v in obj.data.vertices if v.select}
+    for v, idx, item in zip(obj.data.vertices, ids, overrides.data):
+        if mode in {"SELECTED", "RESET"} and tuple(points[idx]) in selected:
+            item.value = options.local_gap if mode == "SELECTED" else -1
+        gap = item.value if item.value >= 0 else gaps[idx]
+        v.co = inverse @ (points[idx] + normals[idx]*(gap*.001))
+    obj.data.update()
+    obj["fit_body"] = ref["body"]
+
+
+class VROID_PG_fit(bpy.types.PropertyGroup):
+    hide_skin: bpy.props.BoolProperty(name="Hide covered skin", default=False)
+    cut: bpy.props.EnumProperty(name="Region", items=[
+        ("SUIT", "Suit", "Neck to ankles"), ("TOP", "Top", "Above waist"),
+        ("LEGS", "Leggings", "Below waist"), ("CUSTOM", "Selected body faces", "Pick on a body copy")])
+    torso: bpy.props.FloatProperty(name="Torso mm", min=.5, max=30, default=4)
+    arms: bpy.props.FloatProperty(name="Arms mm", min=.5, max=30, default=3)
+    waist: bpy.props.FloatProperty(name="Waist mm", min=.5, max=30, default=3)
+    legs: bpy.props.FloatProperty(name="Legs mm", min=.5, max=30, default=2)
+    local_gap: bpy.props.FloatProperty(name="Selected mm", min=.5, max=30, default=2)
+
+
+class VROID_OT_fit(bpy.types.Operator):
+    bl_idname = "vroid.fit"
+    bl_label = "Fit garment to body"
+    bl_options = {"REGISTER", "UNDO"}
+    action: bpy.props.StringProperty()
+
+    def execute(self, context):
+        stop_watch()
+        obj = context.active_object
+        edit = context.mode == "EDIT_MESH"
+        try:
+            _link.check()
+            options = context.scene.vroid_fit
+            ref = _link.reference
+            if self.action == "PICK":
+                obj = create_mesh(context.collection, "Select garment faces", ref)
+                obj["vroid_reference"] = True
+                obj["fit_picker"] = ref["body"]
+                obj.hide_render = True
+                for other in context.selected_objects:
+                    other.select_set(False)
+                context.view_layer.objects.active = obj
+                obj.select_set(True)
+                bpy.ops.object.mode_set(mode="EDIT")
+                bpy.ops.mesh.select_mode(type="FACE")
+                bpy.ops.mesh.select_all(action="DESELECT")
+            elif self.action == "CREATE":
+                selected = None
+                if options.cut == "CUSTOM":
+                    if not obj or obj.get("fit_picker") != ref["body"]:
+                        raise ValueError("Pick faces on a fresh body copy")
+                    if edit:
+                        obj.update_from_editmode()
+                    if [tuple(f.vertices) for f in obj.data.polygons] != faces(ref):
+                        raise ValueError("Body copy topology changed")
+                    selected = {f.index for f in obj.data.polygons if f.select}
+                    if not selected:
+                        raise ValueError("Select body faces first")
+                    if edit:
+                        bpy.ops.object.mode_set(mode="OBJECT")
+                make_fit(context, _link, options, selected)
+                if selected:
+                    obj.hide_set(True)
+            elif self.action == "DETACH":
+                for key in ("fit_body", "fit_topology"):
+                    del obj[key]
+            else:
+                if edit:
+                    bpy.ops.object.mode_set(mode="OBJECT")
+                try:
+                    refit(obj, ref, options, self.action)
+                finally:
+                    if edit:
+                        bpy.ops.object.mode_set(mode="EDIT")
+            return {"FINISHED"}
+        except Exception as exc:
+            self.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+
+
+def pose_checks(link):
+    """Linear blend skinning of the exact displayed mesh, evaluated offline in app bind space."""
+    import numpy as np
+    ref = link.reference
+    result = call("outfit_probe", **link.args())
+    path = Path(result["path"])
+    try:
+        if result["body"] != ref["body"]:
+            raise ValueError("Reconnect to the current body")
+        probe = json.loads(path.read_text("utf-8"))
+    finally:
+        path.unlink(missing_ok=True)
+    rig = ref["rig"]
+    skin, cloth = ref, probe["garment"]
+    hidden = set(probe["hidden_faces"])
+    body_faces, cloth_faces = faces(skin), faces(cloth)
+    poses = {"Bind": {}}
+    # Hip, knee and shoulder angles in degrees for the two sides of each stride.
+    for kind, lead, trail in [("Walk", (-28, 14, 19), (20, 26, -19)),
+                             ("Run", (-61, 65, 38), (30, 76, -38)),
+                             ("Sit", (-90, 90, 0), (-90, 90, 0))]:
+        for side in ("L", "R") if kind != "Sit" else ("L",):
+            pose = {}
+            for limb in ("L", "R"):
+                hip, knee, shoulder = lead if side == limb else trail
+                pose[limb+"_UpperLeg"] = ("X", hip)
+                pose[limb+"_LowerLeg"] = ("X", knee)
+                pose[limb+"_UpperArm"] = ("X", shoulder)
+            poses[kind if kind == "Sit" else kind+" "+side] = pose
+    poses["Arms up"] = {"L_UpperArm": ("Z", -115), "R_UpperArm": ("Z", 115)}
+
+    def deform(mesh, matrices):
+        xyz = np.array(mesh["vertices"])
+        points = np.zeros_like(xyz)
+        for joints, weights in zip(np.array(mesh["joints"]).T, np.array(mesh["weights"]).T):
+            m = matrices[joints]
+            points += (np.einsum("nij,nj->ni", m[:,:3,:3], xyz)+m[:,:3,3])*weights[:,None]
+        return points.tolist()
+
+    report = {}
+    for name, angles in poses.items():
+        rotations = {}
+        for joint, (axis, degrees) in angles.items():
+            center = pivot(ref, joint)
+            rotations["J_Bip_"+joint] = (Matrix.Translation(center) @ Matrix.Rotation(
+                math.radians(degrees), 4, axis) @ Matrix.Translation(-center))
+        if rotations.keys() - {j for bone in rig for j in bone["chain"]}:
+            raise ValueError("Missing joint chain for " + name)
+        matrices = []
+        for bone in rig:
+            m = Matrix.Identity(4)
+            for joint in bone["chain"]:
+                if joint in rotations:
+                    m = rotations[joint] @ m
+            matrices.append(m)
+        matrices = np.array(matrices)
+        body = BVHTree.FromPolygons(deform(skin, matrices), body_faces, all_triangles=True)
+        garment = BVHTree.FromPolygons(deform(cloth, matrices), cloth_faces, all_triangles=True)
+        hits = garment.overlap(body)
+        report[name] = {"all": len({i for i, _ in hits}),
+                        "visible": len({i for i, j in hits if j not in hidden}),
+                        "body_faces": sorted({j for _, j in hits if j not in hidden})}
+    link.poses = report
+    return report
+
+
+class VROID_PT_fit(bpy.types.Panel):
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "VRoid"
+    bl_label = "Body Fit"
+
+    def draw(self, context):
+        layout = self.layout
+        if not _link:
+            layout.operator("vroid.outfit", text="Connect to VRoid").action = "CONNECT"
+            return
+        options = context.scene.vroid_fit
+        obj = context.active_object
+        layout.prop(options, "cut")
+        row = layout.row(align=True)
+        row.prop(options, "torso")
+        row.prop(options, "arms")
+        row = layout.row(align=True)
+        row.prop(options, "waist")
+        row.prop(options, "legs")
+        edit = context.mode == "EDIT_MESH"
+        if options.cut == "CUSTOM" and context.mode == "OBJECT":
+            layout.operator("vroid.fit", text="Pick faces on body copy").action = "PICK"
+        if context.mode == "OBJECT" or (edit and obj and obj.get("fit_picker")):
+            layout.operator("vroid.fit", text="Create fitted mesh").action = "CREATE"
+        if obj and obj.get("fit_body"):
+            if edit:
+                layout.prop(options, "local_gap")
+                row = layout.row()
+                row.operator("vroid.fit", text="Set selected").action = "SELECTED"
+                row.operator("vroid.fit", text="Reset selected").action = "RESET"
+            elif context.mode == "OBJECT":
+                layout.operator("vroid.fit", text="Refit to current body").action = "REFIT"
+                layout.operator("vroid.fit", text="Detach for free editing").action = "DETACH"
+        layout.prop(options, "hide_skin")
+        if context.mode == "OBJECT":
+            layout.operator("vroid.outfit", text="Preview selected meshes").action = "SEND"
+        if _link.state["active"]:
+            layout.label(text="Linked vertices %d · Hidden faces %d" % (
+                _link.state.get("linked_vertices", 0), _link.state.get("hidden_faces", 0)))
+            layout.operator("vroid.outfit", text="Check displayed outfit in 7 poses").action = "PROBE"
+        if _link.poses:
+            layout.label(text="Crossings · visible / all")
+            for name, counts in _link.poses.items():
+                layout.label(text="%s    %d / %d" % (name, counts["visible"], counts["all"]),
+                             icon="ERROR" if counts["visible"] else "CHECKMARK")
+
+
 def register():
+    bpy.utils.register_class(VROID_PG_fit)
+    bpy.types.Scene.vroid_fit = bpy.props.PointerProperty(type=VROID_PG_fit)
+    bpy.utils.register_class(VROID_OT_fit)
+    bpy.utils.register_class(VROID_PT_fit)
     bpy.utils.register_class(VROID_OT_outfit)
     bpy.utils.register_class(VROID_OT_clearance)
     bpy.utils.register_class(VROID_PT_outfit)
@@ -594,6 +934,10 @@ def register():
 
 def unregister():
     reset_link(None)
+    bpy.utils.unregister_class(VROID_PT_fit)
+    bpy.utils.unregister_class(VROID_OT_fit)
+    del bpy.types.Scene.vroid_fit
+    bpy.utils.unregister_class(VROID_PG_fit)
     bpy.app.handlers.load_pre.remove(reset_link)
     bpy.utils.unregister_class(VROID_PT_outfit)
     bpy.utils.unregister_class(VROID_OT_clearance)

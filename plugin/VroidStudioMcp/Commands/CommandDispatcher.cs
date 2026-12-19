@@ -111,6 +111,7 @@ public static class CommandDispatcher
         ["state"] = SessionHandlers.State,
         ["outfit_reference"] = ctx => { ctx.Result = Outfit.Reference(); return CommandUtil.Done(); },
         ["outfit_status"] = ctx => { ctx.Result = Outfit.Status(); return CommandUtil.Done(); },
+        ["outfit_probe"] = OutfitHandlers.Change,
         ["outfit_preview"] = OutfitHandlers.Change,
         ["outfit_cancel"] = OutfitHandlers.Change,
         ["outfit_commit"] = OutfitHandlers.Change,

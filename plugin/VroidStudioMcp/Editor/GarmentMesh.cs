@@ -209,7 +209,7 @@ internal static class GarmentMesh
         string source = Fingerprint(mesh);
         var path = NewPath(".json");
         Directory.CreateDirectory(Path.GetDirectoryName(path));
-        var body = root.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(r => r.name == "Body")?.sharedMesh;
+        var body = Outfit.FullBody(root.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(r => r.name == "Body")?.sharedMesh);
         object Geometry(Mesh m) => new { vertices = m.vertices.Select(XYZ).ToArray(),
             uv = m.uv.Select(p => new[] { p.x, p.y }).ToArray(), triangles = m.triangles.ToArray() };
         using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write);

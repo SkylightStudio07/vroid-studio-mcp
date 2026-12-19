@@ -37,6 +37,8 @@ internal static class Outfit
         public int[] anchors { get; set; }
         public float[][] bary { get; set; }
         public Part[] parts { get; set; }
+        public int[] source_vertices { get; set; }
+        public bool hide_covered { get; set; }
     }
 
     static string Carrier()
@@ -69,13 +71,13 @@ internal static class Outfit
         BodyShape.Tick();
         Tick();
         if (Carrier() == null) throw new InvalidOperationException("OUTFIT_CARRIER: no active body skin");
-        var mesh = Body().sharedMesh;
+        var renderer = Body();
+        var mesh = FullBody(renderer.sharedMesh);
         var body = GarmentMesh.Fingerprint(mesh);
         string path = GarmentMesh.NewPath(".json");
         Directory.CreateDirectory(Path.GetDirectoryName(path));
         using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
-        JsonSerializer.Serialize(file, new { body, vertices = mesh.vertices.Select(p => new[] {p.x,p.y,p.z}).ToArray(),
-            triangles = mesh.triangles.ToArray() });
+        JsonSerializer.Serialize(file, OutfitFit.Reference(renderer, mesh, body));
         var result = Status();
         result["path"] = path;
         result["body"] = body;
@@ -165,6 +167,9 @@ internal static class Outfit
         readonly List<Object> owned = new();
         internal SkinnedMeshRenderer Renderer;
         internal int Weighted;
+        internal int Linked;
+        internal int[] Hidden;
+        internal Mesh Mask;
         internal bool Active => Renderer != null && Renderer.sharedMesh != null && Renderer.enabled;
 
         internal SkinnedMeshRenderer Host;
@@ -188,7 +193,7 @@ internal static class Outfit
             Combined.boneWeights = Base.boneWeights.Concat(extra.boneWeights).ToArray();
             Combined.bindposes = Base.bindposes;
             Combined.subMeshCount = Base.subMeshCount + extra.subMeshCount;
-            for (int i = 0; i < Base.subMeshCount; i++) Combined.SetTriangles(Base.GetTriangles(i), i);
+            OutfitFit.Filter(Base, Combined, Hidden);
             for (int i = 0; i < extra.subMeshCount; i++)
                 Combined.SetTriangles(extra.GetTriangles(i).Select(v => v + Base.vertexCount).ToArray(), Base.subMeshCount + i);
             Combined.RecalculateTangents();
@@ -198,8 +203,17 @@ internal static class Outfit
             body.sharedMaterials = originalMaterials.Concat(Renderer.sharedMaterials).ToArray();
         }
 
+        internal void Display(bool on)
+        {
+            if (Renderer != null) Renderer.enabled = on;
+            if (Mask == null || Host == null) return;
+            if (on && Host.sharedMesh == Base) Host.sharedMesh = Mask;
+            if (!on && Host.sharedMesh == Mask) Host.sharedMesh = Base;
+        }
+
         internal void Clear()
         {
+            Display(false);
             if (Host != null && Combined != null && Host.sharedMesh == Combined)
             {
                 Host.sharedMesh = Base;
@@ -213,7 +227,7 @@ internal static class Outfit
 
         internal void Build(SkinnedMeshRenderer body, Package p)
         {
-            var skin = body.sharedMesh;
+            var skin = FullBody(body.sharedMesh);
             Require(p != null && p.body == GarmentMesh.Fingerprint(skin), "body fingerprint");
             int n = p.vertices?.Length ?? 0;
             Require(n >= 3 && n <= 65000 && p.uv?.Length == n && p.normals?.Length == n &&
@@ -264,7 +278,18 @@ internal static class Outfit
                     Require(Vector3.Cross(vertices[indices[i + 1]] - a, vertices[indices[i + 2]] - a).sqrMagnitude > 1e-20f, "zero area");
                 }
             }
-            Smooth(p, vertices, weights, gaps);
+            if (p.source_vertices == null || p.source_vertices.Contains(-1))
+                Smooth(p, vertices, weights, gaps);
+            Hidden = OutfitFit.Bind(p, vertices, weights, source, skinning, faces);
+            Linked = p.source_vertices?.Count(v => v >= 0) ?? 0;
+            if (Hidden.Length > 0 && !booth)
+            {
+                Host = body;
+                Base = skin;
+                Mask = Object.Instantiate(skin);
+                owned.Add(Mask);
+                OutfitFit.Filter(skin, Mask, Hidden);
+            }
             Weighted = weights.Count(w => w.weight1 > 0);
             var mesh = new Mesh { name = "MCPOutfit" };
             owned.Add(mesh);
@@ -335,6 +360,26 @@ internal static class Outfit
     static Package exporting;
     static bool booth;
 
+    internal static Mesh FullBody(Mesh mesh)
+    {
+        if (mesh != null && preview?.Mask == mesh) return preview.Base;
+        if (mesh != null && saved?.Mask == mesh) return saved.Base;
+        return mesh;
+    }
+
+    internal static object Probe()
+    {
+        var layer = preview ?? saved;
+        if (layer?.Active != true) throw new InvalidOperationException("OUTFIT_STATE: no active garment");
+        var path = GarmentMesh.NewPath(".json");
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
+        using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+        JsonSerializer.Serialize(file, OutfitFit.Probe(layer.Renderer.sharedMesh, layer.Hidden));
+        return new Dictionary<string,object> {
+            ["path"] = path, ["body"] = GarmentMesh.Fingerprint(FullBody(Body().sharedMesh))
+        };
+    }
+
     static Layer Create(SkinnedMeshRenderer body, Package p)
     {
         var layer = new Layer();
@@ -348,7 +393,7 @@ internal static class Outfit
         preview = null;
         previewHash = null;
         pending = null;
-        if (saved?.Renderer != null) saved.Renderer.enabled = true;
+        saved?.Display(true);
     }
 
     internal static void Reset()
@@ -372,6 +417,7 @@ internal static class Outfit
             {
                 savedHash = FaceBridge.Hash(data);
                 saved = Create(Body(), JsonSerializer.Deserialize<Package>(data));
+                saved.Display(true);
             }
         }
         catch (Exception e) { error = e.Message; PluginLog.LogError("Outfit: " + error); }
@@ -387,6 +433,7 @@ internal static class Outfit
         return new Dictionary<string, object> {
             ["session"] = TextureEditor.Session, ["revision"] = revision, ["saved"] = savedHash,
             ["preview"] = previewHash, ["active"] = layer?.Active == true, ["error"] = error,
+            ["linked_vertices"] = layer?.Linked ?? 0, ["hidden_faces"] = layer?.Hidden.Length ?? 0,
             ["vertices"] = layer?.Renderer?.sharedMesh?.vertexCount ?? 0, ["multi_weight"] = layer?.Weighted ?? 0
         };
     }
@@ -421,8 +468,9 @@ internal static class Outfit
         if (hash == previewHash && preview?.Active == true) return Status();
         var layer = Create(Body(), JsonSerializer.Deserialize<Package>(data));
         DropPreview();
-        if (saved?.Renderer != null) saved.Renderer.enabled = false;
+        saved?.Display(false);
         preview = layer;
+        preview.Display(true);
         previewHash = hash;
         pending = data;
         return Status();

@@ -803,6 +803,7 @@ public static class McpHost
             T("outfit_status", "Inspect saved and temporary custom clothing, session and current revision.", Array.Empty<string>(), Array.Empty<string>(), new()),
             OutfitTool("outfit_preview", "Preview a new skinned garment in memory. No save or history entry.", true),
             OutfitTool("outfit_cancel", "Discard the current preview and show the committed outfit."),
+            OutfitTool("outfit_probe", "Write displayed garment bind geometry, weights and hidden body face IDs for pose tests."),
             OutfitTool("outfit_commit", "Checkpoint and replace the saved custom outfit with this preview. Changes save path."),
             OutfitTool("outfit_remove", "Checkpoint and remove the saved custom outfit. Changes save path."),
             T("garment_list", "List clothing renderers, revision, geometry fingerprints, embedded edits and runtime errors.",

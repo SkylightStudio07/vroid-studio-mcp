@@ -534,12 +534,58 @@ Rebuilding the avatar discards pending previews. Body geometry changes can inval
 saved fingerprint. Reconnect, refit and replace the outfit, or remove it. Replacing the
 BodySkin carrier can drop the saved package entirely. Keep a backup before switching presets.
 
+### Body Fit
+
+In Blender add-on 1.2, use **N → VRoid → Body Fit**. Connect to the prepared app with an
+open model. Save a separate copy and clear any interfering stock clothing on that copy.
+The add-on leaves existing wardrobe layers intact. Fit uses the body renderer only.
+Separate hands, feet and head meshes are outside its scope.
+
+1. Choose **Suit**, **Top** or **Leggings**, set regional clearances (0.5–30 mm), and click
+   **Create fitted mesh**. The joint-based cuts are starting points. For precise boundaries
+   choose **Selected body faces → Pick faces on body copy**, select faces in Edit Mode
+   and click **Create fitted mesh**. The copy is hidden after extraction.
+2. The new object uses body UVs and vertex IDs. Assign your own opaque material. Change
+   regional values, then **Refit to current body** in Object Mode. For individual areas
+   use **Set selected** or **Reset selected** in Edit Mode. Overrides follow coincident
+   seam vertices. Refitting recomputes all positions, replacing manual sculpt edits.
+   Delete faces to trim. Use **Detach for free editing** before changing topology or
+   adding modifiers. Detached meshes use nearest-surface weights and cannot mask skin.
+3. Optionally enable **Hide covered skin** for all linked pieces in the submission.
+   **Preview selected meshes** refreshes the mask. The plugin matches oriented source
+   triangles, rejects inverted or distant coverage and leaves a ring at uncovered faces.
+   It filters body indices on a temporary mesh and during MCP export. Source body data
+   remains intact. Check openings, UV seams, other clothing and extreme poses manually.
+4. **Check displayed outfit in 7 poses** stops live sync and checks the last displayed
+   preview or committed garment. The panel counts intersecting garment triangles against
+   unmasked skin and against all body faces. The test uses linear blend skinning with the
+   displayed weights, bind pivots and fixed joint rotations for bind, left/right walk,
+   left/right run, seated and raised-arm samples. These are discrete approximations.
+   It does not simulate cloth, garment self-contact, motion between samples or gameplay
+   animation clips. Zero unmasked crossings can coexist with covered intersections.
+5. Commit in **Custom Outfit**, then **Save As**. After a compatible body change,
+   **Connect / refresh**, select the original Blender object, refit, preview and replace.
+   A different triangle layout requires a new fitted mesh. Keep a copy before replacing
+   BodySkin. The same checkpoint and persistence rules apply to fitted and free outfits.
+
+Run the fitted workflow test with a dedicated app at its menu and a new directory.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python tools/garment-bridge/test_fit_blender.py -- run/qa/fit-live
+```
+
 ### MCP contract
 
 - `outfit_status()` returns `session`, `revision`, nullable SHA-256 digests `saved` and
-  `preview`, `active`, `error`, and counts `vertices` and `multi_weight` for the displayed layer.
+  `preview`, `active`, `error`, and counts `vertices`, `multi_weight`, `linked_vertices`
+  and `hidden_faces` for the displayed layer.
 - `outfit_reference()` adds `body` (bind mesh fingerprint) and `path` pointing to a new JSON
-  file under `workspace_root/garments` with `body`, XYZ `vertices` and flat `triangles`.
+  file under `workspace_root/garments` with `body`, XYZ `vertices`, flat `triangles`, `uv`,
+  four `joints` and `weights` per vertex, and `rig` (name, bind pivot and child-to-root
+  humanoid chain per bone). This always returns the complete unmasked body.
+- `outfit_probe(session,expected_revision,preview)` returns `body` and a workspace `path`
+  containing the displayed `garment` (vertices, triangles, joints and weights) and
+  `hidden_faces` (zero-based body triangle numbers). The add-on consumes this temporary file.
 - `outfit_preview(session,expected_revision,preview,input_path)` validates a regular workspace
   JSON file, binds the mesh and returns status. Pass the latest preview digest or the
   literal string `none` when absent. No history entry or checkpoint is made.
@@ -556,6 +602,12 @@ The app interpolates the body's bone influences at each anchor, smooths loose pa
 normalizes up to four weights per vertex. The `parts` array contains one object per material
 with flat zero-based `triangles` and a base64 `png` (8-bit RGBA). Limits are 65,000 split
 vertices, 200,000 triangles, 16 materials and 16 megapixels total. Stay within 1 m of the body.
+
+An optional `source_vertices` array supplies a body vertex ID per split garment vertex
+or −1 for free pieces. Each face must be entirely free or match a source triangle with
+the same winding. Linked vertices must be within 50 mm of the matching body vertex and
+use its exact weights. Optional `hide_covered` defaults to false. Only outward-facing
+matching triangles with all offsets within 31 mm qualify for masking.
 
 Run with a dedicated app at the model menu and a fresh output directory. This test creates
 a pleated skirt, exercises live sync and clearance, checks persistence, inspects both VRMs

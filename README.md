@@ -72,6 +72,10 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   preview or live-sync one multipart outfit with automatic skin weights and opaque materials.
   Check body intersections in bind pose. Commit, then **Save As** and keep the source
   `.blend`. Reopening requires the plugin. Use `vrm_export` for VRM 0.x or 1.0.
+- **[Body Fit](docs/external-api.md#body-fit)** — in **N → VRoid → Body Fit**, generate
+  a suit, top, leggings or a selection of body faces. Adjust clearance in millimetres,
+  inherit exact skin weights, optionally hide covered skin and check seven static poses.
+  Reconnect and refit after compatible shape changes. Stock clothing remains in place.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

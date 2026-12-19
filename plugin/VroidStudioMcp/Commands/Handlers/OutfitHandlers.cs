@@ -11,6 +11,11 @@ internal static class OutfitHandlers
         string session = CommandUtil.Arg(ctx, 0), token = CommandUtil.Arg(ctx, 2);
         if (!long.TryParse(CommandUtil.Arg(ctx, 1), out long revision)) throw new ArgumentException("expected_revision required");
         Outfit.Guard(session, revision, token);
+        if (ctx.Method == "outfit_probe")
+        {
+            ctx.Result = Outfit.Probe();
+            yield break;
+        }
         if (ctx.Method == "outfit_preview")
         {
             ctx.Result = Outfit.Preview(CommandUtil.Arg(ctx, 3));

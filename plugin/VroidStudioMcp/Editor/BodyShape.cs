@@ -343,6 +343,7 @@ public static class BodyShape
         if (exporting != null || !VroidState._inEdit || !VroidState._modelReady || VroidState._modelUpdating ||
             seen == Signals.ModelVersion) return;
         bool fitted = false;
+        Outfit.Reset();
         try
         {
             Preview.Clear();
