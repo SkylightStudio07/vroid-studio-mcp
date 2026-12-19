@@ -134,6 +134,9 @@ public static class SessionHandlers
     public static IEnumerator VrmExportFile(CommandDispatcher.Context ctx)
     {
         string format = (CommandUtil.Arg(ctx, 1) ?? "vrm0").ToLowerInvariant();
+        string hairPhysics = (CommandUtil.Arg(ctx, 4) ?? "auto").ToLowerInvariant();
+        if (hairPhysics is not ("auto" or "off" or "soft" or "firm"))
+        { ctx.Error = "VRM_EXPORT_HAIR: hair_physics must be auto, off, soft or firm"; yield break; }
         if (format != "vrm0" && format != "vrm1") { ctx.Error = "VRM_EXPORT_FORMAT: format must be vrm0 or vrm1"; yield break; }
         if (!_modelReady || _modelUpdating) { ctx.Error = "VRM_EXPORT_NOT_READY: model is rebuilding"; yield break; }
         string full = VrmExport.CheckPath(CommandUtil.Arg(ctx, 0));
@@ -155,7 +158,7 @@ public static class SessionHandlers
             if (ctx.Error == null)
             {
                 yield return CommandUtil.WaitUntil(() => VrmExport.Completed, 600f);
-                try { result = VrmExport.Finish(full); BodyShape.VerifyExport(); }
+                try { result = VrmExport.Finish(full, hairPhysics); BodyShape.VerifyExport(); }
                 catch (Exception e) { ctx.Error = e.Message; }
             }
             VrmExport.Leave();

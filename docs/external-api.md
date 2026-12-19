@@ -295,9 +295,24 @@ In Blender Object Mode open **N → VRoid → Hair Mesh**.
    Back up before switching presets. A changed scalp or strand can invalidate the package.
    Restore the matching preset or remove stale edits.
 
-New locks are head-weighted meshes. They have no independent spring chains. Inspect roots,
-tips, face clearance and shoulder contact before using them in motion. Export through
-`vrm_export` for VRM 0.x or 1.0. Native and generated meshes can coexist with fitted clothing.
+Generated locks follow the head in the editor. After the app finishes writing a VRM 0.x or
+1.0 file, MCP `vrm_export` can add spring bones to committed locks, including those in
+existing plugin saves. The stock export dialog and the Blender mirror do not run this step.
+Native hair physics and fitted clothing keep their original bindings.
+
+The exporter identifies separate tubes by connectivity and UV rings. Preserve the generator's
+UV seam and root-to-tip mapping. The first 53% of the UV span follows the head. A lock needs
+at least 9 rings and 9 cm from the anchor to the tip. Short or unrecognized components stay
+rigid. Nearby paths share up to 12 chains with four weighted joints and one endpoint each.
+Each chain uses available head and neck collider groups and six shared spheres attached to
+the upper arms, upper chest and chest. The spheres approximate the body. Test turns and
+stops in the target runtime, especially with thick collars or equipment.
+
+For a regression check, export the same long-haired avatar twice with identical metadata
+and settings except for `hair_physics`. Run
+`python tools/engine-handoff/check_hair_springs.py off.vrm auto.vrm` with NumPy installed.
+The check covers rest transforms, skin weights, collider references, preservation of native
+springs and unchanged binary data outside eligible hair rows.
 
 ### Hair mesh tools
 
@@ -864,11 +879,17 @@ The agent must not be left with the "unsaved changes" dialog.
 
 ## VRM export
 
-`vrm_export(output_path, format?, title?, author?)` writes the open model as a VRM through the app's
+`vrm_export(output_path, format?, title?, author?, hair_physics?)` writes the open model as a VRM through the app's
 own exporter, without the file dialog. `output_path` is an absolute `.vrm` path in an existing
 directory; an existing file is replaced. `format` is `vrm0` (default) or `vrm1`. The command opens
 the app's export screen, exports, and returns to the editor; the model revision advances. Result:
-`{path, bytes, format, callback_fired, face_package_included, face_package_active}`.
+`{path, bytes, format, callback_fired, face_package_included, face_package_active, hair_physics}`.
+
+`hair_physics` selects the response of [generated hair](#hair-mesh-bridge). Use `auto`
+(default), `soft` for more swing, `firm` for less, or `off` to retain the original head binding.
+The response includes `{mode, rigged_locks, chains, weighted_bones, added_colliders}` under
+`hair_physics`. Counts are zero when disabled or no locks qualify. An unsupported skin or
+buffer layout raises `VRM_EXPORT_HAIR` and leaves the app's unprocessed export in place.
 
 Verified on 2.14.0 with `vrm0` and `vrm1`: a 17.5 MiB binary glTF (UniGLTF 2.64.1, 3 meshes, 12
 MToon materials, 57 face morphs, 54 humanoid bones, spring bones), `title`/`author` present in the

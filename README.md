@@ -83,8 +83,10 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
 - **[Blender hair meshes](docs/external-api.md#hair-mesh-bridge)** — with Base Hair applied,
   open **N → VRoid → Hair Mesh** to reshape native strand vertices or generate a fringe, side
   locks, back layers and ponytails. Live-sync selected meshes to the app or follow changes in
-  a separate Blender mirror. New locks follow the head without spring bones. **Save As** after
-  committing. Reopening requires the plugin. Use `vrm_export` for VRM.
+  a separate Blender mirror. **Save As** after committing. Reopening requires the plugin.
+  New locks follow the head in the editor. For VRM 0.x and 1.0, `vrm_export` adds spring bones
+  to long generated locks and colliders at the shoulders and back. Set `hair_physics` to
+  `auto` (default), `soft`, `firm` or `off`. Check clearance in motion in your target viewer.
 - **Experimental hair geometry editing** — inspect hair groups/strands, move a non-root brush
   control point, and restore the edit. Includes backups, revision checks and render verification.
   Save/reopen is tested on a front-hair fixture; automatic hairstyle reconstruction and guide

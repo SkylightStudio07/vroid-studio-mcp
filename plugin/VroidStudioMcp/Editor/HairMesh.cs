@@ -25,6 +25,7 @@ internal static class HairMesh
     static string savedHash, draft, error, exportError;
     static byte[] pending;
     static Package exporting;
+    internal static bool HasGeneratedExport => exporting?.vertices != null;
     static readonly List<Layer> exports = new();
     static int version = -1;
     static bool booth;

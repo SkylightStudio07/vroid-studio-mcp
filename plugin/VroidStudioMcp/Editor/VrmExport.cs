@@ -92,7 +92,7 @@ public static class VrmExport
         return string.Join(" <- ",parts);
     }
     internal static bool Completed=>_task==null||Interop.Get(_task,"IsCompleted") is true;
-    internal static Dictionary<string,object> Finish(string full)
+    internal static Dictionary<string,object> Finish(string full, string hairPhysics)
     {
         var task=_task;_task=null;
         if(task==null)throw new InvalidOperationException("VRM_EXPORT_FAILED: no export in progress");
@@ -105,7 +105,13 @@ public static class VrmExport
         if(head[0]!='g'||head[1]!='l'||head[2]!='T'||head[3]!='F')throw new InvalidOperationException("VRM_EXPORT_FAILED: output is not a binary glTF container");
         Outfit.VerifyFile(stream);
         HairMesh.VerifyFile(stream);
+        stream.Dispose();
+        var physics = HairMesh.HasGeneratedExport && hairPhysics != "off"
+            ? HairSprings.Apply(full, hairPhysics)
+            : HairSprings.Report(hairPhysics);
+        file.Refresh();
         return new Dictionary<string,object>{["path"]=WinePaths.ToHost(full),["bytes"]=file.Length,["callback_fired"]=CallbackFired,
+            ["hair_physics"]=physics,
             ["face_package_included"]=false,["face_package_active"]=FaceBridgeRuntime.Active};
     }
 }
