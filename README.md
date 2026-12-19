@@ -129,6 +129,10 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
 - Blender additions use a custom renderer managed by the plugin. The matching package is embedded
   through the app's serializer and restored after opening or supported model rebuilds. See the
   [face and accessory bridge](docs/face-bridge.md).
+- **[Reference face fitting](docs/face-bridge.md#reference-face-fitting)** — experimental
+  offline tool for VRM 1.0. Mark the eyes, lips, jaw and skin sample on aligned crops.
+  The tool renders candidates and compares eye and mouth measurements. The included
+  profile targets the Headset model with amber eyes. It leaves the editor project intact.
 - Because it never touches the GUI, it **keeps working while the window is in the background or
   minimized** — start a long edit, switch to another app, and the agent keeps going.
 - **Wine is supported out of the box.** If you run VRoid Studio through Wine on Linux, paths are

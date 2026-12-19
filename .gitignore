@@ -34,3 +34,4 @@ run/game/dump_catalog
 __pycache__/
 *.pyc
 /tools/cloth-motion/node_modules/
+/tools/face-bridge/render/node_modules/

@@ -165,6 +165,53 @@ neutral/half/closed geometry and saved/reopened appearance. The scaling manifest
 records the parameters and package hashes. This operates on the captured custom
 geometry; native face/body parameter changes still require a matching package.
 
+## Reference face fitting
+
+This offline experiment starts with an exported VRM 1.0 that already contains the intended
+costume, hair, eyes and expressions. It produces a new VRM. It does not change the active
+editor, the Blender scene, the embedded bridge package or any selection pointer.
+
+The included profile is calibrated for the Headset expression release and its leveled
+660 × 648 illustration crop. Use Python with NumPy, Pillow and SciPy, Node.js 22+ and
+locally installed Chrome. From the repository root, run the following with a new directory.
+
+```sh
+npm ci --prefix tools/face-bridge/render --ignore-scripts
+python tools/face-bridge/search_fit.py input.vrm leveled.png tools/face-bridge/render/headset.json study
+```
+
+For another study, copy the profile first. Specify canvas `size` in pixels, world `focus`
+in metres and orthographic camera values in this order — yaw and pitch in degrees,
+expression name, weight, pixels per metre, projected focus X and Y, gaze yaw and camera
+roll in degrees. Use the same view for baseline and candidates. For an initial calibration,
+pass a JSON containing `size`, `focus` and `views` (a mapping of names to camera arrays)
+to `node tools/face-bridge/render/render.mjs views.json input.vrm`. It writes a PNG per
+view beside the input. Screenshots require three identical frames.
+
+Set `reference` and `render` separately. Rectangles use left, top, exclusive right and
+exclusive bottom from the top left. Specify the two eye boxes in image order, the lip
+box and a clean skin patch. Mark the chin tip and two jaw points at corresponding heights.
+Jaw width and chin height are manual anchors used only to initialize the deformation.
+Avoid overlapping bangs, brows and highlights when marking the eyes. The color thresholds
+assume dark ink, amber irises and a warm lip line. The native lash UV convention and
+material names are specific to the tested VRoid export. A different atlas, face shape
+or palette needs recalibration. `temple_clearance` moves three named Headset hair meshes
+near the eyes. Disable it to leave hair untouched.
+
+The fitter samples the lash curves, iris, mouth and skin, then deforms the merged face
+and re-evaluates each morph endpoint. It keeps source normals, skin weights, expression
+bindings and eye bones. The search rejects face triangle reversals relative to the same
+source poses, skipping near-degenerate source triangles. It evaluates up to three initial
+variants and two refinements. The report lists rejected trials and input hashes.
+
+`scores.json` reports mean absolute pixel error over the lash arch, band thickness,
+medial drop, visible opening, iris bottom and amber width on each side, plus lip width
+and height on the canvas. The score excludes the skin color, silhouette, pose accuracy,
+expressions and overall style. It only compares candidates from one calibration. If a
+candidate improves the baseline, the search reopens it and checks an identical render.
+Inspect the review views before adoption, including blink, gaze, speech and high angles.
+Do not interpret a lower score as approval or as a general likeness metric.
+
 ## Compatibility and recovery
 
 - Every import requires matching topology and source rest-world geometry within 0.1 mm.

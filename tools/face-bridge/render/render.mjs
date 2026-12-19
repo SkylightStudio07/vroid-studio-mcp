@@ -1,0 +1,41 @@
+import { chromium } from 'playwright-core';
+import { buildSync } from 'esbuild';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const [profile, ...models] = process.argv.slice(2);
+const settings = JSON.parse(readFileSync(profile, 'utf8'));
+const code = buildSync({
+  entryPoints: [fileURLToPath(new URL('./scene.js', import.meta.url))],
+  bundle: true, write: false
+}).outputFiles[0].text;
+const browser = await chromium.launch({
+  channel: 'chrome', headless: true, args: ['--enable-unsafe-swiftshader']
+});
+try {
+  for (const model of models) {
+    const page = await browser.newPage({ serviceWorkers: 'block' });
+    await page.route('**/*', route => {
+      const url = route.request().url();
+      if (url === 'http://face.invalid/') return route.fulfill({
+        contentType: 'text/html', body: '<!DOCTYPE html><body></body>'
+      });
+      if (url === 'http://face.invalid/avatar.vrm') return route.fulfill({
+        contentType: 'application/octet-stream', path: model
+      });
+      return route.abort();
+    });
+    await page.goto('http://face.invalid/');
+    await page.addScriptTag({ content: code });
+    const count = await page.evaluate(opts => window.loadFace(opts), settings);
+    for (const [name, view] of Object.entries(settings.views)) {
+      if (!/^[a-z0-9_-]+$/i.test(name)) throw Error('Invalid view name');
+      const png = await page.evaluate(opts => window.capture(opts), view);
+      writeFileSync(model + '.' + name + '.png', Buffer.from(png.split(',')[1], 'base64'), {flag:'wx'});
+    }
+    console.log(model, count, 'expressions');
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}
