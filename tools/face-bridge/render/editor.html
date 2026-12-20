@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vertex · 눈매 편집</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eeece8;color:#29262c;font:15px system-ui,"Malgun Gothic",sans-serif}
+main{margin:auto;max-width:1560px;padding:24px 3vw}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:18px}h1{font-size:23px;letter-spacing:-1px;margin:4px 0}small{letter-spacing:2px;color:#825839;font-weight:650;font-size:11px}
+section{display:grid;grid-template-columns:minmax(0,1fr) 342px;gap:16px}
+aside,article{border-radius:16px;background:white;overflow:hidden}
+article{display:flex;flex-direction:column;min-height:450px}
+#viewport{position:relative;flex:1;min-height:360px;background:#f9f9f8;display:grid;place-items:center}
+canvas{position:absolute;top:0;left:0;width:100%;height:100%}
+p{color:#69636a;line-height:1.6;font-size:13px;margin:9px 0}
+aside,footer{padding:20px 22px}footer{border-top:1px solid #ece8e3;flex-wrap:wrap}
+button,.file,select{border:1px solid #ddd9d4;border-radius:9px;color:#393139;padding:10px 14px;background:white;cursor:pointer;font:600 14px inherit}
+button:hover,.file:hover{background:#f9ede3}.primary{background:#583d33;border-color:#583d33;color:white}.primary:hover{background:#87543b}
+button:disabled{opacity:.5;cursor:default}input{accent-color:#87503c}input[type=range]{width:100%;margin:9px 0 14px}
+select{width:100%;margin:6px 0 14px}h2{font-size:17px;margin:0 0 12px}
+output{font:600 13px monospace;color:#815038}hr{border:none;border-top:1px solid #eee9e3;margin:16px 0}
+#status{font-weight:600;overflow-wrap:anywhere}#error{color:#ad3019}#controls[disabled]{opacity:.55}fieldset{border:none;margin:0;padding:0;min-width:0}
+button,.file,select{font:600 14px system-ui}input[type=range]{margin:4px 0 9px}
+aside,footer{padding:14px 20px}header .row{flex-wrap:wrap}hr{margin:10px 0}
+@media(max-width:860px){section{grid-template-columns:1fr}#viewport{min-height:44vh}header{flex-wrap:wrap}footer{padding:14px}}
+</style>
+<main>
+<header><div><small>V E R T E X　 /　 FACE STUDIO</small><h1>눈매 편집</h1></div>
+<div class="row"><label class="file">VRM 열기<input type="file" id="file" accept=".vrm" hidden></label><button id="save" disabled>편집값 저장</button><button id="export" class="primary" disabled>새 VRM 저장</button></div></header>
+<section><article><div id="viewport">VRM 1.0 파일을 여기에 놓으세요.</div>
+<footer><span id="status">파일은 이 브라우저에서만 열립니다.</span><div class="row"><label><input type="checkbox" id="before"> 원본 보기</label>
+<button id="reset">전체 초기화</button></div></footer></article>
+<aside><fieldset disabled id="controls"><h2>편집 위치</h2>
+<div class="row"><select aria-label="부위" id="anchor">
+<option>눈 앞꼬리</option><option>윗눈선</option><option>바깥 눈꼬리</option><option>아랫눈선</option><option>눈 위 실선</option><option>아래 속눈썹</option>
+</select><select aria-label="방향" id="side"><option value="both">양쪽</option><option value="left">캐릭터 왼쪽</option><option value="right">캐릭터 오른쪽</option></select></div>
+<div id="brush"></div><div class="row"><label><input type="checkbox" id="liner"> 눈선 메시만</label><button id="clear">이 위치 초기화</button></div>
+<hr><h2>시점과 표정</h2><div id="camera"></div>
+</fieldset><p id="error" role="alert"></p>
+<p>새 VRM을 저장할 때 모든 표정에서 면이 뒤집히는지 확인합니다. 편집값은 JSON으로 저장합니다.</p></aside></section>
+</main>
+<script type="application/octet-stream" id="sample"><!--model--></script>
+<script>/*bundle*/</script></html>

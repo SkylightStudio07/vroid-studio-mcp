@@ -135,6 +135,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   profile targets the Headset model with amber eyes. It leaves the editor project intact.
   An optional Headset pass samples five colors from the illustration, reshapes the lids
   and bakes the iris and eyeliner into a separate VRM with MToon contours.
+- **[Reusable face styles and eye editor](docs/face-bridge.md#reusable-face-styles)** — transfer
+  an annotated portrait profile to compatible VRoid VRM 1.0 faces. The offline editor previews
+  eyelid edits, gaze and blinks and exports a copy. Skin shading includes a fixed fringe shadow.
 - Because it never touches the GUI, it **keeps working while the window is in the background or
   minimized** — start a long edit, switch to another app, and the agent keeps going.
 - **Wine is supported out of the box.** If you run VRoid Studio through Wine on Linux, paths are

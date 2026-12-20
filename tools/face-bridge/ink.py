@@ -38,17 +38,17 @@ def calibrate(profile, reference):
     return iris
 
 
-def shape(model, profile):
+def shape(model, profile, *, frame=None):
     part, ids, mats = find_face(model)
     attr = part['attributes']
     uv = model.view(attr['TEXCOORD_0']).copy()
     center = np.median(np.abs(model.view(attr['POSITION'])[ids['EyeIris_']]), axis=0)
-    if not np.allclose(center, [.044, 1.499, .054], atol=.004):
+    if frame is None and not np.allclose(center, [.044, 1.499, .054], atol=.004):
         raise ValueError('Expected Headset face scale and coordinates')
     for tag, bounds in [('FaceEyeline_', [.086, .093, .914, .615]),
                         ('EyeIris_', [.134, .211, .866, .816])]:
         shell = uv[ids[tag]]
-        if not np.allclose(np.r_[shell.min(0), shell.max(0)], bounds, atol=.006):
+        if frame is None and not np.allclose(np.r_[shell.min(0), shell.max(0)], bounds, atol=.006):
             raise ValueError('Unsupported UV layout for ' + tag)
         if mats[tag].get('alphaMode') != 'BLEND':
             raise ValueError('Expected transparent ' + tag)
@@ -56,12 +56,16 @@ def shape(model, profile):
     idx = ids['FaceEyeline_']
     u, v = uv[idx].T
     outer = smooth((np.abs(u-.5)-.34)/.06) * smooth((.48-v)/.13)
-    pos = model.view(attr['POSITION']).copy()
+    original = model.view(attr['POSITION']).copy()
+    origin, scale = (0., 1.) if frame is None else frame
+    pos = (original-origin)/scale
     # The outer wing rotates down towards the lower lash. Keep the lid seam fixed.
     wing = np.zeros(len(pos))
     wing[idx] = outer
     fold = np.zeros(len(pos))
     fold[idx] = smooth((.214-v)/.12) * smooth((.35-np.abs(u-.5))/.06)
+    if frame is not None and v.min() < .06:
+        fold[idx] = smooth((.17-v)/.14) * smooth((.35-np.abs(u-.5))/.06)
     # Widen the existing lower ribbon below its attachment, including the lash tip.
     lower = np.zeros(len(pos))
     lateral_uv = np.abs(u-.5)
@@ -96,7 +100,7 @@ def shape(model, profile):
     names = face['extras']['targetNames']
     for name, target in zip(names, part['targets'], strict=True):
         key = target['POSITION']
-        delta = model.view(key).copy()
+        delta = model.view(key).copy()/scale
         if name in ('Fcl_EYE_Close', 'Fcl_EYE_Close_L', 'Fcl_EYE_Close_R'):
             # Cover the inner iris rim on a sideways glance with the lids fully shut.
             px, py, _ = pos.T
@@ -104,10 +108,16 @@ def shape(model, profile):
             if name.endswith(('_R', '_L')):
                 lid *= px > 0 if name.endswith('_L') else px < 0
             delta[:, 1] -= .00165*lid*np.tanh((py-1.495)/.004)
+            if frame is not None and v.min() < .06:
+                seal = attached*np.exp(-((np.abs(px)-.045)/.023)**4-((py-1.496)/.018)**4)
+                if name.endswith(('_R', '_L')):
+                    seal *= px > 0 if name.endswith('_L') else px < 0
+                delta[:, 2] += .0012*seal
         delta += offset(pos + delta)-rest
-        model.write(key, delta)
-    pos += rest
-    model.write(attr['POSITION'], pos)
+        posed = delta*scale
+        posed[ids['EyeIris_']] = model.view(key)[ids['EyeIris_']]
+        model.write(key, posed)
+    model.write(attr['POSITION'], original+rest*scale)
     return mats
 
 

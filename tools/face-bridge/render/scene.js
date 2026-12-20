@@ -32,7 +32,7 @@ window.loadFace = async ({ size, focus }) => {
     vrm.lookAt?.update(0);
     vrm.scene.updateMatrixWorld(true);
     let previous, count = 0;
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 30; i++) {
       renderer.render(scene, cam);
       const frame = renderer.domElement.toDataURL();
       count = frame === previous ? count + 1 : 1;

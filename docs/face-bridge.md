@@ -249,6 +249,71 @@ candidate improves the baseline, the search reopens it and checks an identical r
 Inspect the review views before adoption, including blink, gaze, speech and high angles.
 Do not interpret a lower score as approval or as a general likeness metric.
 
+## Reusable face styles
+
+Use the dependencies from [reference face fitting](#reference-face-fitting), Python 3.10+
+and fresh output names. These tools work on exported VRM 1.0 copies. The app project,
+selection and bridge package stay untouched. The sample profile assumes the same leveled
+Headset portrait. Start from the fitted candidate before the ink pass or another compatible
+VRoid expression export. Repeated passes on the same file accumulate offsets and textures.
+
+```sh
+python tools/face-bridge/style.py extract leveled.png artist.json
+python tools/face-bridge/style.py apply input.vrm artist.json styled.vrm --keep-color
+node tools/face-bridge/render/render.mjs review.json styled.vrm
+python tools/face-bridge/check_style.py input.vrm styled.vrm review.json
+node tools/face-bridge/render/editor.mjs editor.html styled.vrm
+```
+
+- `extract` uses the eye and skin regions in `--marks` (default `render/headset.json`),
+  iris samples and artistic defaults in `--recipe` (`render/headset-ink.json`), and
+  cheek, crease and shadow coordinates in `--samples` (`render/style-samples.json`).
+  Update all three files for a new source. The source detector expects dark upper lashes
+  and amber irises. Measured lash thickness, medial drop and slope drive the initial
+  settings. The pupil shape, ring thickness and corner shape still use editable defaults.
+- `apply` normalizes the eye location and scale, checks the lash and iris UV landmarks,
+  then tests the deformation on the rest pose and each morph endpoint. It tries strengths
+  from 1 to 0.25 until face triangles retain orientation. The printed strength applies
+  to geometry only. Explicit brush displacements stay at full strength. Use `--keep-color`
+  to sample a base hue from the target iris atlas instead of transferring the source gold.
+  The original highlights and gradient are replaced. Omit that flag for Headset.
+- The WebGL2 skin shader projects triangles with “fringe” in the material name onto the
+  face, bakes soft shadows, a nose accent and blush into the albedo in face UV space,
+  and retains MToon lighting at playback. Projection assumes a common bind space and
+  solid strands. A missing fringe produces zero projected triangles. Hair motion and
+  scene lights do not move the baked shadow. Check shadow alignment and lip shading.
+- Use a review JSON from the fit step, framing the new eyes near the camera focus.
+  Keep the standard view keys, camera orientation and WinkLeft pose. The regression
+  test compares the rendered model to a temporary copy with the iris alpha at zero.
+  It checks motion, coverage and structural preservation independently of eye color.
+  Check the result in the target engine before promoting a candidate.
+
+### Eye editing
+
+Open the generated HTML locally. The final model argument is optional. Omit it to
+build a blank editor. An embedded model is part of the HTML, so treat it like a VRM
+asset. Load a self-contained VRM, choose an eye area and character side, then adjust
+outward, upward and forward displacement and radius in millimetres. The viewer can
+preview camera angles, horizontal gaze, blink and the original pose. Save a new VRM
+or download the JSON for replay. Saving checks the affected triangles at rest and
+at every morph endpoint and refuses changes to the GLB layout or face bounds.
+
+```sh
+python tools/face-bridge/style.py sculpt styled.vrm eye-edits.json adjusted.vrm
+```
+
+The same edits may appear in a style's `edits` array. Replay on the same input to
+reproduce the editor preview. Use `side` values `left`, `right` or `both` in character
+space. The UV handle is given on the positive X ribbon and mirrored on the other side.
+For a native index, replace `uv` with `vertex` and choose a single side. Radius zero
+moves only the selected vertex. The `liner` surface limits edits to the stroke, while
+`lid` also moves adjacent skin. Combined displacement is limited to 4 mm. Static
+offsets preserve relative expression deltas. Check corner contact again after editing.
+
+```json
+{"edits":[{"uv":[0.55,0.385],"side":"both","surface":"lid","radiusMm":9,"deltaMm":[0,-0.85,0]}]}
+```
+
 ## Compatibility and recovery
 
 - Every import requires matching topology and source rest-world geometry within 0.1 mm.

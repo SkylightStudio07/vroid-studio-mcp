@@ -4,6 +4,8 @@ uniform vec2 size;
 uniform bool isEye;
 uniform vec3 honey, sand, plum, ink, rim;
 uniform float radius, pupilWidth, pupilHeight, pupilY, ringWidth, glint;
+uniform float lashWeight, stockLayout;
+uniform vec3 creaseColor;
 out vec4 color;
 
 float cover(float d) {
@@ -38,8 +40,10 @@ vec4 liner(vec2 uv) {
     float u = abs(uv.x-.5);
     float s = clamp((u-.006)/.397,0.,1.);
     float v = uv.y;
+    if (stockLayout > .5 && v < .436) v = .436+(v-.436)*.833;
     float top = max(.432-.59*s,.222+.066*s);
     top += .050*clamp((s-.71)/.18,0.,1.)-.047*smoothstep(.89,1.,s);
+    if (lashWeight > 0.) top = .436-(.436-top)*lashWeight;
     float bottom = .447+.012*smoothstep(.72,.92,s)-.158*smoothstep(.87,1.,s);
     float stroke = cover(max(top-v,v-bottom))*cover(u-.403);
     // Keep the short fold and higher orbital crease independent of the lash.
@@ -67,7 +71,7 @@ vec4 liner(vec2 uv) {
     tint = mix(tint,vec3(255.,239.,217.),waterline*(1.-alpha));
     alpha = max(alpha,.60*waterline);
     float creaseAlpha = max(.77*fold,.71*accent);
-    tint = mix(tint,vec3(199.,139.,113.),step(alpha,creaseAlpha));
+    tint = mix(tint,creaseColor.r > 0. ? creaseColor : vec3(199.,139.,113.),step(alpha,creaseAlpha));
     return vec4(tint/255.,max(alpha,creaseAlpha));
 }
 

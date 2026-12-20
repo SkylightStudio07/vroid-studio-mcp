@@ -1,15 +1,17 @@
 import { chromium } from 'playwright-core';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { bakeSkin } from './skin.mjs';
 
 const [folder, profile] = process.argv.slice(2);
 const fragment = readFileSync(new URL('./ink.frag', import.meta.url), 'utf8');
-const params = JSON.parse(readFileSync(profile, 'utf8')).iris;
+const {iris:params,skin} = JSON.parse(readFileSync(profile, 'utf8'));
 const browser = await chromium.launch({
   channel: 'chrome', headless: true, args: ['--enable-unsafe-swiftshader']
 });
 try {
   const page = await browser.newPage();
+  if (skin) await bakeSkin(page, folder, skin);
   for (const [layer, height] of [['iris', 1024], ['liner', 512]]) {
     const png = await page.evaluate(({ layer, height, fragment, params }) => {
       const canvas = document.createElement('canvas');
