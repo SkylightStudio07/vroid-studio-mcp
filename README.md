@@ -133,6 +133,8 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   offline tool for VRM 1.0. Mark the eyes, lips, jaw and skin sample on aligned crops.
   The tool renders candidates and compares eye and mouth measurements. The included
   profile targets the Headset model with amber eyes. It leaves the editor project intact.
+  An optional Headset pass samples five colors from the illustration, reshapes the lids
+  and bakes the iris and eyeliner into a separate VRM with MToon contours.
 - Because it never touches the GUI, it **keeps working while the window is in the background or
   minimized** — start a long edit, switch to another app, and the agent keeps going.
 - **Wine is supported out of the box.** If you run VRoid Studio through Wine on Linux, paths are

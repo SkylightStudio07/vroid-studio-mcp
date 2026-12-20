@@ -180,6 +180,36 @@ npm ci --prefix tools/face-bridge/render --ignore-scripts
 python tools/face-bridge/search_fit.py input.vrm leveled.png tools/face-bridge/render/headset.json study
 ```
 
+For the fitted Headset only, an optional second pass takes the same aligned crop.
+
+```sh
+python tools/face-bridge/ink.py study/candidate.vrm leveled.png study/ink.vrm
+node tools/face-bridge/render/render.mjs study/review.json study/ink.vrm
+python tools/face-bridge/check_ink.py study/candidate.vrm study/ink.vrm
+```
+
+Use `--profile` with a copy of `render/headset-ink.json` to change the five sample
+centres (pixel X/Y) and style controls. Each swatch uses the median of a 3 × 3 region.
+The two bright samples include a 0.94 gain for the review lighting. Pupil radii are
+relative to iris width and atlas V respectively. Pupil Y uses top-down UV coordinates.
+The iris silhouette, lid strokes and reflectance pattern are art-directed GLSL functions.
+Chrome bakes them into two embedded PNGs. Playback uses standard MToon, with no custom
+runtime shader. The pupil moves with the existing iris mesh and has no separate bone.
+
+The lid warp evaluates the base and each expression endpoint, leaving iris geometry,
+weights and expression mappings intact. The pass adjusts face tint and face and hair
+outline settings. `angularMm` brings the outer diagonal inward. `foldLiftMm` extends the
+lash ribbon for a higher crease that moves less than the lid when blinking. The close
+fold and orbital crease should sit behind the fringe. Check the upper break, downward
+medial tip, outside diagonal and flat lower rim separately against the illustration.
+
+The regression check reopens the pair, checks geometry and bindings, and measures
+amber coverage per eye for blink, wink and horizontal gaze on the standard Headset
+review renders. Scale, UV bounds and triangle orientation checks catch common errors,
+but cannot prove compatibility with other models. Start from a fresh fitted candidate
+each time. Review both gaze extremes, blink, upper angles and the outer corners at
+high magnification. Check the result again under the destination lighting.
+
 For another study, copy the profile first. Specify canvas `size` in pixels, world `focus`
 in metres and orthographic camera values in this order — yaw and pitch in degrees,
 expression name, weight, pixels per metre, projected focus X and Y, gaze yaw and camera

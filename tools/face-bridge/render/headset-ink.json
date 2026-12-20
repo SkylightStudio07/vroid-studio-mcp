@@ -1,0 +1,25 @@
+{
+  "size": [660, 648],
+  "samples": {
+    "honey": [372, 388],
+    "sand": [363, 383],
+    "rim": [393, 388],
+    "plum": [378, 377],
+    "ink": [360, 370]
+  },
+  "iris": {
+    "radius": 0.080,
+    "pupilWidth": 0.217,
+    "pupilHeight": 0.097,
+    "pupilY": 0.505,
+    "ringWidth": 0.142,
+    "glint": 0.74
+  },
+  "faceOutlineMm": 0.89,
+  "hairOutlineMm": 0.53,
+  "wingDropMm": 1.4,
+  "lowerDropMm": 2.8,
+  "medialDropMm": 1.05,
+  "angularMm": 1.45,
+  "foldLiftMm": 6.5
+}

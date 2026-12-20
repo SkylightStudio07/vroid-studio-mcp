@@ -23,8 +23,12 @@ def verify(original, fitted):
     for key in ['nodes', 'skins', 'meshes', 'extensions', 'images', 'textures']:
         if a[key] != b[key]:
             raise ValueError('Incompatible ' + key)
+    return verify_orientation(original, fitted)
+
+
+def verify_orientation(original, fitted):
     part, _, _ = find_face(original)
-    mesh, = [m for m in a['meshes'] if part in m['primitives']]
+    mesh, = [m for m in original.json['meshes'] if part in m['primitives']]
     tris = np.concatenate([original.view(p['indices']).reshape(-1, 3) for p in mesh['primitives']])
 
     def cross(g, target):
