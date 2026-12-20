@@ -8,12 +8,12 @@
     "ink": [360, 370]
   },
   "iris": {
-    "radius": 0.080,
-    "pupilWidth": 0.217,
-    "pupilHeight": 0.097,
-    "pupilY": 0.505,
-    "ringWidth": 0.142,
-    "glint": 0.74
+    "radius": 0.083,
+    "pupilWidth": 0.207,
+    "pupilHeight": 0.099,
+    "pupilY": 0.487,
+    "ringWidth": 0.231,
+    "glint": 0.62
   },
   "faceOutlineMm": 0.89,
   "hairOutlineMm": 0.53,

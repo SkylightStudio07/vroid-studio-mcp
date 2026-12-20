@@ -62,6 +62,12 @@ def shape(model, profile):
     wing[idx] = outer
     fold = np.zeros(len(pos))
     fold[idx] = smooth((.214-v)/.12) * smooth((.35-np.abs(u-.5))/.06)
+    # Widen the existing lower ribbon below its attachment, including the lash tip.
+    lower = np.zeros(len(pos))
+    lateral_uv = np.abs(u-.5)
+    hem = smooth((v-.483)/.056) * smooth((.373-lateral_uv)/.02)
+    lower[idx] = hem * (1.35*smooth((lateral_uv-.07)/.08)
+                         + 4.1*smooth((u-.74)/.06))
     attached = smooth((pos[:, 2]-.02)/.016)
     attached[ids['EyeIris_']] = 0
 
@@ -79,14 +85,25 @@ def shape(model, profile):
         # The higher crease follows the orbital ridge more than the blinking lid.
         shift[:, 1] += fold*.48*np.maximum(0, pos[:, 1]-y)
         shift[:, 2] += .00025*fold*profile['foldLiftMm']
+        shift[:, 1] -= .001*lower
+        shift[:, 2] += .00066*lower
         shoulder = np.exp(-((lateral-.067)/.007)**2-((y-1.498)/.004)**2)
         shift[:, 0] = -.001*np.sign(x)*attached*shoulder*profile['angularMm']
         return shift
 
     rest = offset(pos)
-    for target in part['targets']:
+    face, = [mesh for mesh in model.json['meshes'] if part in mesh['primitives']]
+    names = face['extras']['targetNames']
+    for name, target in zip(names, part['targets'], strict=True):
         key = target['POSITION']
         delta = model.view(key).copy()
+        if name in ('Fcl_EYE_Close', 'Fcl_EYE_Close_L', 'Fcl_EYE_Close_R'):
+            # Cover the inner iris rim on a sideways glance with the lids fully shut.
+            px, py, _ = pos.T
+            lid = attached*np.exp(-((np.abs(px)-.027)/.006)**2-((py-1.496)/.013)**2)
+            if name.endswith(('_R', '_L')):
+                lid *= px > 0 if name.endswith('_L') else px < 0
+            delta[:, 1] -= .00165*lid*np.tanh((py-1.495)/.004)
         delta += offset(pos + delta)-rest
         model.write(key, delta)
     pos += rest

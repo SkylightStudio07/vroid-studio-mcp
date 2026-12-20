@@ -185,7 +185,7 @@ For the fitted Headset only, an optional second pass takes the same aligned crop
 ```sh
 python tools/face-bridge/ink.py study/candidate.vrm leveled.png study/ink.vrm
 node tools/face-bridge/render/render.mjs study/review.json study/ink.vrm
-python tools/face-bridge/check_ink.py study/candidate.vrm study/ink.vrm
+python tools/face-bridge/check_ink.py study/candidate.vrm study/ink.vrm --occlusion study/review.json
 ```
 
 Use `--profile` with a copy of `render/headset-ink.json` to change the five sample
@@ -202,10 +202,17 @@ outline settings. `angularMm` brings the outer diagonal inward. `foldLiftMm` ext
 lash ribbon for a higher crease that moves less than the lid when blinking. The close
 fold and orbital crease should sit behind the fringe. Check the upper break, downward
 medial tip, outside diagonal and flat lower rim separately against the illustration.
+The Headset shader adds one short lash on the viewer's right in the frontal render
+(the character's left). The lower ribbon is wider on that side to carry the stroke.
+Keep the attachment fixed when adjusting the hem. Inspect the warm lower line and
+the dark iris border together at close range, as their combined width changes with
+gaze. The pupil highlight is offset toward the same screen side in both eyes.
 
 The regression check reopens the pair, checks geometry and bindings, and measures
 amber coverage per eye for blink, wink and horizontal gaze on the standard Headset
-review renders. Scale, UV bounds and triangle orientation checks catch common errors,
+review renders. The optional `--occlusion` check renders a temporary copy without the
+iris primitive. Both closed views must match that control pixel for pixel. Use the
+same renderer and review settings for both. Scale, UV bounds and triangle orientation checks catch common errors,
 but cannot prove compatibility with other models. Start from a fresh fitted candidate
 each time. Review both gaze extremes, blink, upper angles and the outer corners at
 high magnification. Check the result again under the destination lighting.

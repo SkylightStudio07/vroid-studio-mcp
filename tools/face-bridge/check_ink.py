@@ -3,12 +3,40 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import sys
+import tempfile
 
 import numpy as np
 from PIL import Image
 
 from fit_reference import Glb, find_face
-from search_fit import verify_orientation
+from search_fit import render, verify_orientation
+
+
+def check_occlusion(result, review):
+    profile = json.loads(review.read_text(encoding='utf-8'))
+    views = {key: profile['views'][key] for key in ('front', 'closed', 'gazeclose', 'wink')}
+    model = Glb(result)
+    part, _, materials = find_face(model)
+    mesh, = [m for m in model.json['meshes'] if part in m['primitives']]
+    iris, = [p for p in mesh['primitives'] if model.json['materials'][p['material']] is materials['EyeIris_']]
+    mesh['primitives'].remove(iris)
+    with tempfile.TemporaryDirectory() as tmp:
+        control = Path(tmp)/'without-iris.vrm'
+        model.save(control)
+        render(profile, control.parent, 'control', [control], views, stdout=sys.stderr)
+        counts = {}
+        for view in views:
+            def pixels(path):
+                with Image.open(str(path)+'.'+view+'.png') as image:
+                    return np.asarray(image.convert('RGB'))
+            changed = (pixels(result) != pixels(control)).any(axis=2)
+            counts[view] = int(changed.sum())
+            if view == 'wink' and changed[:, 325:].any():
+                raise ValueError('Iris visible on closed side of WinkLeft')
+    if not counts['front'] > counts['wink'] > 0 or counts['closed'] or counts['gazeclose']:
+        raise ValueError('Unexpected iris visibility ' + str(counts))
+    return counts
 
 
 def measure(path, view):
@@ -19,7 +47,8 @@ def measure(path, view):
     eyes = []
     for x in [193, 325]:
         r, g, b = rgb[370:410, x:x+82].transpose(2, 0, 1)
-        amber = (r-b > 65) & (r > 170) & (g > 125)
+        # Peach creases are redder than amber even when both have high red-blue contrast.
+        amber = (r-b > 65) & (r > 170) & (g > 125) & (g-b > r-g)
         columns = np.where(amber)[1]
         eyes.append(dict(count=len(columns), center_x=round(x+float(columns.mean()), 2) if len(columns) else None))
     return eyes
@@ -67,5 +96,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
     parser.add_argument('result', type=Path)
+    parser.add_argument('--occlusion', type=Path, help='Headset review JSON for an iris-free control render')
     args = parser.parse_args()
-    print(json.dumps(check(args.source, args.result), indent=2))
+    report = check(args.source, args.result)
+    if args.occlusion:
+        report['iris_visible_pixels'] = check_occlusion(args.result, args.occlusion)
+    print(json.dumps(report, indent=2))

@@ -11,11 +11,11 @@ import numpy as np
 from fit_reference import Glb, find_face, measure, parameters, transform
 
 
-def render(profile, folder, label, models, views):
+def render(profile, folder, label, models, views, *, stdout=None):
     cfg = folder / (label + '.json')
     cfg.write_text(json.dumps(dict(size=profile['size'], focus=profile['focus'], views=views)), encoding='utf-8')
     subprocess.run(['node', str(Path(__file__).parent/'render'/'render.mjs'), str(cfg),
-                    *[str(path) for path in models]], check=True, timeout=300)
+                    *[str(path) for path in models]], check=True, timeout=300, stdout=stdout)
 
 
 def verify(original, fitted):
