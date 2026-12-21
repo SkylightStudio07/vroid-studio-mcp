@@ -44,7 +44,7 @@ try {
           mm=1000.*position;
           gl_Position=vec4(uv*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);
         }`);
-      if(!['silk','crown','tail','top','denim','sleeve','cuff','matcap','transfer','reflection'].includes(job.group))
+      if(!['silk','crown','tail','top','denim','sleeve','cuff','matcap','transfer','reflection','glints','palette','cloth','ponytail'].includes(job.group))
         throw Error('Unsupported group');
       attach(gl.FRAGMENT_SHADER,'#version 300 es\n#define '+job.group.toUpperCase()+'\n'+fragment);
       gl.linkProgram(program);
@@ -90,7 +90,9 @@ try {
       const png=output.toDataURL().split(',')[1];
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       return png;
-    },{job,controls,source,fragment: job.group==='transfer'||job.group==='reflection'
+    },{job,controls,source,fragment: ['glints','palette','cloth','ponytail'].includes(job.group)
+      ?readFileSync(new URL('./illustration.frag', import.meta.url),'utf8')
+      :job.group==='transfer'||job.group==='reflection'
       ?readFileSync(new URL('./transfer.frag', import.meta.url),'utf8'):fragment});
     writeFileSync(join(root,'out'+id+'.png'),Buffer.from(result,'base64'),{flag:'wx'});
   }

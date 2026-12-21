@@ -1,0 +1,149 @@
+{
+  "atlas": [
+    750,
+    640
+  ],
+  "band": 0.246,
+  "width": 0.0085,
+  "glint": [
+    250,
+    225,
+    185
+  ],
+  "sweep": 0.002,
+  "breaks": 0.83,
+  "hair": [
+    "FaceBridge_01_Fringe_Silk",
+    "FaceBridge_02_Hairline_Details",
+    "FaceBridge_03_Temple_Curls",
+    "FaceBridge_04_Locks_Over_Cups"
+  ],
+  "tailAtlas": [150, 640],
+  "ponytail": [
+    "FaceBridge_15_Windfall_Body",
+    "FaceBridge_15_Windfall_Silhouette",
+    "FaceBridge_16_Undercurl_Body",
+    "FaceBridge_16_Undercurl_Silhouette",
+    "FaceBridge_17_Breeze_Body",
+    "FaceBridge_17_Breeze_Silhouette"
+  ],
+  "palette": [
+    "FaceBridge_24_Cropped_Jacket",
+    "FaceBridge_26_Stand_Collar",
+    "FaceBridge_27_Underbust_Wrap",
+    "FaceBridge_28_Canvas_Pouches",
+    "FaceBridge_29_Shoulder_Harness",
+    "FaceBridge_30_Cross_Back",
+    "FaceBridge_32_Slant_Belt",
+    "FaceBridge_33_Cases_and_Retainers",
+    "FaceBridge_34_Workwear_Pocket_L",
+    "FaceBridge_34_Workwear_Pocket_R"
+  ],
+  "cloth": [
+    "N00_001_02_Bottoms_01_CLOTH (Instance)",
+    "N00_002_04_Tops_01_CLOTH (Instance)"
+  ],
+  "casters": [
+    "FaceBridge_05_Wrapped_Crown",
+    "FaceBridge_10_Padded_Headband",
+    "FaceBridge_11_Acoustic_Cups",
+    "FaceBridge_12_Yoke_and_Rails",
+    "FaceBridge_13_Twisted_Audio_Lead",
+    "FaceBridge_21_Sleeve_L",
+    "FaceBridge_21_Sleeve_R",
+    "FaceBridge_22_Rolled_Cuff_L",
+    "FaceBridge_22_Rolled_Cuff_R",
+    "FaceBridge_23_Shoulder_Zip_L",
+    "FaceBridge_23_Shoulder_Zip_R",
+    "FaceBridge_25_Toothed_Top_Zip",
+    "FaceBridge_31_Headset_Receiver",
+    "FaceBridge_35_Denim_Construction",
+    "FaceBridge_36_Maintenance_Tag",
+    "FaceBridge_37_Badge_Clip",
+    "FaceBridge_38_Oval_Clip",
+    "FaceBridge_39_Amber_Driver",
+    "FaceBridge_40_Right_Webbing",
+    "FaceBridge_41_Case_Suspender",
+    "FaceBridge_42_Long_Tool_Case",
+    "FaceBridge_43_Short_Spanner",
+    "FaceBridge_44_Spare_Driver",
+    "FaceBridge_45_Left_Thigh_Tab"
+  ],
+  "outlines": [
+    {
+      "names": [
+        "FaceBridge_01_Fringe_Silk",
+        "FaceBridge_02_Hairline_Details",
+        "FaceBridge_03_Temple_Curls",
+        "FaceBridge_04_Locks_Over_Cups",
+        "FaceBridge_05_Wrapped_Crown",
+        "FaceBridge_15_Windfall_Body",
+        "FaceBridge_15_Windfall_Silhouette",
+        "FaceBridge_16_Undercurl_Body",
+        "FaceBridge_16_Undercurl_Silhouette",
+        "FaceBridge_17_Breeze_Body",
+        "FaceBridge_17_Breeze_Silhouette",
+        "FaceBridge_18_Plume"
+      ],
+      "rgb": [
+        83,
+        53,
+        42
+      ]
+    },
+    {
+      "names": [
+        "N00_001_02_Bottoms_01_CLOTH (Instance)",
+        "N00_002_04_Tops_01_CLOTH (Instance)",
+        "FaceBridge_21_Sleeve_L",
+        "FaceBridge_21_Sleeve_R",
+        "FaceBridge_22_Rolled_Cuff_L",
+        "FaceBridge_22_Rolled_Cuff_R",
+        "FaceBridge_24_Cropped_Jacket",
+        "FaceBridge_26_Stand_Collar",
+        "FaceBridge_34_Workwear_Pocket_L",
+        "FaceBridge_34_Workwear_Pocket_R",
+        "FaceBridge_35_Denim_Construction"
+      ],
+      "rgb": [
+        55,
+        42,
+        46
+      ]
+    },
+    {
+      "names": [
+        "FaceBridge_10_Padded_Headband",
+        "FaceBridge_11_Acoustic_Cups",
+        "FaceBridge_12_Yoke_and_Rails",
+        "FaceBridge_13_Twisted_Audio_Lead",
+        "FaceBridge_27_Underbust_Wrap",
+        "FaceBridge_28_Canvas_Pouches",
+        "FaceBridge_29_Shoulder_Harness",
+        "FaceBridge_30_Cross_Back",
+        "FaceBridge_31_Headset_Receiver",
+        "FaceBridge_32_Slant_Belt",
+        "FaceBridge_33_Cases_and_Retainers",
+        "FaceBridge_40_Right_Webbing",
+        "FaceBridge_41_Case_Suspender",
+        "FaceBridge_42_Long_Tool_Case",
+        "FaceBridge_46_Ripstop_L",
+        "FaceBridge_46_Ripstop_R",
+        "FaceBridge_47_Boot_Rubber_L",
+        "FaceBridge_47_Boot_Rubber_R",
+        "FaceBridge_48_Boot_Laces_L",
+        "FaceBridge_48_Boot_Laces_R"
+      ],
+      "rgb": [
+        25,
+        26,
+        37
+      ]
+    }
+  ],
+  "radiusMm": 38,
+  "rays": 32,
+  "contact": 0.64,
+  "highlight": 0.88,
+  "ink": 0.86
+}

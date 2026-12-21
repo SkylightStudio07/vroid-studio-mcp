@@ -102,6 +102,10 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   classify named MToon materials, combine sampled illustration palettes with a reusable contrast
   profile and fit a review pose to manually marked joints. They write a VRM 1.0 copy and keep
   the pose in the preview only. Check the material list before applying.
+  [Illustration profiles](docs/face-bridge.md#illustrated-hair-and-contact-shadows) for Rose and
+  Headset add hair glints, static contact shading and colored MToon outlines to VRM copies.
+  Contact shading uses background Blender and adjusts UVs within supported palette rows.
+  The supplied profiles preserve face and eye materials.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

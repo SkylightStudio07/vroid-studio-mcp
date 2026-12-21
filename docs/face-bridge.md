@@ -301,6 +301,57 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Illustrated hair and contact shadows
+
+Run on a clean VRM 1.0 copy. This is an offline Face Bridge tool. It uses the same
+Python and Chrome/WebGL 2 dependencies as the surface pass. Ambient occlusion also
+requires a Blender executable with bundled NumPy and mathutils (tested on 5.3 beta).
+Pass a path with `--blender` if Blender is outside PATH.
+
+```sh
+python tools/face-bridge/illustration.py Styled.vrm tools/face-bridge/render/rose-illustration.json rose-output --camera review.json
+python tools/face-bridge/illustration.py Finish.vrm tools/face-bridge/render/headset-illustration.json headset-output --blender /path/to/blender
+```
+
+The Rose profile targets the matching Stage and Basic surface copies. The Headset
+profile targets the earlier hair and fabric finish. Use a new output directory each
+time. Profiles are specific to material names, rest coordinates and atlas layouts.
+Copy one and tune the following values for a compatible character.
+
+| Field | Meaning |
+|---|---|
+| `highlight`, `contact`, `ink` | Independent strengths from 0 to 1. Setting contact to zero skips Blender and all UV changes. |
+| `hair`, `atlas`, `band` | Five-strip hair materials, expected pixel dimensions and normalized V hint for the highlight. A local luminance search refines the center. |
+| `glint`, `width`, `breaks`, `sweep` | sRGB 0–255 target, normalized half-width, broken edge amount and signed strip slope. |
+| `ponytail`, `tailAtlas` | Optional single-strip locks for soft highlights and shaded ends. Use an empty list to omit them. |
+| `palette`, `cloth`, `casters` | Opaque palette parts cast and receive, garment UVs receive, additional opaque pieces cast only. |
+| `radiusMm`, `rays` | Short-range ray distance (5–90 mm) and hemisphere samples per point (8–128). |
+| `outlines` | Named groups with a target sRGB triplet. Only existing MToon outlines change color. |
+
+Blender runs in background factory mode on numeric arrays. It traces deterministic
+cosine-weighted rays against the selected rest triangles. A second, upward-biased
+sample set gives extra weight to overhead equipment at waist height (0.73–1.28 m
+on these models). The WebGL pass shades existing garment UVs using temporary
+subdivisions. The palette method requires 256-pixel-wide opaque maps with constant
+16-pixel rows of color, linear filtering and one row center per triangle. It encodes
+occlusion within that row by shifting V up to five texels and leaves U unchanged.
+The pass requires indexed, unmorphed, identity-space parts with a shared UV0 base
+and shade map. Reused garment UV islands, unusual bind transforms, extra UV maps
+and arbitrary packed palettes require separate authoring. Exclude intersecting
+sleeves or very close overlapping shells if they leave hard shadows.
+
+The shadows and glints remain painted when clothing moves. The renderer retains
+existing view-dependent matcaps. A detached prop may still appear to float and a
+baked shadow can remain when equipment moves. Neither supplied profile shades
+the face, eyes or skin. No part of this pass changes the editor or selection.
+
+Inspect `Illustrated.vrm` and `checks.json`. The optional camera takes the
+`size`, `focus` and `views` schema from the camera tool and renders a copied baseline
+and the result with the same settings. The file check preserves original binary
+data, mesh positions, topology, rig, expressions, alpha and unrelated material
+bindings. It checks changed palette coordinates against the original row centers.
+Use `python -m unittest discover -s tools/face-bridge` for the offline checks.
+
 ## Surface style and review camera
 
 These offline tools work on exported VRM 1.0 copies with the portrait dependencies above.

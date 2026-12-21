@@ -1,0 +1,125 @@
+{
+  "atlas": [
+    900,
+    768
+  ],
+  "band": 0.294,
+  "width": 0.016,
+  "glint": [
+    250,
+    185,
+    186
+  ],
+  "sweep": 0.01,
+  "breaks": 0.43,
+  "hair": [
+    "FaceBridge_02_Rose_Fringe",
+    "FaceBridge_03_Left_Curtain",
+    "FaceBridge_04_Right_Tuck",
+    "FaceBridge_05_Rose_Bob",
+    "FaceBridge_06_Veil_Tips"
+  ],
+  "ponytail": [],
+  "palette": [
+    "FaceBridge_30_Waistcoat",
+    "FaceBridge_31_Breastplate",
+    "FaceBridge_32_Rear_Panel",
+    "FaceBridge_33_Cummerbund",
+    "FaceBridge_34_Shoulder_Straps",
+    "FaceBridge_35_High_Collar",
+    "FaceBridge_37_Front_Utility",
+    "FaceBridge_40_Field_Belt",
+    "FaceBridge_41_Belt_Pouches",
+    "FaceBridge_43_Leg_Harness",
+    "FaceBridge_47_Knee_Guard_L",
+    "FaceBridge_47_Knee_Guard_R"
+  ],
+  "cloth": [
+    "N00_001_01_Bottoms_01_CLOTH (Instance)",
+    "N00_002_04_Tops_01_CLOTH (Instance)"
+  ],
+  "casters": [
+    "FaceBridge_01_Nape_Lining",
+    "FaceBridge_36_Northstar_Emblem",
+    "FaceBridge_42_Silver_Loops",
+    "FaceBridge_44_Side_Kit",
+    "FaceBridge_45_Hip_Suspender",
+    "FaceBridge_50_Leather_L",
+    "FaceBridge_50_Leather_R",
+    "FaceBridge_53_Trouser_Cuff_L",
+    "FaceBridge_53_Trouser_Cuff_R"
+  ],
+  "outlines": [
+    {
+      "names": [
+        "FaceBridge_01_Nape_Lining",
+        "FaceBridge_02_Rose_Fringe",
+        "FaceBridge_03_Left_Curtain",
+        "FaceBridge_04_Right_Tuck",
+        "FaceBridge_05_Rose_Bob",
+        "FaceBridge_06_Veil_Tips"
+      ],
+      "rgb": [
+        74,
+        39,
+        54
+      ]
+    },
+    {
+      "names": [
+        "N00_001_01_Bottoms_01_CLOTH (Instance)",
+        "N00_008_01_Shoes_01_CLOTH (Instance)",
+        "N00_002_04_Tops_01_CLOTH (Instance)",
+        "FaceBridge_24_Upper_Sleeve_L",
+        "FaceBridge_24_Upper_Sleeve_R",
+        "FaceBridge_25_Arm_Panels_L",
+        "FaceBridge_25_Arm_Panels_R",
+        "FaceBridge_27_Elbow_L",
+        "FaceBridge_27_Elbow_R",
+        "FaceBridge_30_Waistcoat",
+        "FaceBridge_31_Breastplate",
+        "FaceBridge_32_Rear_Panel",
+        "FaceBridge_33_Cummerbund",
+        "FaceBridge_34_Shoulder_Straps",
+        "FaceBridge_35_High_Collar",
+        "FaceBridge_37_Front_Utility",
+        "FaceBridge_41_Belt_Pouches",
+        "FaceBridge_47_Knee_Guard_L",
+        "FaceBridge_47_Knee_Guard_R"
+      ],
+      "rgb": [
+        16,
+        21,
+        36
+      ]
+    },
+    {
+      "names": [
+        "FaceBridge_28_Glove_L",
+        "FaceBridge_28_Glove_R",
+        "FaceBridge_40_Field_Belt",
+        "FaceBridge_43_Leg_Harness",
+        "FaceBridge_44_Side_Kit",
+        "FaceBridge_45_Hip_Suspender",
+        "FaceBridge_50_Leather_L",
+        "FaceBridge_50_Leather_R",
+        "FaceBridge_51_Tread_L",
+        "FaceBridge_51_Tread_R",
+        "FaceBridge_52_Cord_L",
+        "FaceBridge_52_Cord_R",
+        "FaceBridge_53_Trouser_Cuff_L",
+        "FaceBridge_53_Trouser_Cuff_R"
+      ],
+      "rgb": [
+        14,
+        13,
+        23
+      ]
+    }
+  ],
+  "radiusMm": 38,
+  "rays": 32,
+  "contact": 0.64,
+  "highlight": 0.88,
+  "ink": 0.86
+}
