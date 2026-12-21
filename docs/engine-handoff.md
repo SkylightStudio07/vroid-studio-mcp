@@ -5,6 +5,67 @@ export through the app, optional merge of the embedded [face-bridge](face-bridge
 container check, and an in-place replacement of the asset so Unity reimports it. Unreal is not
 implemented.
 
+## Avatar runtime
+
+After import, install [unity-runtime](../tools/engine-handoff/unity-runtime) via Package Manager
+using **Install package from disk** and select its `package.json`. Install UniVRM first. The
+tested versions are Unity 6000.3.27f1 and UniVRM 0.131.5 (VRM 1.0). Select a scene instance
+with a root `Vrm10Instance` and a humanoid Animator, then use **GameObject → VRoid → Set up
+equipment and expressions**. Existing components keep their settings. Save the scene or a
+prefab variant to retain configuration. Runtime changes do not rewrite the VRM or app project.
+
+### Equipment
+
+The setup command recognizes selected Face Bridge groups on the Vertex characters. For
+other assets, copy exact names from **Available material names** into a layer's **Parts**.
+Use a unique layer ID, one owner per part and a readable skinned mesh with one uniquely
+named material per submesh. Put optional material names under **Covers** to hide them while
+the layer is visible. A covered part stays hidden until all covers are off and the part's own
+layer is visible. Coverage operates on whole materials. It cannot recreate skin removed
+during export. Inspect what is actually underneath an outer layer.
+
+Change fields in Play Mode and press **Apply equipment**, or use the runtime API. Each
+socket group needs a single shared source bone, isolated vertices and at most four weights
+per vertex on the renderer. Flexible layers support visibility only. Offsets are in the
+destination bone's local frame, in metres and Euler degrees, relative to the source pivot.
+Tune each grip and holster for the asset. The component does not animate fingers or run IK.
+
+```csharp
+using Skylight.VroidRuntime;
+using UnityEngine;
+
+// On the Headset wrench variant
+var rig = avatar.GetComponent<EquipmentRig>();
+rig.Attach("Wrench", EquipmentRig.Socket.Hips, new Vector3(.18f, -.05f, 0), new Vector3(0, 0, 90));
+rig.SetVisible("Wrench", false);
+rig.Attach("Wrench", EquipmentRig.Socket.Original);
+rig.SetVisible("Wrench", true);
+```
+
+The rig changes submesh descriptors and skin bindings on a per-instance mesh copy.
+Disabling the component restores the imported mesh, bounds and bones. Call `Release()`
+before changing renderer or layer membership, then `Refresh()` to rebind.
+
+### Expressions
+
+Edit **Avatar Mixer** in Play Mode. Emotion names are case sensitive, including custom
+clips such as `Focus`. Unknown names are skipped. Emotion and vowel weights have separate
+unit budgets. Blink uses its own slider. **Drive Gaze** takes temporary control of yaw and
+pitch. The mixer writes inputs before UniVRM processes expressions. UniVRM's clip overrides
+and binary rules still apply, and a clip can contain mouth or lid morphs. Avoid driving
+the same channels with another controller. Disabling restores previously owned inputs.
+
+### Regression fixture
+
+In a disposable project with both packages installed, copy
+[`EquipmentCheck.cs`](../tools/engine-handoff/unity-check/EquipmentCheck.cs) to `Assets/Editor`
+and put exactly six VRM 1.0 expression exports in `Assets/EquipmentQA`. Use Headset Wrench,
+Mechanic and the Amber, Ivory, Peach and Rose Stage variants. Run the editor with
+`-batchmode -nographics -quit -projectPath <project> -executeMethod EquipmentCheck.Run`.
+The test checks layer masks, invalid configuration, original restoration, five rigid
+groups at three sockets via baked vertices, expression weights, face morph output and
+gaze reset. Visual grip placement, rendering and animation transitions need separate review.
+
 ## Use
 
 Copy `config.example.json`, set `project` to the Unity project root, then with a model open:

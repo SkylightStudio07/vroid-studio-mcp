@@ -684,7 +684,19 @@ Separate hands, feet and head meshes are outside its scope.
    left/right run, seated and raised-arm samples. These are discrete approximations.
    It does not simulate cloth, garment self-contact, motion between samples or gameplay
    animation clips. Zero unmasked crossings can coexist with covered intersections.
-5. Commit in **Custom Outfit**, then **Save As**. After a compatible body change,
+5. In add-on 1.5, **Correct in 7 poses on copy** stops live sync and works on the active
+   linked Body Fit object in Object Mode. Use an unsculpted local mesh with its original
+   fit IDs. The solver tries regional changes of up to 3 mm along the body normals, with
+   a two-ring falloff, matching seam offsets and a bind triangle orientation/area check.
+   It counts crossings against **all** body faces, independent of the skin mask. It
+   creates a separate object only if the sum decreases without increasing any pose count.
+   The original is hidden locally and can be unhidden. The copy stores clearance overrides
+   and the initial counts in `fit_crossings_before` and `fit_crossings_after` (bind, walk
+   L/R, run L/R, sit, arms up). These counts describe the solve, not subsequent edits.
+   Preview the selected copy, include other outfit pieces as needed and repeat step 4.
+   The app preview does not change until you send. This produces one static fit and
+   cannot guarantee clearance during animation or repair body self-intersections.
+6. Commit in **Custom Outfit**, then **Save As**. After a compatible body change,
    **Connect / refresh**, select the original Blender object, refit, preview and replace.
    A different triangle layout requires a new fitted mesh. Keep a copy before replacing
    BodySkin. The same checkpoint and persistence rules apply to fitted and free outfits.

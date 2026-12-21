@@ -1,0 +1,5 @@
+{
+  "name": "Skylight.VroidRuntime.Editor",
+  "references": ["Skylight.VroidRuntime", "VRM10"],
+  "includePlatforms": ["Editor"]
+}

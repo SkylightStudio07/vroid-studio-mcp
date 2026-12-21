@@ -1,0 +1,7 @@
+{
+  "name": "com.skylight.vroid-runtime",
+  "version": "1.0.0",
+  "displayName": "VRoid Equipment and Expression Mixer",
+  "description": "Runtime layer visibility, rigid equipment sockets and expression controls for UniVRM 1.0 avatars. Install UniVRM first.",
+  "unity": "6000.0"
+}

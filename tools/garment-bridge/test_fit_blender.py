@@ -59,6 +59,9 @@ def test(out):
     assert link.send([obj])["max_gap_mm"] == options.legs
     bpy.ops.object.mode_set(mode="OBJECT")
     assert not link.change("cancel")["hidden_faces"]
+    obj.data.vertices[0].co.x += .08
+    reject(lambda: g.correct_fit(bpy.context, obj, link.reference, options), "unsculpted")
+    g.refit(obj, link.reference, options, "REFIT")
     bpy.ops.vroid.fit(action="DETACH")
     assert "source_vertices" not in g.outfit_data([obj], link.reference, link.surface)[0]
     pieces = []
@@ -74,6 +77,37 @@ def test(out):
     link.send([obj])
     before = g.pose_checks(link)
     assert any(p["visible"] for p in before.values())
+    coords = [v.co.copy() for v in obj.data.vertices]
+    assert bpy.ops.vroid.fit(action="CORRECT") == {"FINISHED"}
+    corrected = bpy.context.active_object
+    assert corrected != obj and corrected.data != obj.data and obj.hide_get()
+    assert [v.co for v in obj.data.vertices] == coords and link.poses == before
+    assert max((a-b.co).length for a, b in zip(coords, corrected.data.vertices)) <= .003001
+    link.send([corrected])
+    fixed = g.pose_checks(link)
+    def counts(report):
+        return [p["all"] for p in report.values()]
+
+    assert list(corrected["fit_crossings_before"]) == counts(before)
+    assert list(corrected["fit_crossings_after"]) == counts(fixed)
+    (out / "pose-fit.json").write_text(json.dumps({
+        "poses": list(before), "before": counts(before), "after": counts(fixed)
+    }, indent=2), encoding="utf-8")
+    print("Pose correction", counts(before), counts(fixed))
+    assert all(fixed[k]["all"] <= before[k]["all"] for k in before)
+    assert sum(counts(fixed)) < sum(counts(before))
+    verify_weights(link, corrected)
+    g.refit(corrected, link.reference, options, "REFIT")
+    link.send([corrected])
+    assert counts(g.pose_checks(link)) == counts(fixed)
+    link.change("commit")
+    call("save", path=str(out / "corrected.vroid"))
+    call("main_menu")
+    call("open", path=str(out / "corrected.vroid"))
+    link = g.OutfitLink()
+    assert counts(g.pose_checks(link)) == counts(fixed)
+    corrected.hide_set(True)
+    obj.hide_set(False)
     options.hide_skin = True
     assert not link.send([obj])["crossings"]
     assert link.state["hidden_faces"] > 0

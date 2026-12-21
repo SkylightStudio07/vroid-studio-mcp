@@ -80,6 +80,12 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   a suit, top, leggings or a selection of body faces. Adjust clearance in millimetres,
   inherit exact skin weights, optionally hide covered skin and check seven static poses.
   Reconnect and refit after compatible shape changes. Stock clothing remains in place.
+  In Blender add-on 1.5, **Correct in 7 poses on copy** adjusts local gaps on a duplicate
+  only if the total drops and no sampled pose gets worse. Some intersections may remain.
+- **[Unity equipment and expressions](docs/engine-handoff.md#avatar-runtime)** — install
+  the local package in a Unity 6 project with UniVRM 1.0. Toggle material groups, hide
+  covered layers, attach rigid props to humanoid bones and mix custom expressions, vowels,
+  blink and gaze. Changes apply to the scene instance. The source VRM stays intact.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

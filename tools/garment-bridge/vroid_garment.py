@@ -2,7 +2,7 @@
 bl_info = {
     "name": "VRoid Garment Bridge",
     "author": "VRoid Studio MCP contributors",
-    "version": (1, 4, 0),
+    "version": (1, 5, 0),
     "blender": (4, 2, 0),
     "location": "3D View > Sidebar > VRoid",
     "category": "Import-Export",
@@ -885,6 +885,12 @@ class VROID_OT_fit(bpy.types.Operator):
                 make_fit(context, _link, options, selected)
                 if selected:
                     obj.hide_set(True)
+            elif self.action == "CORRECT":
+                copy, before, after = correct_fit(context, obj, ref, options)
+                if copy:
+                    self.report({"INFO"}, f"7 poses (all skin): {sum(before)} → {sum(after)}. Preview the copy")
+                else:
+                    self.report({"INFO"}, "No improvement across 7 poses. Kept original")
             elif self.action == "DETACH":
                 for key in ("fit_body", "fit_topology"):
                     del obj[key]
@@ -914,10 +920,34 @@ def pose_checks(link):
         probe = json.loads(path.read_text("utf-8"))
     finally:
         path.unlink(missing_ok=True)
-    rig = ref["rig"]
-    skin, cloth = ref, probe["garment"]
+    cloth = probe["garment"]
     hidden = set(probe["hidden_faces"])
-    body_faces, cloth_faces = faces(skin), faces(cloth)
+    cloth_faces = faces(cloth)
+    report = {}
+    for name, matrices, body in pose_surfaces(ref):
+        vertices = deform(cloth, matrices, np.array(cloth["vertices"]))
+        garment = BVHTree.FromPolygons(vertices.tolist(), cloth_faces, all_triangles=True)
+        hits = garment.overlap(body)
+        report[name] = {"all": len({i for i, _ in hits}),
+                        "visible": len({i for i, j in hits if j not in hidden}),
+                        "body_faces": sorted({j for _, j in hits if j not in hidden})}
+    link.poses = report
+    return report
+
+
+def deform(mesh, matrices, xyz):
+    import numpy as np
+    points = np.zeros_like(xyz, dtype=float)
+    for joints, weights in zip(np.array(mesh["joints"]).T, np.array(mesh["weights"]).T):
+        m = matrices[joints]
+        points += (np.einsum("nij,nj->ni", m[:,:3,:3], xyz)+m[:,:3,3])*weights[:,None]
+    return points
+
+
+def pose_surfaces(ref):
+    import numpy as np
+    rig = ref["rig"]
+    body_faces = faces(ref)
     poses = {"Bind": {}}
     # Hip, knee and shoulder angles in degrees for the two sides of each stride.
     for kind, lead, trail in [("Walk", (-28, 14, 19), (20, 26, -19)),
@@ -933,15 +963,6 @@ def pose_checks(link):
             poses[kind if kind == "Sit" else kind+" "+side] = pose
     poses["Arms up"] = {"L_UpperArm": ("Z", -115), "R_UpperArm": ("Z", 115)}
 
-    def deform(mesh, matrices):
-        xyz = np.array(mesh["vertices"])
-        points = np.zeros_like(xyz)
-        for joints, weights in zip(np.array(mesh["joints"]).T, np.array(mesh["weights"]).T):
-            m = matrices[joints]
-            points += (np.einsum("nij,nj->ni", m[:,:3,:3], xyz)+m[:,:3,3])*weights[:,None]
-        return points.tolist()
-
-    report = {}
     for name, angles in poses.items():
         rotations = {}
         for joint, (axis, degrees) in angles.items():
@@ -958,14 +979,101 @@ def pose_checks(link):
                     m = rotations[joint] @ m
             matrices.append(m)
         matrices = np.array(matrices)
-        body = BVHTree.FromPolygons(deform(skin, matrices), body_faces, all_triangles=True)
-        garment = BVHTree.FromPolygons(deform(cloth, matrices), cloth_faces, all_triangles=True)
-        hits = garment.overlap(body)
-        report[name] = {"all": len({i for i, _ in hits}),
-                        "visible": len({i for i, j in hits if j not in hidden}),
-                        "body_faces": sorted({j for _, j in hits if j not in hidden})}
-    link.poses = report
-    return report
+        vertices = deform(ref, matrices, np.array(ref["vertices"]))
+        yield name, matrices, BVHTree.FromPolygons(vertices.tolist(), body_faces, all_triangles=True)
+
+
+def correct_fit(context, obj, ref, options):
+    """Search seam-consistent normal offsets, leaving the source and live preview intact."""
+    import numpy as np
+    if obj.mode != "OBJECT" or obj.get("fit_body") != ref["body"]:
+        raise ValueError("Refit the active garment first in Object Mode")
+    ids = fit_ids(obj, ref)
+    points, normals, _, _ = fit_field(ref, options)
+    source = np.array([points[i] for i in ids])
+    directions = np.array([normals[i] for i in ids])
+    world = obj.matrix_world
+    original = np.array([world @ v.co for v in obj.data.vertices])
+    gaps = np.sum((original-source)*directions, axis=1)*1000
+    if (not obj.data.attributes.get("fit_override_mm") or not np.all(np.isfinite(gaps))
+            or gaps.min() < .499 or gaps.max() > 30.001
+            or np.max(np.abs(original-source-directions*gaps[:,None]*.001)) > .00001):
+        raise ValueError("Use an unsculpted Body Fit garment with 0.5–30 mm clearance")
+    tris = [tuple(p.vertices) for p in obj.data.polygons]
+    allowed = set(faces(ref))
+    if not tris or any(tuple(ids[v] for v in tri) not in allowed for tri in tris):
+        raise ValueError("Fitted triangle topology changed")
+    skin = {key: np.array(ref[key])[ids] for key in ("joints", "weights")}
+    surfaces = list(pose_surfaces(ref))
+    triangles = np.asarray(tris)
+
+    def measure(coords):
+        result = []
+        for _, matrices, body in surfaces:
+            vertices = deform(skin, matrices, coords[:, [0, 2, 1]])
+            cloth = BVHTree.FromPolygons(vertices.tolist(), tris, all_triangles=True)
+            result.append({i for i, _ in cloth.overlap(body)})
+        return result
+
+    def area(coords):
+        a, b, c = coords[triangles].transpose(1, 0, 2)
+        return np.cross(b-a, c-a)
+
+    base_area = area(original)
+    collisions = measure(original)
+    before = best = list(map(len, collisions))
+    best_coords, best_gaps = original, gaps
+    _, seam = np.unique(source, axis=0, return_inverse=True)
+    seam = seam.ravel()
+    waist = pivot(ref, "C_Spine").y
+    hips = pivot(ref, "L_UpperLeg").y
+    heights = source[triangles, 2].mean(axis=1)
+    regions = np.digitize(heights, [hips-.08, hips+.05, waist, pivot(ref, "C_Chest").y])
+    for region in sorted(set(regions)):
+        hit = [i for i in set.union(*collisions) if regions[i] == region]
+        if not hit:
+            continue
+        active = np.isin(seam, seam[triangles[hit]])
+        influence = active.astype(float)
+        for strength in (.5, .25):
+            neighbors = triangles[active[triangles].any(axis=1)]
+            active = np.isin(seam, seam[neighbors])
+            influence = np.maximum(influence, active*strength)
+        start = best_gaps
+        for step in (-.5, .5, -1.5, 1.5, -3, 3):
+            trial = np.clip(start+step*influence, np.maximum(.5, gaps-3), np.minimum(30, gaps+3))
+            if np.allclose(start, trial, atol=.0001):
+                continue
+            coords = (original+directions*(trial-gaps)[:,None]*.001).astype(np.float32)
+            if np.any(np.sum(area(coords)*base_area, axis=1) < .25*np.sum(base_area**2, axis=1)):
+                continue
+            hits = measure(coords)
+            counts = list(map(len, hits))
+            if sum(counts) < sum(best) and all(a <= b for a, b in zip(counts, before)):
+                best, best_coords, best_gaps, collisions = counts, coords, trial, hits
+        if not sum(best):
+            break
+    if best == before:
+        return None, before, before
+    inverse = world.inverted()
+    copy = obj.copy()
+    copy.data = obj.data.copy()
+    copy.name = obj.name + " · pose fit"
+    overrides = copy.data.attributes["fit_override_mm"].data
+    for i, vertex in enumerate(copy.data.vertices):
+        if abs(best_gaps[i]-gaps[i]) > .0001:
+            vertex.co = inverse @ Vector(best_coords[i])
+            overrides[i].value = best_gaps[i]
+    copy.data.update()
+    copy["fit_crossings_before"] = before
+    copy["fit_crossings_after"] = best
+    context.collection.objects.link(copy)
+    for other in context.selected_objects:
+        other.select_set(False)
+    obj.hide_set(True)
+    copy.select_set(True)
+    context.view_layer.objects.active = copy
+    return copy, before, best
 
 
 class VROID_PT_fit(bpy.types.Panel):
@@ -1001,6 +1109,7 @@ class VROID_PT_fit(bpy.types.Panel):
                 row.operator("vroid.fit", text="Reset selected").action = "RESET"
             elif context.mode == "OBJECT":
                 layout.operator("vroid.fit", text="Refit to current body").action = "REFIT"
+                layout.operator("vroid.fit", text="Correct in 7 poses on copy").action = "CORRECT"
                 layout.operator("vroid.fit", text="Detach for free editing").action = "DETACH"
         layout.prop(options, "hide_skin")
         if context.mode == "OBJECT":

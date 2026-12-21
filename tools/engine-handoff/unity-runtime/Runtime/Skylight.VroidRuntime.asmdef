@@ -1,0 +1,4 @@
+{
+  "name": "Skylight.VroidRuntime",
+  "references": ["VRM10"]
+}
