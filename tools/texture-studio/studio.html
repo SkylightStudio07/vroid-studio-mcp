@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vertex · 원화 텍스처</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f4f6;color:#222833;font:14px system-ui,"Malgun Gothic",sans-serif}
+main{max-width:1650px;margin:auto;padding:24px 3vw}header,.row,.pane,footer{display:flex;gap:12px;align-items:center;justify-content:space-between}
+header{padding-bottom:20px}h1{margin:4px 0 0;font-size:24px;letter-spacing:-1px}small{letter-spacing:2px;color:#3b649c;font-weight:700}
+button,.button,select,input{font:inherit;color:inherit;min-width:0}button,.button,select{padding:9px 13px;border:1px solid #d1d6df;background:white;border-radius:8px;cursor:pointer}
+button:hover,.button:hover{border-color:#597eaa}button:disabled{opacity:.42;cursor:default}
+.primary{color:white;background:#255fb0;border-color:#255fb0;font-weight:650}.dark{color:white;background:#252f41}
+section{background:white;border:1px solid #dde0e7;border-radius:13px;overflow:hidden}
+nav,article,aside{display:grid;gap:14px}nav{grid-template-columns:1fr 1fr auto;align-items:center;margin-bottom:16px}
+article{grid-template-columns:1fr 1fr}article section{min-width:0}.pane,footer{padding:14px 17px}.pane{font-size:15px;font-weight:650}.pane span,footer{font:12px ui-monospace,monospace;color:#5c687c}
+canvas{display:block;width:100%;height:clamp(290px,43vh,610px);touch-action:none;cursor:crosshair;background:conic-gradient(#303745 25%,#343c4a 0 50%,#303745 0 75%,#343c4a 0) 0 0/22px 22px}
+aside{grid-template-columns:1fr 1fr 1.2fr 1.2fr 1fr 1fr;align-items:center;padding:16px 18px}
+label{display:grid;gap:7px;font-size:13px;font-weight:600}input[type=range]{accent-color:#255fb0;width:100%;margin:8px 0}output{color:#3866a0;font-weight:650}
+.actions{margin:15px 0}.row{flex-wrap:wrap}.hint{color:#53627a;font-size:13px;line-height:1.65;margin:13px 0}
+#message{font-size:14px;font-weight:550;color:#1f5895;overflow-wrap:anywhere}#message.err{color:#b02b37}#stats{color:#55647b}
+fieldset{border:0;min-width:0;padding:0;margin:0}fieldset[disabled]{opacity:.65;pointer-events:none}
+@media(max-width:950px){aside{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:670px){article,nav{grid-template-columns:1fr}aside{grid-template-columns:1fr 1fr}header,footer{flex-wrap:wrap}}
+</style>
+<main><header><div><small>VERTEX &nbsp; / &nbsp; TEXTURE STUDIO</small><h1>원화 텍스처 맞추기</h1></div>
+<div class="row"><label class="button">배치 열기<input type="file" id="load" hidden accept=".json"></label><button id="save">배치 저장</button>
+<label class="button dark">원화 열기<input type="file" id="file" hidden accept="image/png,image/jpeg,image/webp"></label></div></header>
+<fieldset id="panel"><nav><select aria-label="편집 대상" id="target"></select><select aria-label="레이어" id="layer"></select><button id="refresh">앱에서 다시 읽기</button></nav>
+<article>
+<section><div class="pane">01 &nbsp; 원화<span id="srcInfo"></span></div><canvas id="src"></canvas><footer><span id="srcPos">원화를 선택하세요</span><button id="srcFit">전체 보기</button></footer></section>
+<section><div class="pane" id="heading"><b id="title">02 &nbsp; 현재 레이어</b><span id="dstInfo"></span></div><canvas id="dst"></canvas><footer><span id="dstPos"></span><button id="compare" disabled>누르는 동안 원본</button><button id="dstFit">전체 보기</button></footer></section>
+</article>
+<div class="row actions"><div class="row"><button id="add">+ 구간 나누기</button><button id="remove">점 줄이기</button><button id="flip">좌우 뒤집기</button><button id="reset">배치 초기화</button></div>
+<label style="display:flex"><input type="checkbox" id="guide" checked>가이드 표시</label></div>
+<section><aside>
+<label>추출 방식<select id="mode"><option value="color">전체 색상</option><option value="ink">어두운 선</option><option value="light">하이라이트</option><option value="iris">홍채 재구성</option></select></label>
+<label>투명도 처리<select id="alpha"><option value="preserve">기존 영역 유지</option><option value="over">위에 덧칠</option><option value="replace">영역 교체</option></select></label>
+<label><span>강도　<output id="opacityN"></output></span><input id="opacity" type="range" value="100"></label>
+<label><span>경계 흐림　<output id="featherN"></output></span><input id="feather" type="range" min="0" max="64" value="2"></label>
+<label><span>밝기 하한　<output id="lowN"></output></span><input id="low" type="range" max="254" value="60"></label>
+<label><span>밝기 상한　<output id="highN"></output></span><input id="high" type="range" min="1" max="255" value="180"></label>
+</aside>
+<aside id="iris" style="display:none">
+<label><span>외곽선　<output id="rimN"></output></span><input id="rim" type="range" max="30" value="11"></label>
+<label><span>동공 폭　<output id="pupilN"></output></span><input id="pupil" type="range" min="5" max="50" value="25"></label>
+<label><span>동공 세로 비율　<output id="aspectN"></output></span><input id="aspect" type="range" min="50" max="250" value="165"></label>
+<label><span>반사광　<output id="glintN"></output></span><input id="glint" type="range" max="20" value="8"></label>
+<span style="grid-column:span 2"><label style="display:flex"><input type="checkbox" id="pair"> 양쪽 홍채 자동 맞춤</label>원화에서 홍채만 선택하세요. <span id="palette" style="display:flex;gap:4px;margin-top:6px"></span></span>
+</aside></section>
+<p class="hint">양쪽의 같은 번호를 맞추세요. 빈 곳을 드래그하면 새 영역을 그립니다. 휠로 확대하고 우클릭 드래그로 이동합니다. <br>‘기존 영역 유지’는 투명도를 보존합니다. ‘영역 교체’는 추출되지 않은 부분을 지울 수 있습니다. 앱에 적용한 뒤 모델은 따로 저장하세요.</p>
+<div class="row"><span id="stats"></span><div class="row"><button disabled id="restore">직전 적용 복구</button><button class="dark" id="preview">후보 만들기</button><button class="primary" disabled id="apply">앱에 적용</button></div></div>
+</fieldset><p id="message" role="status"></p></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const say=(text,err=false)=>{$('message').textContent=text;$('message').className=err?'err':''};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rect=(x,y,r,b,n)=>Array.from({length:n},(_,i)=>{const u=x+(r-x)*i/(n-1);return [u,y,u,b]});
+let current, candidate, after, reference, comparing=false, busy=false;
+function clear(){
+  after=candidate=null; comparing=false;
+  $('apply').disabled=$('compare').disabled=true;$('title').textContent='02　현재 레이어';
+  $('stats').textContent='';$('palette').replaceChildren();redraw();
+}
+function box(img,n=2){return rect(img.width*.12,img.height*.18,img.width*.88,img.height*.82,n)}
+function fit(p){p.zoom=1;p.pan=[0,0];draw(p)}
+function pane(id){
+  const c=$(id),p={id,c,img:null,points:[],zoom:1,pan:[0,0]};
+  $(id+'Fit').onclick=()=>fit(p);
+  let drag;
+  const local=e=>[clamp((e.offsetX-p.x)/p.scale,0,p.img.width),clamp((e.offsetY-p.y)/p.scale,0,p.img.height)];
+  c.oncontextmenu=e=>e.preventDefault();
+  c.onwheel=e=>{
+    if(!p.img)return;e.preventDefault();
+    const zoom=clamp(p.zoom*Math.exp(-e.deltaY*.002),1,60);
+    p.pan=p.pan.map((a,i)=>{const x=i?e.offsetY-c.clientHeight/2:e.offsetX-c.clientWidth/2;return x-(x-a)*zoom/p.zoom});
+    p.zoom=zoom;draw(p);
+  };
+  c.onpointerdown=e=>{
+    if(!p.img || busy)return;
+    if(id==='dst' && $('pair').checked && e.button===0 && !e.shiftKey){
+      say('양쪽 자동 맞춤을 해제하면 직접 영역을 지정할 수 있어요.');return;
+    }
+    c.setPointerCapture(e.pointerId);
+    const [x,y]=local(e);
+    drag={x,y,pan:e.button!==0||e.shiftKey,start:[e.offsetX,e.offsetY],origin:p.pan};
+    if(!drag.pan){
+      let best=13;
+      p.points.forEach(row=>[0,2].forEach(k=>{
+        const d=Math.hypot(row[k]-x,row[k+1]-y)*p.scale;
+        if(d<best){best=d;drag.row=row;drag.k=k}
+      }));
+      $('guide').checked=true;
+    }
+  };
+  c.onpointermove=e=>{
+    if(!p.img)return;
+    const [x,y]=local(e);
+    $(id+'Pos').textContent=Math.round(x)+' × '+Math.round(y)+' px  ·  '+p.zoom.toFixed(1)+'×';
+    if(!drag)return;
+    if(drag.pan){p.pan=[0,1].map(i=>drag.origin[i]+(i?e.offsetY:e.offsetX)-drag.start[i]);draw(p);return}
+    if(drag.row){drag.row[drag.k]=x;drag.row[drag.k+1]=y}
+    else if(Math.abs(x-drag.x)*p.scale>4 && Math.abs(y-drag.y)*p.scale>4)
+      p.points=rect(Math.min(x,drag.x),Math.min(y,drag.y),Math.max(x,drag.x),Math.max(y,drag.y),p.points.length);
+    clear();
+  };
+  c.onlostpointercapture=()=>{drag=null};
+  return p;
+}
+const src=pane('src'),dst=pane('dst');
+function draw(p){
+  const c=p.c, w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio;
+  c.width=w*d;c.height=h*d;
+  const g=c.getContext('2d');g.scale(d,d);
+  const img=p===dst&&after&&!comparing?after:p.img;
+  if(!img){g.fillStyle='#cad4e7';g.textAlign='center';g.font='15px system-ui';g.fillText(p===src?'원화를 열고 옮길 부분을 드래그하세요':'VRoid Studio에서 모델을 여세요',w/2,h/2);return}
+  const s=p.scale=Math.min((w-34)/img.width,(h-34)/img.height)*p.zoom;
+  const x=p.x=(w-img.width*s)/2+p.pan[0], y=p.y=(h-img.height*s)/2+p.pan[1];
+  g.imageSmoothingEnabled=s<3;g.drawImage(img,x,y,img.width*s,img.height*s);
+  $(p.id+'Info').textContent=img.width+' × '+img.height;
+  if(!$('guide').checked||comparing)return;
+  g.shadowColor='#0009';g.shadowBlur=3;g.lineWidth=1.5;g.strokeStyle='#50dbc6';
+  if(p===dst && $('pair').checked && eyes){
+    for(const [a,b,r,t] of eyes)g.strokeRect(x+s*a,y+s*b,(r-a)*s,(t-b)*s);
+    return;
+  }
+  for(const k of [0,2]){
+    g.beginPath();for(const r of p.points)g.lineTo(x+s*r[k],y+s*r[k+1]);g.stroke();
+  }
+  p.points.forEach((r,i)=>{
+    g.beginPath();g.moveTo(x+s*r[0],y+s*r[1]);g.lineTo(x+s*r[2],y+s*r[3]);g.stroke();
+    for(const k of [0,2]){
+      const a=x+s*r[k],b=y+s*r[k+1];g.fillStyle=k?'#ffc074':'#70ebde';g.beginPath();g.arc(a,b,8,0,Math.PI*2);g.fill();
+      g.fillStyle='#14202c';g.textAlign='center';g.font='bold 11px system-ui';g.fillText(i+1,a,b+4);
+    }
+  });
+}
+function redraw(){draw(src);draw(dst)}
+window.onresize=redraw;$('guide').onchange=redraw;
+function reset(){for(const p of [src,dst])if(p.img)p.points=box(p.img);clear()}
+$('reset').onclick=reset;
+$('flip').onclick=()=>{src.points.reverse();clear()};
+$('add').onclick=()=>{
+  if(!src.img||!dst.img||src.points.length>=16)return;
+  let largest=-1,index=1;
+  src.points.slice(1).forEach((r,i)=>{const a=src.points[i],len=Math.hypot(r[0]-a[0],r[1]-a[1]);if(len>largest){largest=len;index=i+1}});
+  for(const p of [src,dst])p.points.splice(index,0,p.points[index].map((v,k)=>(v+p.points[index-1][k])/2));
+  clear();
+};
+$('remove').onclick=()=>{for(const p of [src,dst])if(p.points.length>2)p.points.splice(-2,1);clear()};
+let eyes;
+function irisBounds(){
+  const img=dst.img,w=img.width,h=img.height;
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const g=c.getContext('2d');g.drawImage(img,0,0);
+  const data=g.getImageData(0,0,w,h).data;
+  const bounds=[[w,h,0,0],[w,h,0,0]];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    if(!data[(y*w+x)*4+3])continue;
+    const box=bounds[x<w/2?0:1];
+    box[0]=Math.min(box[0],x);box[1]=Math.min(box[1],y);box[2]=Math.max(box[2],x+1);box[3]=Math.max(box[3],y+1);
+  }
+  if(bounds.some(([x,y,r,b])=>r-x<8||b-y<8)||bounds[0][2]>=bounds[1][0])return null;
+  return bounds;
+}
+const percentages=['opacity','rim','pupil','aspect','glint'];
+const numbers=[...percentages,'feather','low','high'];
+function update(){
+  for(const name of numbers)$(name+'N').textContent=$(name).value+(percentages.includes(name)?'%':name==='feather'?' px':'');
+  const iris=$('mode').value==='iris';
+  if(!iris)$('pair').checked=false;
+  if($('pair').checked){
+    eyes=dst.img&&irisBounds();
+    if(!eyes){$('pair').checked=false;say('좌우로 분리된 두 홍채가 필요합니다.',true)}
+    else $('guide').checked=true;
+  }
+  $('iris').style.display=iris?'grid':'none';
+  if(iris)$('alpha').value='preserve';
+  $('alpha').disabled=iris;
+  $('low').disabled=$('high').disabled=iris||$('mode').value==='color';clear();
+}
+for(const name of [...numbers,'mode','alpha','pair'])$(name).oninput=update;
+function mapping(){return {source:src.points,target:$('pair').checked?rect(...eyes[0],src.points.length):dst.points,
+  second_target:$('pair').checked?rect(...eyes[1],src.points.length):undefined,mode:$('mode').value,alpha:$('alpha').value,
+  ...Object.fromEntries(numbers.map(k=>[k,+$(k).value/(percentages.includes(k)?100:1)]))}}
+function run(fn){return async()=>{
+  if(busy)return; busy=true;$('panel').disabled=true;say('처리 중…');
+  try{await fn()}catch(e){say(e.message,true)}finally{busy=false;$('panel').disabled=false}
+}}
+async function api(op,data={}){
+  const r=await fetch(op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const j=await r.json();if(!r.ok)throw Error(j.error);return j;
+}
+async function image(data){const img=new Image();img.src=data;await img.decode();return img}
+const png='data:image/png;base64,';
+$('file').onchange=run(async()=>{
+  const f=$('file').files[0];if(!f)return;
+  if(f.size>64*1024*1024)throw Error('최대 64 MiB까지 열 수 있어요.');
+  const url=URL.createObjectURL(f);
+  try{
+    const img=await image(url);
+    if(img.width*img.height>16777216)throw Error('원화는 최대 16메가픽셀까지 지원합니다.');
+    const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);
+    reference=c.toDataURL().slice(png.length);src.img=img;src.points=box(img,dst.points.length||2);
+    $('srcPos').textContent='휠로 확대 · 드래그로 선택';$('guide').checked=true;fit(src);clear();say(f.name);
+  }finally{URL.revokeObjectURL(url)}
+});
+function options(id,items){$(id).replaceChildren(...items.map(([v,t])=>new Option(t,v)))}
+async function show(j,refit=true){
+  current=j;dst.img=await image(png+j.png);
+  if(refit){dst.points=box(dst.img,src.points.length||2);$('guide').checked=true;fit(dst)}
+  $('restore').disabled=!j.restore;clear();say(j.backup?'적용 완료 · 백업 '+j.backup:'레이어를 읽었습니다.  r'+j.revision);
+}
+function invalidate(){
+  current=null;dst.img=null;dst.points=[];$('pair').checked=false;$('restore').disabled=true;clear();
+}
+async function select(){
+  invalidate();
+  await show(await api('select',{target_id:$('target').value,layer_id:$('layer').value}));
+}
+async function layers(){
+  invalidate();options('layer',[]);
+  const rows=await api('layers',{target_id:$('target').value});
+  options('layer',rows.map(t=>[t.layer_id,(t.order+1)+'　'+t.name+(t.visible?'':' (숨김)')]));
+  if(!rows.length)throw Error('편집 가능한 레이어가 없어요.');await select();
+}
+$('refresh').onclick=run(async()=>{
+  invalidate();options('target',[]);options('layer',[]);
+  const ts=await api('targets');
+  options('target',ts.map(t=>[t.target_id,t.section+'　/　'+(t.keys?.join?.(', ')||t.group_type.split('.').at(-1))+'　'+t.width+' × '+t.height]));
+  if(!ts.length)throw Error('편집할 모델을 먼저 여세요.');await layers();
+});
+$('target').onchange=run(layers);$('layer').onchange=run(select);
+$('preview').onclick=run(async()=>{
+  clear();if(!current||!reference)throw Error('원화와 레이어가 모두 필요합니다.');
+  const j=await api('preview',{ticket:current.ticket,png:reference,mapping:mapping()});
+  after=await image(png+j.png);candidate=j.candidate;
+  $('compare').disabled=false;$('apply').disabled=!j.changed_pixels;$('title').textContent='02　적용 전 후보';
+  $('stats').textContent='변경 '+j.changed_pixels.toLocaleString()+' px　·　투명도 변경 '+j.alpha_changes.toLocaleString()+' px';
+  for(const color of j.palette||[]){
+    const swatch=document.createElement('span');swatch.style.cssText='flex:1;height:16px;border-radius:3px';swatch.style.background=color;swatch.title=color;$('palette').append(swatch);
+  }
+  $('guide').checked=false;redraw();say(j.texture_path);
+});
+$('compare').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);comparing=true;redraw()};
+$('compare').onlostpointercapture=()=>{comparing=false;redraw()};
+$('apply').onclick=run(async()=>show(await api('apply',{ticket:current.ticket,candidate}),false));
+$('restore').onclick=run(async()=>show(await api('restore',{ticket:current.ticket}),false));
+$('save').onclick=()=>{
+  if(!src.img||!dst.img)return;
+  const link=document.createElement('a');link.download='mapping.json';
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(mapping(),null,2)],{type:'application/json'}));link.click();URL.revokeObjectURL(link.href)
+};
+$('load').onchange=run(async()=>{
+  if(!src.img||!dst.img)throw Error('먼저 원화와 대상 레이어를 여세요.');
+  const j=JSON.parse(await $('load').files[0].text()),m=j.mapping||j;
+  if(![m.source,m.target].every(rows=>Array.isArray(rows)&&rows.length>=2&&rows.length<=16&&rows.every(r=>Array.isArray(r)&&r.length===4&&r.every(Number.isFinite)))||m.source.length!==m.target.length)throw Error('배치 형식을 확인하세요.');
+  src.points=m.source;dst.points=m.target;
+  for(const k of [...numbers,'mode','alpha'])if(m[k]!=null)$(k).value=percentages.includes(k)?100*m[k]:m[k];
+  $('pair').checked=!!m.second_target;$('guide').checked=true;say('배치를 불러왔습니다.');update();
+});
+update();$('refresh').click();
+</script></html>

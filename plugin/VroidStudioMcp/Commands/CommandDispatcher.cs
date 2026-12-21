@@ -160,6 +160,7 @@ public static class CommandDispatcher
         ["custom_item_list"] = CustomItemHandlers.List,
         ["texture_layers"] = TextureHandlers.Layers,
         ["texture_export"] = TextureHandlers.Export,
+        ["texture_project"] = TextureHandlers.Project,
         ["texture_layer_info"] = TextureHandlers.Info,
         ["texture_import"] = TextureHandlers.Import,
         ["texture_restore"] = TextureHandlers.Restore,

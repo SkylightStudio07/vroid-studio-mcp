@@ -767,6 +767,7 @@ After hair preparation or copying, refresh `texture_targets` and `texture_layers
 | `texture_layers` | `target_id` | `{target_id,layers:[{layer_id,order,name,visible,opacity,width,height,editable}],revision}` |
 | `texture_layer_info` | `target_id,layer_id` | dimensions, PNG `sha256`, raw RGBA `pixel_sha256`, current `revision` |
 | `texture_export` | `target_id,layer_id,output_path` | same metadata plus `texture_path`; creates a new PNG |
+| `texture_project` | `target_id,layer_id,input_path,output_path,expected_revision,mapping` | [Reference projection](#reference-projection) to a new PNG without editing the model |
 | `texture_import` | `target_id,layer_id,input_path,expected_revision,[alpha_mode]` | `{ok,target_id,layer_id,revision,backup_id,backup_path,pixel_sha256,alpha_mode,model_ready,stable_preview_hash}` |
 | `texture_restore` | `backup_id,expected_revision` | same as import; backs up the current layer before restoring |
 
@@ -834,6 +835,68 @@ and alpha, keeps job manifests and backups, and never interrupts other users' Co
 Use its `--allow-alpha-change` to forward `alpha_mode:replace`; it is mutually exclusive with
 `--restore-source-alpha`. The manifest records the chosen mode. [Makeup findings](makeup-editing.md)
 document the tested one-sided stock eyeline atlas and remaining scope.
+
+### Reference projection
+
+For a local interactive editor, open a model in the app and run
+`node tools/texture-studio/studio.mjs` with Node.js 22+ on the same computer. Open the
+printed loopback URL in one browser tab. No npm install or remote service is needed.
+The editor lists currently editable layers. Prepare any shared hair or clothing images
+first. The browser converts the reference to RGBA PNG and the local server saves it,
+the original export, each candidate and a JSON mapping record in
+`texture_workspace/reference/<session>/`. These files remain on disk. Keep the URL
+private and stop the server with Ctrl+C after use.
+
+Drag on each canvas to select a region, add cross sections to follow curves and drag
+numbered endpoints. Use the wheel to zoom and right-drag to pan. Preview creates a file
+only. Inspect coverage and hold Compare to see the original. Apply uses `texture_import`
+with the preview revision and permits alpha replacement only when the preview reports
+alpha changes. Restore reverts the last studio import in the same live session. Re-read
+the layer after editing in another client. Use Save As in the app for persistence.
+
+For MCP clients, `input_path` is a workspace RGBA PNG that may differ in size from the
+layer. Use a fresh workspace PNG as `output_path` and pass `mapping` as a JSON-encoded
+string. Example decoded mapping for the left half of an illustrative 1024×512 iris atlas:
+
+```json
+{
+  "source": [[16,12,16,44],[34,10,34,46],[52,12,52,44]],
+  "target": [[145,135,145,386],[258,135,258,386],[371,135,371,386]],
+  "mode": "iris", "alpha": "preserve", "opacity": 1, "feather": 0,
+  "rim": 0.11, "pupil": 0.25, "aspect": 1.65, "glint": 0.08
+}
+```
+
+- Each row gives two endpoints `[x0,y0,x1,y1]` in pixel-edge coordinates from the top
+  left. Use 2–16 rows per strip with matching counts, up to 8192 JSON characters.
+  Cells must be convex and consistently oriented without self-intersections. Reversing
+  row order on one side mirrors the mapping. Each cell splits into two affine triangles.
+  The combined area of target cell bounding boxes is limited to 8,388,608 pixels.
+- `color` (default) bilinearly samples source color with premultiplied alpha.
+  `ink` retains dark detail, `light` bright detail. Both use a smooth luminance ramp
+  between `low` and `high` (defaults 60 and 180, 0 ≤ low < high ≤ 255). `opacity`
+  is 0–1 (default 1), `feather` is 0–512 target pixels (default 0).
+- `alpha` defaults to `preserve`, including untouched RGB at zero alpha. `over` adds
+  coverage via source-over. `replace` blends toward the masked source including
+  transparency and can erase existing artwork inside the strip.
+- `iris` samples a four-color palette from the selected region and draws a new iris at
+  layer resolution. Select the iris alone, avoiding sclera, bangs and lashes. Shape is
+  procedural. Rim width (0–0.3), pupil radius (0.05–0.5) and glint radius (0–0.2) are
+  fractions of the horizontal radius. Pupil aspect (0.5–2.5) scales its height. Defaults
+  are shown above. Set glint to zero if a separate highlights layer is already active.
+  Requires preserved alpha. Optional `second_target` uses the same number of rows to
+  the right of the first target. The browser's paired option derives rectangles from
+  nontransparent pixels in each horizontal half. Inspect the guides and use manual
+  placement for other atlas layouts. Native material tint and geometry still apply.
+- Results include `texture_path`, dimensions, revision, source PNG `source_sha256`,
+  candidate RGBA `pixel_sha256`, `changed_pixels`, `alpha_changes`, optional iris
+  `palette` and changed `bounds` (exclusive right/bottom, null for no change).
+
+For live checks, run `npm ci --prefix tools/face-bridge/render` once and use an isolated
+app at the main menu with Chrome installed. Run
+`node tools/texture-studio/check.mjs <new-directory> [reference.png mapping.json]`.
+The test creates a disposable model, checks guards, compares stable renders, restores
+the layer and verifies the saved candidate after reopening. It returns to the menu.
 
 ## Actions
 

@@ -86,6 +86,11 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   the local package in a Unity 6 project with UniVRM 1.0. Toggle material groups, hide
   covered layers, attach rigid props to humanoid bones and mix custom expressions, vowels,
   blink and gaze. Changes apply to the scene instance. The source VRM stays intact.
+- **[Reference textures](docs/external-api.md#reference-projection)** — open a model, run
+  `node tools/texture-studio/studio.mjs` with Node.js 22+ and open the printed local URL.
+  Match points to transfer colors, ink or highlights, or reconstruct irises from sampled colors.
+  Paired fitting expects separate left/right iris regions. Set glint to zero for a separate highlight
+  layer. Preview, apply and **Save As**. Eye geometry stays intact and material tint still applies.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

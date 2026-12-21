@@ -80,6 +80,12 @@ public static class TextureHandlers
         if (Arg(ctx,2) == null) { ctx.Error = "PATH_NOT_ALLOWED: output_path is required"; yield break; }
         ctx.Result = TextureEditor.Info(Arg(ctx,0),Arg(ctx,1),Arg(ctx,2));
     }
+    public static IEnumerator Project(CommandDispatcher.Context ctx)
+    {
+        if (!long.TryParse(Arg(ctx,4), out var revision) || revision != TextureEditor.Revision)
+        { ctx.Error = "STALE_TEXTURE_TARGET: expected_revision must equal the current revision"; yield break; }
+        ctx.Result = TextureProject.Preview(Arg(ctx,0), Arg(ctx,1), Arg(ctx,2), Arg(ctx,3), Arg(ctx,5));
+    }
     public static IEnumerator Import(CommandDispatcher.Context ctx)
     {
         string alphaMode = Arg(ctx,4) ?? "preserve";
