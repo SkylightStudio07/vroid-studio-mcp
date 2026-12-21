@@ -7,6 +7,7 @@ uniform float radius, pupilWidth, pupilHeight, pupilY, ringWidth, glint;
 uniform float lashWeight, stockLayout;
 uniform vec3 creaseColor;
 uniform float traceStrength, lashWidths[17], lashTips;
+uniform float sculptInk, cornerRed, lowerFlick;
 out vec4 color;
 
 float cover(float d) {
@@ -50,6 +51,7 @@ vec4 liner(vec2 uv) {
     int k = min(int(z),15);
     float weight = mix(lashWidths[k],lashWidths[k+1],z-float(k));
     top = mix(top,.436-(.436-top)*weight,traceStrength);
+    top -= sculptInk*smoothstep(.075,.31,s)*(1.-smoothstep(.57,.91,s))*.086;
     float bottom = .447+.012*smoothstep(.72,.92,s)-.158*smoothstep(.87,1.,s);
     float stroke = cover(max(top-v,v-bottom))*cover(u-.403);
     float tapered = 0.;
@@ -76,12 +78,19 @@ vec4 liner(vec2 uv) {
     float lower = cover(max(.472-v,v-lowerDepth))*smoothstep(.128,.17,u)*(1.-smoothstep(.306,.349,u));
     float t = clamp((v-.482)/.055,0.,1.);
     float tick = cover(abs(uv.x-.814-.033*t)-.008*(1.-t))*cover(abs(v-.509)-.027);
+    if (lowerFlick > 0.) {
+        float f = clamp((uv.x-.813)/.048,0.,1.);
+        float barb = cover(abs(v-.494-.027*f)-.012*(1.-f))*step(.813,uv.x)*step(uv.x,.861);
+        tick = mix(tick,barb,lowerFlick);
+    }
     float alpha = max(max(stroke,tick),max(wing,lower));
     tint = mix(tint,rim,down*.52);
     tint += vec3(74.,33.,36.)*smoothstep(.12,.33,s)*(1.-smoothstep(.6,.87,s))*cover(abs(v-top-.084)-.020);
     tint = mix(tint,red,traceStrength*.41*cover(abs(bottom-v)-.025)*smoothstep(.04,.35,s));
     tint = mix(tint,vec3(96.,41.,34.),.89*lower);
     tint = mix(tint,vec3(138.,64.,65.),tick*(1.-lower));
+    tint = mix(tint,vec3(156.,29.,46.),cornerRed*stroke*
+        max(1.-smoothstep(.06,.29,s),smoothstep(.79,.99,s)));
     float waterline = cover(abs(v-lowerDepth-.004)-.006)*smoothstep(.139,.18,u)*(1.-smoothstep(.24,.286,u));
     tint = mix(tint,vec3(255.,239.,217.),waterline*(1.-alpha));
     alpha = max(alpha,.60*waterline);

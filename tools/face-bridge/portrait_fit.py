@@ -56,6 +56,17 @@ def fit(model, baseline, study, config):
     affected = np.union1d(ids["Face_"], ids["FaceEyeline_"])
     effect *= np.isin(np.arange(len(x)), affected)
     shift = effect * np.interp(u, np.linspace(0, 1, len(diff)), diff) / config["scale"]
+    displacement = np.zeros_like(original)
+    displacement[:, 1] = shift
+    factor, corrections = displace_lids(model, baseline, displacement)
+    return weights.tolist(), float(np.abs(shift * factor).max() * 1000), corrections
+
+
+def displace_lids(model, baseline, displacement, closed_liner=None):
+    part = find_face(baseline)[0]
+    attr = part["attributes"]
+    original = baseline.view(attr["POSITION"]).copy()
+    x = original[:, 0]
     (mesh,) = [m for m in baseline.json["meshes"] if part in m["primitives"]]
     closed = {
         "Fcl_EYE_Close": 0,
@@ -73,19 +84,21 @@ def fit(model, baseline, study, config):
     }
     for factor in (1, 0.75, 0.5, 0.25, 0):
         candidate = original.copy()
-        candidate[:, 1] += shift * factor
+        candidate += displacement * factor
         model.write(attr["POSITION"], candidate)
         # Return to the exact previous closed-lid surface as the blink weight reaches one.
         for key, side in corrections.items():
             rows = x * side >= 0
             delta = baseline.view(key).copy()
             delta[rows] += original[rows] - candidate[rows]
+            if closed_liner is not None:
+                delta[rows] += closed_liner[rows]
             model.write(key, delta)
         if verify_orientation(baseline, model):
             break
     else:
         raise ValueError("Cannot preserve triangle orientations")
-    return weights.tolist(), float(np.abs(shift * factor).max() * 1000), corrections
+    return factor, corrections
 
 
 def bind(model, material, raw):
@@ -95,6 +108,34 @@ def bind(model, material, raw):
         index
     )
     return index
+
+
+def check_lids(original, output, corrections, closed_liner=None):
+    result = Glb(output)
+    for key in ["nodes", "skins", "meshes", "extensions"]:
+        if original.json[key] != result.json[key]:
+            raise ValueError("Changed " + key)
+    part, ids, _ = find_face(original)
+    for i in range(len(original.json["accessors"])):
+        x, y = original.view(i), result.view(i)
+        if i in corrections:
+            key = part["attributes"]["POSITION"]
+            rest = original.view(key)
+            rows = rest[:, 0] * corrections[i] >= 0
+            expected = rest + x
+            if closed_liner is not None:
+                expected += closed_liner
+            if not np.allclose(
+                expected[rows], (result.view(key) + y)[rows], rtol=0, atol=2e-7
+            ):
+                raise ValueError("Closed-lid endpoint moved")
+            if not np.array_equal(x[~rows], y[~rows]):
+                raise ValueError("Unrelated wink side changed")
+        if i == part["attributes"]["POSITION"] or i in corrections:
+            x, y = x[ids["EyeIris_"]], y[ids["EyeIris_"]]
+        if not np.array_equal(x, y):
+            raise ValueError("Unexpected accessor change")
+    return result, part
 
 
 def build(source, ref, style, cfg, destination, review):
@@ -187,27 +228,7 @@ def build(source, ref, style, cfg, destination, review):
                     "index"
                 ] = index
         save(model, output)
-    result = Glb(output)
-    for key in ["nodes", "skins", "meshes", "extensions"]:
-        if original.json[key] != result.json[key]:
-            raise ValueError("Changed " + key)
-    part, ids, _ = find_face(original)
-    for i in range(len(original.json["accessors"])):
-        x, y = original.view(i), result.view(i)
-        if i in corrections:
-            key = part["attributes"]["POSITION"]
-            rest = original.view(key)
-            rows = rest[:, 0] * corrections[i] >= 0
-            if not np.allclose(
-                (rest + x)[rows], (result.view(key) + y)[rows], rtol=0, atol=2e-7
-            ):
-                raise ValueError("Closed-lid endpoint moved")
-            if not np.array_equal(x[~rows], y[~rows]):
-                raise ValueError("Unrelated wink side changed")
-        if i == part["attributes"]["POSITION"] or i in corrections:
-            x, y = x[ids["EyeIris_"]], y[ids["EyeIris_"]]
-        if not np.array_equal(x, y):
-            raise ValueError("Unexpected accessor change")
+    result, part = check_lids(original, output, corrections)
     render(review, destination, "review", [output], review["views"])
     with tempfile.TemporaryDirectory() as temp:
         tmp = Path(temp)

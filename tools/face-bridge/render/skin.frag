@@ -5,6 +5,8 @@ uniform int pass;
 uniform highp sampler2D albedo, hairDepth;
 uniform vec3 skinTone, flush, shadow;
 uniform float skinMix, rouge, nose, fringeShade, softness;
+uniform float socketWash;
+uniform vec3 foldTone;
 in vec2 uv, lightUV;
 in vec3 point;
 out vec4 color;
@@ -38,5 +40,15 @@ void main() {
     float occlusion = fringe()*smoothstep(-8.,7.,mm.y);
     vec3 warm = mix(shadow,flush,.25)*vec3(1.035,1.,.96);
     skin *= mix(vec3(1.),warm/max(skinTone,vec3(1.)),occlusion*fringeShade);
+    if (socketWash > 0.) {
+        float t = clamp((abs(mm.x)-19.)/50.,0.,1.);
+        float arch = min(12.,4.+24.*t)-max(0.,t-.56)*9.;
+        float band = (mm.y-arch)/5.2;
+        float ends = smoothstep(0.,.21,t)*(1.-smoothstep(.68,1.,t));
+        float wash = ends*exp(-band*band)*socketWash;
+        skin = mix(skin,foldTone/255.,wash*(.35+.18*fringe()));
+        float ridge = exp(-pow(abs(band-.67)*8.,2.));
+        skin = mix(skin,shadow/255.,ends*ridge*.58*socketWash);
+    }
     color = vec4(mix(base.rgb,skin,face),base.a);
 }

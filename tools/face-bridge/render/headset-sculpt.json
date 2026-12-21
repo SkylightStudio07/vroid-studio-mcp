@@ -1,0 +1,29 @@
+{
+  "size": [
+    660,
+    648
+  ],
+  "lash": [
+    336,
+    358,
+    410,
+    388
+  ],
+  "fold": [
+    369,
+    351,
+    381,
+    359
+  ],
+  "settings": {
+    "innerLift": 0.75,
+    "reach": 1.3,
+    "wingDrop": 0.35,
+    "lowerLift": 1.65,
+    "sculptInk": 0.24,
+    "blinkTrim": 2.25,
+    "cornerRed": 0.8,
+    "lowerFlick": 1,
+    "socketWash": 0.72
+  }
+}
