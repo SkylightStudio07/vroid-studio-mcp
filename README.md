@@ -98,6 +98,10 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   The Headset [hair and fabric pass](docs/face-bridge.md#hair-and-fabric-finish) adds fringe
   highlights, ponytail sheen, painted folds and stitches to a VRM copy. Moving reflections need
   MToon. Optional Neon feedback in the separate sculpt study sends art and renders externally.
+  The offline [surface style and camera tools](docs/face-bridge.md#surface-style-and-review-camera)
+  classify named MToon materials, combine sampled illustration palettes with a reusable contrast
+  profile and fit a review pose to manually marked joints. They write a VRM 1.0 copy and keep
+  the pose in the preview only. Check the material list before applying.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

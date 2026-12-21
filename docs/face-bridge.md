@@ -301,6 +301,76 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Surface style and review camera
+
+These offline tools work on exported VRM 1.0 copies with the portrait dependencies above.
+Start with an unmodified copy and unused output paths. Keep the source and target artwork separate.
+For example, use Headset for contrast and line weight and Rose for local colors and composition.
+
+```sh
+python tools/face-bridge/transfer.py extract Headset.png Headset-samples.json Headset-style.json
+python tools/face-bridge/transfer.py extract Rose.png Rose-samples.json Rose-style.json
+python tools/face-bridge/transfer.py audit Stage.vrm inventory.json
+python tools/face-bridge/reference_camera.py Stage.vrm Rose-marks.json before
+python tools/face-bridge/transfer.py apply Stage.vrm Headset-style.json Rose-style.json Rose-marks.json result
+```
+
+A samples file maps classes to hand-selected pixel rectangles such as
+`{"hair":[[536,47,586,130],[597,103,614,191]]}`. Use left, top, right and bottom with an
+exclusive lower-right corner. Include both light and shadow. Each class needs at least 48
+opaque pixels. The profile records five luminance-ranked RGB samples, relative contrast,
+an estimate of dark stroke width and the source hash. The palette comes from the target.
+Contrast uses 65% target and 35% donor. Stroke width scales existing MToon outlines.
+A missing donor class falls back to the target. Check for noisy samples and mixed surfaces.
+
+The audit uses English name tokens for hair, fabric, denim, armor, leather, metal and rubber.
+Review it before applying. Both commands accept `--overrides file.json` with exact material
+names, e.g. `{"Gear_01":"leather","Hair_02":"skip"}`. Protected names, including face,
+skin and eye labels, take precedence. Unknown labels default to skip. The bake requires
+indexed triangles with untransformed UV0 and shared base and MToon shade texture indices.
+It skips missing palettes and low-contrast surfaces. Denim can inherit fabric and rubber can
+inherit leather. The pass pools sampled ranges within each shared map and class, keeps
+existing matcaps and adds class-specific reflections where supported. Use `--strength 0.5`
+for a lighter pass (range above 0 through 1). This pass preserves existing seams and UVs.
+Use a garment-specific finish for new drawn seams.
+
+A marks file contains the target image size and at least six distributed points, in pixels
+from top left. Supply the approximate pose for large departures from the rest pose.
+
+```json
+{
+  "size": [1024, 1536],
+  "marks": {
+    "head": [526, 199], "hips": [548, 646],
+    "rightUpperArm": [405, 295], "leftUpperArm": [628, 295],
+    "rightFoot": [300, 1350], "leftFoot": [590, 1340],
+    "crown": [520, 8]
+  },
+  "anchors": {"crown": ["head", [0, 0.22, 0]]},
+  "pose": {"hips": [0, 0, 0, 1]},
+  "lock": ["neck", "spine"],
+  "margin": 0.01
+}
+```
+
+Use anatomical left and right, normalized humanoid local XYZW rotations and optional
+bone-local offsets in metres. The solver fits an orthographic view, framing and small
+pose adjustments (up to 12 degrees per rotation-vector component on selected joints).
+Set `"adjust": false` for camera only. Margin adds padding on each side after fitting.
+The preview pose is never written into the avatar. Depth, hand contact and hidden details
+remain ambiguous. Mean error measures the marked points only, including optional prop
+anchors. Always compare the actual images.
+
+Inspect `Styled.vrm`, the matched, front and rear three-quarter PNGs, `materials.json`,
+`aligned.json` and `checks.json`. The tool reopens the file, checks original binary data,
+geometry, rig, expressions, material edits and alpha, then verifies the rendered projections
+within 0.5 px of the solver. Wait for a successful exit and the checks file before using the
+output. The standalone camera writes a baseline copy and `alignment.json`. The renderer
+initializes MToon cutouts even with animation paused. Earlier stills may show black areas
+where the underlying surface should be visible.
+
+Run `python -m unittest discover -s tools/face-bridge -p test_transfer.py` for local unit tests.
+
 ## Hair and fabric finish
 
 With the same Python, Node, Chrome and render dependencies as portrait fitting, run

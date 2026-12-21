@@ -31,6 +31,10 @@ try {
     for (const [name, view] of Object.entries(settings.views)) {
       if (!/^[a-z0-9_-]+$/i.test(name)) throw Error('Invalid view name');
       const png = await page.evaluate(opts => window.capture(opts), view);
+      if (view[9] && typeof view[9] === 'object') {
+        const marks = await page.evaluate(() => window.projectedBones);
+        writeFileSync(model + '.' + name + '.bones.json', JSON.stringify(marks), {flag:'wx'});
+      }
       writeFileSync(model + '.' + name + '.png', Buffer.from(png.split(',')[1], 'base64'), {flag:'wx'});
     }
     console.log(model, count, 'expressions');
