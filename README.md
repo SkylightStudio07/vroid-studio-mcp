@@ -114,6 +114,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   matched VRM renders, regional color differences, visible coverage and missing props.
   The Rose and Headset examples require the original artwork and fitted cameras.
   Artists choose the version after review.
+  [Jaw fitting](docs/face-bridge.md#jaw-fitting) reads marked illustration edges and reshapes
+  the lower face on a VRM copy. The supplied profiles require the matching Rose or Headset
+  face geometry. Open seams, eye geometry and expression offsets stay fixed.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

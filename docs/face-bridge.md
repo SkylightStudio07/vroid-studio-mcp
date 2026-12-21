@@ -301,6 +301,43 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Jaw fitting
+
+Use the offline jaw pass on a separate copy after cel shading. It accepts either
+the static or Unity lighting base with the reviewed geometry. The stock profiles
+require the original PNG and matching merged VRM 1.0 face. Rose Stage and Rose
+Basic share a face. The app project and selected model remain untouched.
+
+```sh
+python -m pip install numpy scipy pillow
+python tools/face-bridge/jaw.py Cel.vrm Rose.png tools/face-bridge/render/rose-jaw.json rose-fit
+python tools/face-bridge/jaw.py Cel.vrm Headset.png tools/face-bridge/render/headset-jaw.json headset-fit
+```
+
+Each new output directory contains `Jaw.vrm` and `jaw.json`. The tool checks
+the art and original POSITION bytes by SHA-256. To adapt a profile, review
+the axes, dimensions, topology, skin and material assignments first. Mark
+the chin tip and visible left and right jaw edges in top-left PNG coordinates.
+Skip overlapping collars and hair. Each sample searches one pixel above and
+below its seed for the largest luminance drop. The average inclination of the
+two fitted lines approximates a symmetric target. Perspective and yaw can bias
+the estimate. The rounding radius, lift, taper and strength are artistic controls.
+
+The solver samples a frontal lower envelope in millimetres and smooths lateral
+and vertical offsets over the skin. It pins open edges including the neck join
+and rotates the affected normals. The reported mean error compares one side
+of the bind-pose silhouette with a rounded target from 4 to 32 mm off center.
+Treat this as a fit diagnostic. The source has no physical scale.
+
+Validation checks the neutral pose and each individual position morph for local
+triangle collapse or reversal. Reopening and reversing the position and normal
+edits in memory must restore the entire original document and binary buffer.
+Morph deltas are preserved. Combinations, collisions and lighting still need
+visual review. Inspect both obliques, both profiles, a low angle, blink, smile
+and an open mouth with the same camera settings before selection. The
+illustration comparison's surface-only integrity gate intentionally flags
+geometry edits. Use the jaw report to audit this step.
+
 ## Illustration comparison
 
 Use this offline check on two surface passes of the same VRM 1.0 avatar. The supplied
