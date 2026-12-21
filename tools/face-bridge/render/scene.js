@@ -16,7 +16,20 @@ window.loadFace = async ({ size, focus }) => {
   sun.position.set(.45, 1, 1);
   scene.add(vrm.scene, new T.HemisphereLight(0xfff9ff, 0xced7ff, 1.8), sun);
   const target = new T.Vector3(...focus);
-  window.capture = ([yaw, pitch, expression, weight, scale, cx, cy, gaze, roll]) => {
+  window.capture = ([yaw, pitch, expression, weight, scale, cx, cy, gaze, roll, pose]) => {
+    if (pose || window.previousPose) {
+      vrm.humanoid.resetNormalizedPose();
+      if (pose && pose !== 'relaxed') throw Error('Unknown review pose');
+      if (pose) {
+        for (const [side,sign] of [['left',1],['right',-1]]) {
+          const upper = vrm.humanoid.getNormalizedBoneNode(side+'UpperArm');
+          const lower = vrm.humanoid.getNormalizedBoneNode(side+'LowerArm');
+          upper.rotation.z = -sign*1.18;
+          lower.rotation.y = -sign*.47;
+        }
+      }
+      window.previousPose = pose;
+    }
     const cam = new T.OrthographicCamera(-cx/scale, (width-cx)/scale, cy/scale, (cy-height)/scale, .01, 10);
     cam.position.setFromSphericalCoords(2, (90-pitch)*Math.PI/180, yaw*Math.PI/180).add(target);
     cam.lookAt(target);

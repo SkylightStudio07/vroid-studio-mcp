@@ -1,0 +1,122 @@
+{
+  "fringe": 0.87,
+  "streaks": 0.86,
+  "matcap": 0.085,
+  "folds": 0.73,
+  "stitches": 0.74,
+  "materials": {
+    "silk": [
+      "FaceBridge_01_Fringe_Silk",
+      "FaceBridge_02_Hairline_Details",
+      "FaceBridge_03_Temple_Curls",
+      "FaceBridge_04_Locks_Over_Cups"
+    ],
+    "crown": [
+      "FaceBridge_05_Wrapped_Crown"
+    ],
+    "tail": [
+      "FaceBridge_15_Windfall_Body",
+      "FaceBridge_15_Windfall_Silhouette",
+      "FaceBridge_16_Undercurl_Body",
+      "FaceBridge_16_Undercurl_Silhouette",
+      "FaceBridge_17_Breeze_Body",
+      "FaceBridge_17_Breeze_Silhouette"
+    ],
+    "sleeve": [
+      "FaceBridge_21_Sleeve_L",
+      "FaceBridge_21_Sleeve_R"
+    ],
+    "cuff": [
+      "FaceBridge_22_Rolled_Cuff_L",
+      "FaceBridge_22_Rolled_Cuff_R"
+    ],
+    "top": [
+      "N00_002_04_Tops_01_CLOTH (Instance)"
+    ],
+    "denim": [
+      "N00_001_02_Bottoms_01_CLOTH (Instance)"
+    ]
+  },
+  "camera": {
+    "size": [
+      1000,
+      960
+    ],
+    "focus": [
+      0,
+      1.28,
+      0
+    ],
+    "views": {
+      "relaxed": [21, 3, "", 1, 980, 500, 460, 18, 0, "relaxed"],
+      "cuff": [49, 4, "", 1, 2420, 222, 409, 0, 0, "relaxed"],
+      "rear": [148, 1, "", 1, 1050, 500, 480, 0, 0, "relaxed"],
+      "angled": [
+        28,
+        5,
+        "",
+        1,
+        1020,
+        500,
+        480,
+        28,
+        0
+      ],
+      "front": [
+        0,
+        0,
+        "",
+        1,
+        1020,
+        500,
+        480,
+        0,
+        0
+      ],
+      "back": [
+        168,
+        0,
+        "",
+        1,
+        1020,
+        500,
+        480,
+        0,
+        0
+      ],
+      "side": [
+        80,
+        7,
+        "",
+        1,
+        1020,
+        500,
+        480,
+        0,
+        0
+      ],
+      "hair": [
+        24,
+        5,
+        "",
+        1,
+        2080,
+        505,
+        927,
+        28,
+        2
+      ],
+      "cloth": [
+        32,
+        -5,
+        "",
+        1,
+        1980,
+        510,
+        310,
+        0,
+        0
+      ]
+    }
+  }
+}

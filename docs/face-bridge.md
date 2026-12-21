@@ -287,6 +287,60 @@ thickness errors in crop pixels at the 17 sample positions. Neither is an overal
 likeness score. Visibility checks use a hidden-iris control. Inspect the actual front,
 oblique, blink and upper views for contrast and clipping before selecting a candidate.
 
+### Optional Headset sculpt study
+
+Run `python tools/face-bridge/sculpt.py Portrait.vrm leveled.png artist.json checks.json review.json sculpt-output`
+using the exact files from portrait fitting. This separate study adjusts the resting opening,
+closed liner, warm socket wash and corner pigments. It needs the Headset UVs, materials,
+expressions and aligned camera. It keeps a baseline and reports an upper-edge comparison in
+12 bins of the near eye, distinct from the earlier 17-knot measure. Inspect the shape and
+closed-line thickness before adopting any candidate. The metric cannot decide likeness.
+
+Offline by default. With explicit permission, `--neon 1` through `--neon 3` allow that many
+review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, baseline oblique
+view and three candidate views to the service. Only bounded numeric steps on known controls
+are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
+
+## Hair and fabric finish
+
+With the same Python, Node, Chrome and render dependencies as portrait fitting, run
+
+```sh
+python tools/face-bridge/finish.py Before.vrm surface-output
+```
+
+Start from a fresh pre-finish VRM 1.0 copy. The output directory must be unused. This pass
+runs offline and does not require the sculpt study. The default profile
+`tools/face-bridge/render/headset-finish.json` targets the Headset character in its rest pose.
+Pass a copy using `--profile`. Remove unneeded material groups, or tune each value from 0 to 1.
+
+| Control | Effect |
+|---|---|
+| `fringe` | Replace the wide band in the five-strip fringe atlas with shorter cream glints |
+| `streaks` | Vary highlight width and tone along the crown and ponytail |
+| `matcap` | Add view-dependent MToon sheen to the selected hair materials |
+| `folds` | Shade tapered tension folds at sleeves, rolled cuffs, torso and hips |
+| `stitches` | Adjust grooves, thread contrast, zipper stitching and existing bright trim |
+
+The WebGL bake uses rest-space millimetres and UVs. Folds and thread marks follow skinning
+as painted detail. They do not simulate cloth or deform the silhouette. The moving highlight
+needs a viewer with MToon matcap support. The remaining highlights are part of the base map.
+This profile assumes the named materials, shared main and shade maps, untransformed UV0,
+the original Headset dimensions and texture layouts. A different garment needs its own
+coordinates and material selection. A pre-existing hair matcap is rejected.
+
+The Face Bridge sleeve and cuff use a 256×128 palette. Their cloth occupies one row with
+zero UV area. The tool checks the indexed wrap pattern of the 36-column grid (46 sleeve or
+17 cuff rows), opens two UV seams and reserves a palette strip for lining and hardware.
+It verifies positions, normals, joints and weights in triangle order after reload.
+Original buffers are retained, so file size grows. Other primitives retain their UVs.
+
+Review `Finish.vrm`, `checks.json` and the nine stable renders. The optional tenth field
+`"relaxed"` in the review camera lowers the arms and bends the elbows in the renderer only.
+Check the exposed cuff perimeter, backlighting and fringe at full size. Run
+`python tools/face-bridge/check_finish.py Before.vrm surface-output` for an independent
+reopen and matcap-off comparison of the bundled full profile.
+
 ## Reusable face styles
 
 Use the dependencies from [reference face fitting](#reference-face-fitting), Python 3.10+

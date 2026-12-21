@@ -95,6 +95,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   hair tones to existing strand shading. All strands sharing that material change together.
   The separate [VRM fitter](docs/face-bridge.md#portrait-fitting) adjusts upper lids, blinks and
   winks on compatible styled VRM 1.0 copies. Align the reference and rendered eye boxes first.
+  The Headset [hair and fabric pass](docs/face-bridge.md#hair-and-fabric-finish) adds fringe
+  highlights, ponytail sheen, painted folds and stitches to a VRM copy. Moving reflections need
+  MToon. Optional Neon feedback in the separate sculpt study sends art and renders externally.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared
