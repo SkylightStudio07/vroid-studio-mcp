@@ -106,6 +106,10 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   Headset add hair glints, static contact shading and colored MToon outlines to VRM copies.
   Contact shading uses background Blender and adjusts UVs within supported palette rows.
   The supplied profiles preserve face and eye materials.
+  The [cel pass](docs/face-bridge.md#cel-shading-and-projected-bangs) adds skin tones and
+  MToon shading to these copies. Use Cel.vrm for fixed fringe shadows or UnityBase.vrm
+  with [VertexCelLighting](docs/engine-handoff.md#vertex-cel-lighting) for directional
+  shadows and rim lighting. Tested on Unity 6 Built-in with D3D11.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

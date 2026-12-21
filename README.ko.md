@@ -107,6 +107,10 @@ Blender 렌더가 아닙니다. V49에서는 실행 상태·기존 데이터 보
   로즈와 헤드셋용 [채색 프로파일](docs/face-bridge.md#illustrated-hair-and-contact-shadows)은 VRM 복사본에
   머리 빛띠와 고정된 접촉 그림자, 부위별 MToon 윤곽색을 적용합니다. 그림자는 백그라운드에서 Blender로 계산하고
   지원하는 색상표의 같은 행 안에서 UV를 조정합니다. 두 프로파일 모두 얼굴과 눈 재질을 유지합니다.
+  후속 [셀 채색 도구](docs/face-bridge.md#cel-shading-and-projected-bangs)는 피부 혈색과 MToon 명암을 조절합니다.
+  고정된 앞머리 그림자에는 Cel.vrm을 사용하세요. UnityBase.vrm에
+  [VertexCelLighting](docs/engine-handoff.md#vertex-cel-lighting)을 붙이면 조명 방향에 따라 그림자와 림라이트가
+  바뀝니다. Unity 6 내장 렌더 파이프라인과 D3D11에서 확인했습니다.
 - **실험적 눈화장 편집** — 알파 채널을 명시적으로 교체하여 아이라인의 불투명도와 외곽 형태를
   바꾸고, RGBA 원본을 정확히 백업·복원합니다. 기본 아이라인·속눈썹·FacePaint 아이섀도의 편집,
   화면 변화, 저장 후 재열기를 검증했습니다. FacePaint를 편집 가능한 레이어로 준비할 때는 모델

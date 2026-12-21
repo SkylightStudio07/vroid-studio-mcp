@@ -55,6 +55,36 @@ pitch. The mixer writes inputs before UniVRM processes expressions. UniVRM's cli
 and binary rules still apply, and a clip can contain mouth or lid morphs. Avoid driving
 the same channels with another controller. Disabling restores previously owned inputs.
 
+### Vertex cel lighting
+
+Install the runtime package and UniVRM as above. Use the matching `UnityBase.vrm`
+from the [cel pass](face-bridge.md#cel-shading-and-projected-bangs). Add
+`VertexCelLighting` to the imported avatar root and assign a directional light
+to **Key Light** or set the scene sun. Enter Play Mode. The component uses
+the light direction, a face shading strength and a hair Fresnel rim control.
+Keep the supplied shader in the package Resources folder.
+
+The hidden shader draws the four skinned fringe submeshes into a 512-square
+light-space depth map, then composites their shadow into a 1024-square face
+target in UV space. It uses indexed material property blocks on the face and
+fringe. Disabling it restores the original blocks and frees both targets.
+Call `Release()` before replacing renderers or materials. Avoid other writers
+to those property blocks while active. This is an opt-in effect per avatar with
+per-frame draw cost. It requires the reviewed face UVs, humanoid eye bones,
+RHalf blending and the matching Rose or Headset submesh names. The baked
+`Cel.vrm` already contains a shadow and would double it. The current QA scope
+is Unity 6000.3.27f1 with UniVRM 0.131.5, Built-in rendering and D3D11.
+URP, HDR, animated head turns and other devices require separate checks.
+
+For a regression run, put the three UnityBase files under distinct names in
+`Assets/CelQA` of a disposable Built-in project. Copy `unity-check/CelCheck.cs`
+to `Assets/Editor`. Run Unity with `-batchmode -force-d3d11 -quit -projectPath
+<project> -executeMethod CelCheck.Run` and an active graphics device. The
+fixture sets project quality options, captures three identical frames, compares
+opposing projection directions under fixed lighting, checks material restoration
+and repeats at two intensities. See `CelResults` and the editor log for
+`CEL_SUCCESS`. The second lighting setup supplies the saved frames.
+
 ### Regression fixture
 
 In a disposable project with both packages installed, copy

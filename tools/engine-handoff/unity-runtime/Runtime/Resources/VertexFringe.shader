@@ -1,0 +1,81 @@
+Shader "Hidden/Skylight/VertexFringe"
+{
+    SubShader
+    {
+        Cull Off ZWrite Off ZTest Always
+        CGINCLUDE
+        #include "UnityCG.cginc"
+        float4 _AxisX, _AxisY, _AxisZ, _Origin, _HeadUp, _HeadRight;
+        float _Density, _FaceShade;
+        sampler2D _HairDepth;
+        struct Varyings {
+            float4 pos : SV_POSITION;
+            float3 projected : TEXCOORD0;
+            float2 uv : TEXCOORD1;
+            float2 local : TEXCOORD2;
+        };
+        float4 clipTexture(float2 uv) {
+            float2 clip = uv * 2 - 1;
+            #if UNITY_UV_STARTS_AT_TOP
+            clip.y = -clip.y;
+            #endif
+            return float4(clip, 0.5, 1);
+        }
+        Varyings projectHair(appdata_base v) {
+            Varyings o;
+            float3 d = mul(unity_ObjectToWorld, v.vertex).xyz - _Origin.xyz;
+            o.projected = float3(dot(d,_AxisX.xyz),dot(d,_AxisY.xyz),dot(d,_AxisZ.xyz)) + 0.5;
+            o.pos = clipTexture(o.projected.xy);
+            o.uv = v.texcoord.xy;
+            o.local = float2(dot(d,_HeadRight.xyz),dot(d,_HeadUp.xyz));
+            return o;
+        }
+        Varyings projectFace(appdata_base v) {
+            Varyings o = projectHair(v);
+            o.pos = clipTexture(o.uv);
+            return o;
+        }
+        ENDCG
+        Pass
+        {
+            Blend One One
+            BlendOp Max
+            CGPROGRAM
+            #pragma target 3.5
+            #pragma vertex projectHair
+            #pragma fragment depthFragment
+            float4 depthFragment(Varyings i) : SV_Target { return i.projected.zzzz; }
+            ENDCG
+        }
+        Pass
+        {
+            Blend DstColor Zero
+            ColorMask RGB
+            CGPROGRAM
+            #pragma target 3.5
+            #pragma vertex projectFace
+            #pragma fragment skinFragment
+            float4 skinFragment(Varyings i) : SV_Target {
+                float2 uv = i.projected.xy;
+                float2 face = float2(abs(i.uv.x-.5),1-i.uv.y);
+                float guard = smoothstep(.008,.054,face.x) * smoothstep(.417,.454,face.y)
+                            * (1-smoothstep(.591,.624,face.y));
+                float allowed = (1-guard) * smoothstep(-.009,.013,i.local.y);
+                float shade = 0;
+                [unroll] for (int x=-1; x<=1; ++x)
+                [unroll] for (int y=-1; y<=1; ++y) {
+                    float z = tex2D(_HairDepth,uv+float2(x,y)*.003).r;
+                    float delta = (z-i.projected.z)*.48;
+                    shade += smoothstep(.0003,.002,delta)*(1-smoothstep(.035,.066,delta));
+                }
+                float facing = smoothstep(-.02,.04,i.local.x*_HeadRight.w);
+                float tone = _Density * shade/9 + _FaceShade * facing * abs(_HeadRight.w);
+                #ifndef UNITY_COLORSPACE_GAMMA
+                tone *= 1.85;
+                #endif
+                return float4(1-allowed*tone*float3(.07,.216,.186),1);
+            }
+            ENDCG
+        }
+    }
+}

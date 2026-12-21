@@ -44,7 +44,7 @@ try {
           mm=1000.*position;
           gl_Position=vec4(uv*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);
         }`);
-      if(!['silk','crown','tail','top','denim','sleeve','cuff','matcap','transfer','reflection','glints','palette','cloth','ponytail'].includes(job.group))
+      if(!['silk','crown','tail','top','denim','sleeve','cuff','matcap','transfer','reflection','glints','palette','cloth','ponytail','face','body'].includes(job.group))
         throw Error('Unsupported group');
       attach(gl.FRAGMENT_SHADER,'#version 300 es\n#define '+job.group.toUpperCase()+'\n'+fragment);
       gl.linkProgram(program);
@@ -64,7 +64,7 @@ try {
       gl.drawArrays(gl.TRIANGLES,0,3);
       if(job.points) {
         gl.uniform1i(location('mesh'),1);
-        for(const [i,values] of [job.uv,job.source||job.uv,job.points].entries()){
+        for(const [i,values] of [job.uv,job.light||job.source||job.uv,job.points].entries()){
           gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
           gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(values),gl.STATIC_DRAW);
           gl.vertexAttribPointer(i,i===2?3:2,gl.FLOAT,false,0,0);
@@ -90,7 +90,9 @@ try {
       const png=output.toDataURL().split(',')[1];
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       return png;
-    },{job,controls,source,fragment: ['glints','palette','cloth','ponytail'].includes(job.group)
+    },{job,controls,source,fragment: ['face','body'].includes(job.group)
+      ?readFileSync(new URL('./cel.frag', import.meta.url),'utf8')
+      :['glints','palette','cloth','ponytail'].includes(job.group)
       ?readFileSync(new URL('./illustration.frag', import.meta.url),'utf8')
       :job.group==='transfer'||job.group==='reflection'
       ?readFileSync(new URL('./transfer.frag', import.meta.url),'utf8'):fragment});

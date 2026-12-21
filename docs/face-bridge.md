@@ -301,6 +301,38 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Cel shading and projected bangs
+
+Start with the matching fourth-pass Rose (Stage or Basic) or Headset copy. Use the
+same dependencies as the illustration pass, including Blender for the shadow rays.
+Supply a new output folder and an optional matched camera with a `hair` view.
+
+```sh
+python tools/face-bridge/cel.py Illustrated.vrm tools/face-bridge/render/rose-cel.json rose-cel --camera review.json
+python tools/face-bridge/cel.py Illustrated.vrm tools/face-bridge/render/headset-cel.json headset-cel --blender /path/to/blender
+```
+
+Each profile blends MToon shading thresholds and shadow colors by `cel`, applies
+`blush` to cheeks, nose and exposed skin near selected joints, and projects
+the bangs along `light` (rest coordinates, positive Z towards the face camera).
+The three strengths `cel`, `blush` and `shadow` range from zero to one. Shade triplets
+are linear MToon factors. The supplied settings are individually tuned starting
+points. The pass expects a 1024-square native face, a 2048-square body, the named
+fringe groups and Vertex rest dimensions. UVs reused by gloves and tights make
+skin detection approximate. The shader restricts the body tint to warm bright
+texels. It skips the eye strips on this face layout.
+
+Blender traces nine directions per face sample through four hair groups.
+WebGL applies the result to the face atlas. Both VRM files have the same cel
+materials and skin tint. `Cel.vrm` includes a fixed shadow and works in MToon
+viewers. `UnityBase.vrm` omits that layer for [Unity lighting](engine-handoff.md#vertex-cel-lighting).
+Use only one shadow source. No part of this pass updates VRoid or changes the mesh,
+UVs, rig, expressions or separate eye materials. The tool reopens both files and
+checks the original binary prefix, other material bindings, alpha, dark and cool
+body texels and protected eye rectangles. Check `checks.json` and compare the
+renders, especially hair tips, nose, elbow, glove and leg coverage. Texture pixel
+counts include hidden surfaces. They do not measure perceived change.
+
 ## Illustrated hair and contact shadows
 
 Run on a clean VRM 1.0 copy. This is an offline Face Bridge tool. It uses the same
