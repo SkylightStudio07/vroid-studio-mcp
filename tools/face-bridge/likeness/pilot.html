@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vertex · 블라인드 비교</title>
+<style>
+*{box-sizing:border-box}body{background:#11151d;color:#ecf0f6;font:15px/1.55 system-ui;margin:0}
+main{max-width:1240px;margin:auto;padding:1rem}header,section,footer,fieldset{display:flex;gap:12px;align-items:center}
+header,footer{justify-content:space-between;flex-wrap:wrap}h1{font-size:21px;margin:0}
+b,a,legend{color:#70e1c0}p{color:#b5bfd0;margin:8px 0}figure{margin:0;flex:1;min-width:0;text-align:center}
+canvas{width:100%;height:54vh;object-fit:contain;background:#fff;border-radius:8px;cursor:zoom-in}
+section.zoom{overflow:auto;align-items:start}section.zoom figure{min-width:580px}
+section.zoom canvas{height:auto;cursor:zoom-out}figcaption{padding:5px;font-weight:700}
+fieldset{border:1px solid #394352;border-radius:10px;margin:0;padding:7px 16px 12px;flex-wrap:wrap}
+label{white-space:nowrap;cursor:pointer}input{accent-color:#70e1c0}footer{margin:10px 0}
+button,#reason,a{font:inherit;padding:10px 14px;border-radius:8px;border:none}
+#reason{background:#252d3c;color:white;flex:1;min-width:180px}button,a{background:#70e1c0;color:#071b1c;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.45}#status{color:#ffc995}@media(max-width:660px){main{padding:10px}section{gap:4px}canvas{height:34vh}footer{gap:8px}fieldset{padding:7px 8px;gap:8px}}
+</style>
+<main><header><h1>블라인드 비교　<b id="count"></b></h1><span id="title"></span></header>
+<form id="survey" autocomplete="off">
+<p>원화와 더 닮은 쪽과 실제로 사용할 수 있는 쪽을 따로 골라 주세요. 이미지를 누르면 확대됩니다. 새로고침하면 처음부터 다시 시작합니다.</p>
+<section id="strip"><figure><figcaption>원화</figcaption><canvas></canvas></figure>
+<figure><figcaption>A</figcaption><canvas></canvas></figure><figure><figcaption>B</figcaption><canvas></canvas></figure></section>
+<footer>
+<fieldset><legend>원화에 더 가까운 쪽</legend>
+<label><input name="choice" type="radio" value="A" required>A</label>
+<label><input name="choice" type="radio" value="B">B</label>
+<label><input name="choice" type="radio" value="tie">차이 없음</label>
+<label><input name="choice" type="radio" value="unsure">판단 보류</label></fieldset>
+<fieldset><legend>채택 가능</legend>
+<label><input name="accept" type="radio" value="A" required>A만</label>
+<label><input name="accept" type="radio" value="B">B만</label>
+<label><input name="accept" type="radio" value="both">둘 다</label>
+<label><input name="accept" type="radio" value="neither">둘 다 어려움</label></fieldset>
+<input id="reason" aria-label="선택 이유" placeholder="이유 한 줄" maxlength="300" required pattern=".*\S.*">
+<button id="next" disabled>다음</button></footer></form>
+<p id="status" role="status"></p><a hidden id="save">내 응답 저장 · JSON</a></main>
+<script>
+const $=id=>document.getElementById(id);
+const titles={Rose5:'로즈 장비형',Basic5:'로즈 기본형 · 경봉 제외',Headset5:'헤드셋 · 렌치와 견장 도안 제외'};
+const views={match:'전신',hair:'얼굴',unity:'조명'};
+const pairs=[];
+for(const key of Object.keys(titles)) {
+  for(const view of Object.keys(views)){
+    const file=tag=>key+'/'+(view==='unity'?'unity-'+tag:tag+'-'+view);
+    pairs.push([key,view,file('before'),file('after')]);
+  }
+}
+pairs.push(['Rose5','match','Rose5/after-match','RoseNoBaton/after-match'],
+           ['Headset5','hair','Headset5/after-hair','HeadsetNoCup/after-hair'],
+           ['Rose5','hair','Rose4/before-hair','Rose4/after-hair']);
+for(let i=pairs.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [pairs[i],pairs[j]]=[pairs[j],pairs[i]];
+}
+const rows=[];
+let current;
+$('strip').onclick=()=>$('strip').classList.toggle('zoom');
+async function show(){
+  $('next').disabled=true;
+  $('strip').classList.remove('zoom');
+  const [key,view,...sides]=pairs[rows.length];
+  if(Math.random()<.5)sides.reverse();
+  current={key,view,A:sides[0],B:sides[1]};
+  $('title').textContent=titles[key]+'  /  '+views[view];
+  $('count').textContent=(rows.length+1)+' / '+pairs.length;
+  const images=await Promise.all([key+'/art',...sides].map(async path=>{
+    const img=new Image();img.src=path+'.png';await img.decode();return img;
+  }));
+  document.querySelectorAll('canvas').forEach((el,i)=>{
+    const img=images[i];
+    const [x,y,w,h]=i===0 && view!=='match'?(key==='Headset5'?[320,0,390,420]:[340,0,390,390]):[0,0,img.width,img.height];
+    el.width=w;el.height=h;el.getContext('2d').drawImage(img,-x,-y);
+  });
+  $('next').textContent=rows.length+1===pairs.length?'완료':'다음';
+  $('next').disabled=false;
+}
+function failed(){$('status').textContent='이미지를 열 수 없습니다. 압축을 모두 풀고 results 폴더에서 Pilot.html을 열어 주세요.'}
+$('survey').onsubmit=e=>{
+  e.preventDefault();if($('next').disabled)return;
+  const data=new FormData(e.target);
+  rows.push({...current,choice:data.get('choice'),accept:data.get('accept'),reason:$('reason').value.trim()});
+  e.target.reset();
+  if(rows.length<pairs.length){show().catch(failed);return}
+  $('survey').hidden=true;
+  $('status').textContent='12쌍 검수를 마쳤습니다. 응답은 이 기기에만 저장할 수 있습니다.';
+  const save=$('save');
+  save.href=URL.createObjectURL(new Blob([JSON.stringify({schema:1,study:'vertex-06',rows},null,2)],{type:'application/json'}));
+  save.download='Vertex-06-'+Date.now()+'.json';save.hidden=false;
+};
+show().catch(failed)
+</script></html>

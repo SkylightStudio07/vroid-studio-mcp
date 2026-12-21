@@ -301,6 +301,90 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Illustration comparison
+
+Use this offline check on two surface passes of the same VRM 1.0 avatar. The supplied
+profiles target the Vertex Rose Stage (`Rose.json`), Rose Basic and Headset fixtures.
+The original transparent art, VRMs and fitted cameras are private inputs. No app
+restart or server is required. Use Python 3.11+ and the renderer's Node and Chrome
+setup. With existing captures only the Python packages are needed.
+
+```sh
+python -m pip install numpy scipy pillow "scikit-image>=0.24,<0.27"
+npm ci --prefix tools/face-bridge/render --ignore-scripts
+python tools/face-bridge/likeness_capture.py Before.vrm review.json Rose4
+python tools/face-bridge/likeness_capture.py Cel.vrm review.json Rose5
+python tools/face-bridge/likeness.py tools/face-bridge/likeness/Rose.json Rose.png Rose4 Rose5 book/Rose5
+python tools/face-bridge/likeness_book.py book/index.json
+```
+
+Use new output paths. Before publishing, create a UTF-8 manifest in `book/index.json`.
+
+```json
+[{"path":"Rose5","title":"Rose Stage","before":"4","after":"5","note":"Baton and cuffs required."}]
+```
+
+Open `book/Review.html` locally with the case folders beside it. The Korean page
+includes raw and cropped views, toggleable mask overlays and links to `metrics.json`.
+Optional `unity-before.png` and `unity-after.png` files in each case are separate
+visual checks. Keep these paired under identical settings. The numerical comparison
+uses only the matched WebGL view. Keep the browser build and GPU environment fixed
+for both captures. Recorded renderer hashes cover the scene, runner and lockfile.
+
+### Inputs and interpretation
+
+- Use the cel review camera with a fitted humanoid pose in `views.match` and a
+  `views.hair` close-up. Capture copies the VRM, writes the reduced camera, freezes
+  the pose and waits for three identical frames. A final unfiltered pass assigns
+  IDs 1–254 to named materials including their outlines. Alpha cutouts and depth
+  remain active. Blended translucent layers can occlude pixels in this pass.
+  Shared material names cannot identify separate objects.
+- Profiles bind exact art bytes by SHA-256. Manually trace visible areas in original
+  pixel coordinates with the origin at top left. Supply flat x,y pairs per polygon.
+  `scope` is a half-open rectangle. Global `ignore` and local `exclude` polygons
+  apply to all three masks. `include` applies only to the reference with alpha at
+  least 128. Model pixels come from visible material IDs. Mark required equipment
+  explicitly. Basic omits the baton by design. Headset excludes the wrench and
+  replaced emblem. These first-pass annotations are approximate. Inspect their
+  overlays, particularly hair over the earcup and the open cuffs, before drawing
+  conclusions. Unseen surfaces remain unmeasured.
+- Compare visible recall, intersection over union, extra area, lost pixels and
+  symmetric mean boundary distance in pixels. Required items with no visible
+  pixels in scope are flagged missing. Disjoint items are flagged displaced.
+  Losing at least 12 pixels and 3% of baseline coverage raises a separate warning.
+  Median and P90 CIEDE2000 use sRGB converted to Lab on the same three-way
+  intersection. Fewer than 128 pixels or 5% of the reference suppresses color.
+  Shadow share uses the reference lower quartile of lightness. Light spread
+  is P90 minus P10. Gradient P90 samples the eroded interior.
+- Projected mark errors include camera fit residuals. Jaw and fringe probes use
+  the lowest visible pixel per shared column in fixed windows. Highlight widths
+  count pixels above local median L* + 7. Occlusion and alignment affect all of
+  these proxies. A smaller color error alone cannot establish better likeness.
+- Capture hash or camera mismatches reject comparison. The CLI writes the report
+  and exits 2 on preservation issues including rig, geometry, expression,
+  original buffer prefix, resource table, eye material, protected face-atlas
+  strip or projected mark drift over 0.5 px. This conservative check assumes
+  the reviewed VRoid atlas and append-only surface pass. Inspect region warnings
+  separately even on exit 0. No model selection or file promotion is automatic.
+
+### Diagnostics and blind review
+
+Repeat `--omit-for-test MATERIAL` on the candidate capture to hide exact named
+materials in memory. Omit the Stage nightstick and dots together or the Headset
+acoustic cups. Keep diagnostic cases separate. Compare the same capture to itself
+as a zero-change control. Run `python -m unittest discover -s tools/face-bridge`
+with the dependencies above for synthetic coverage, color and integrity tests.
+
+For the Vertex fixture set, copy `tools/face-bridge/likeness/pilot.html` to
+`book/Pilot.html`. It expects Rose5, Basic5 and Headset5 with both Unity PNGs,
+RoseNoBaton and HeadsetNoCup with the corresponding fifth-pass omission as
+candidate, and Rose4 as the self-comparison. The 12 pairs randomize order and
+sides, including three lighting pairs. Open it before reading the labeled report.
+Download the response JSON after completion. Each row maps A and B to relative
+render names alongside preference, acceptance and reason. Reloading clears
+in-memory responses. No data leaves the browser. Multiple views share models.
+See the [calibration plan](likeness-evaluation-plan.md) before interpreting votes.
+
 ## Cel shading and projected bangs
 
 Start with the matching fourth-pass Rose (Stage or Basic) or Headset copy. Use the

@@ -15,6 +15,9 @@ const browser = await chromium.launch({
 try {
   for (const model of models) {
     const page = await browser.newPage({ serviceWorkers: 'block' });
+    if (settings.labelViews) page.on('console', msg => {
+      if (msg.type() === 'error') console.error(msg.text().slice(0,1200));
+    });
     await page.route('**/*', route => {
       const url = route.request().url();
       if (url === 'http://face.invalid/') return route.fulfill({
@@ -36,6 +39,15 @@ try {
         writeFileSync(model + '.' + name + '.bones.json', JSON.stringify(marks), {flag:'wx'});
       }
       writeFileSync(model + '.' + name + '.png', Buffer.from(png.split(',')[1], 'base64'), {flag:'wx'});
+    }
+    if (settings.labelViews) {
+      const labels = await page.evaluate(() => window.startLabels());
+      writeFileSync(model+'.labels.json',JSON.stringify(labels),{flag:'wx'});
+      for (const name of settings.labelViews) {
+        if (!Object.hasOwn(settings.views,name)) throw Error('Unknown label view');
+        const png = await page.evaluate(opts => window.capture(opts), settings.views[name]);
+        writeFileSync(model+'.'+name+'.ids.png',Buffer.from(png.split(',')[1],'base64'),{flag:'wx'});
+      }
     }
     console.log(model, count, 'expressions');
     await page.close();

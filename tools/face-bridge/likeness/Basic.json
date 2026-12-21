@@ -1,0 +1,446 @@
+{
+  "version": 1,
+  "case": "Basic",
+  "artSha256": "96469e32be4ee95ac2988863414da0784fb3a6fdc3466cc67bca8d9beb66ea14",
+  "size": [
+    1024,
+    1536
+  ],
+  "marks": {
+    "hips": [
+      576,
+      610
+    ],
+    "upperChest": [
+      565,
+      382
+    ],
+    "head": [
+      529,
+      229
+    ],
+    "rightUpperArm": [
+      412,
+      310
+    ],
+    "rightLowerArm": [
+      370,
+      511
+    ],
+    "rightHand": [
+      397,
+      367
+    ],
+    "leftUpperArm": [
+      613,
+      304
+    ],
+    "leftHand": [
+      731,
+      556
+    ],
+    "rightLowerLeg": [
+      414,
+      1014
+    ],
+    "rightFoot": [
+      322,
+      1351
+    ],
+    "leftLowerLeg": [
+      615,
+      981
+    ],
+    "leftFoot": [
+      576,
+      1310
+    ],
+    "rightIris": [
+      500,
+      150
+    ],
+    "leftIris": [
+      567,
+      160
+    ],
+    "leftSole": [
+      656,
+      1484
+    ],
+    "rightSole": [
+      258,
+      1513
+    ],
+    "crown": [
+      534,
+      21
+    ]
+  },
+  "ignore": [
+    {
+      "reason": "empty hand variant",
+      "polygon": [
+        338,
+        5,
+        382,
+        0,
+        442,
+        308,
+        399,
+        322
+      ]
+    },
+    {
+      "reason": "empty hand variant",
+      "polygon": [
+        424,
+        405,
+        467,
+        395,
+        489,
+        471,
+        443,
+        483
+      ]
+    }
+  ],
+  "regions": {
+    "face": {
+      "materials": [
+        "N00_000_00_Face_00_SKIN (Instance)"
+      ],
+      "scope": [
+        406,
+        36,
+        647,
+        254
+      ],
+      "include": [
+        [
+          457,
+          137,
+          471,
+          95,
+          518,
+          56,
+          513,
+          98,
+          526,
+          132,
+          544,
+          147,
+          591,
+          162,
+          583,
+          194,
+          564,
+          207,
+          533,
+          232,
+          507,
+          215,
+          477,
+          186,
+          455,
+          160
+        ]
+      ],
+      "exclude": [
+        [
+          467,
+          120,
+          531,
+          128,
+          532,
+          163,
+          470,
+          165
+        ],
+        [
+          540,
+          140,
+          595,
+          149,
+          594,
+          174,
+          550,
+          173
+        ],
+        [
+          524,
+          198,
+          554,
+          197,
+          553,
+          213,
+          524,
+          212
+        ]
+      ]
+    },
+    "hair": {
+      "materials": [
+        "N00_000_00_HairBack_00_HAIR (Instance)",
+        "FaceBridge_01_Nape_Lining",
+        "FaceBridge_02_Rose_Fringe",
+        "FaceBridge_03_Left_Curtain",
+        "FaceBridge_04_Right_Tuck",
+        "FaceBridge_05_Rose_Bob",
+        "FaceBridge_06_Veil_Tips",
+        "FaceBridge_07_Parting_Ink"
+      ],
+      "scope": [
+        393,
+        0,
+        650,
+        259
+      ],
+      "include": [
+        [
+          404,
+          0,
+          643,
+          0,
+          649,
+          245,
+          557,
+          245,
+          582,
+          193,
+          593,
+          164,
+          572,
+          155,
+          524,
+          153,
+          516,
+          112,
+          521,
+          56,
+          484,
+          92,
+          466,
+          140,
+          450,
+          136,
+          450,
+          174,
+          492,
+          224,
+          413,
+          222
+        ]
+      ],
+      "exclude": [],
+      "band": [
+        521,
+        77,
+        601,
+        115
+      ]
+    },
+    "torso": {
+      "materials": [
+        "N00_002_04_Tops_01_CLOTH (Instance)",
+        "FaceBridge_30_Waistcoat",
+        "FaceBridge_31_Breastplate",
+        "FaceBridge_33_Cummerbund",
+        "FaceBridge_34_Shoulder_Straps",
+        "FaceBridge_35_High_Collar",
+        "FaceBridge_37_Front_Utility"
+      ],
+      "scope": [
+        465,
+        290,
+        675,
+        538
+      ],
+      "include": [
+        [
+          486,
+          311,
+          618,
+          300,
+          684,
+          353,
+          675,
+          520,
+          529,
+          536,
+          499,
+          460
+        ]
+      ],
+      "exclude": []
+    },
+    "trousers": {
+      "materials": [
+        "N00_001_01_Bottoms_01_CLOTH (Instance)"
+      ],
+      "scope": [
+        366,
+        686,
+        718,
+        991
+      ],
+      "include": [
+        [
+          388,
+          872,
+          540,
+          879,
+          513,
+          983,
+          367,
+          972
+        ],
+        [
+          575,
+          702,
+          710,
+          681,
+          664,
+          955,
+          561,
+          940
+        ]
+      ],
+      "exclude": []
+    },
+    "boots": {
+      "materials": [
+        "FaceBridge_50_Leather_L",
+        "FaceBridge_50_Leather_R",
+        "FaceBridge_51_Tread_L",
+        "FaceBridge_51_Tread_R",
+        "FaceBridge_52_Cord_L",
+        "FaceBridge_52_Cord_R"
+      ],
+      "scope": [
+        190,
+        1250,
+        735,
+        1536
+      ],
+      "include": [
+        [
+          302,
+          1268,
+          381,
+          1268,
+          358,
+          1435,
+          316,
+          1540,
+          204,
+          1540,
+          230,
+          1446
+        ],
+        [
+          523,
+          1267,
+          617,
+          1267,
+          707,
+          1465,
+          698,
+          1509,
+          503,
+          1461
+        ]
+      ],
+      "exclude": []
+    },
+    "cuffs": {
+      "materials": [
+        "FaceBridge_42_Silver_Loops"
+      ],
+      "scope": [
+        428,
+        549,
+        593,
+        777
+      ],
+      "include": [
+        [
+          494,
+          572,
+          502,
+          573,
+          498,
+          595,
+          514,
+          607,
+          528,
+          604,
+          542,
+          581,
+          545,
+          570,
+          553,
+          575,
+          547,
+          600,
+          535,
+          615,
+          535,
+          633,
+          548,
+          645,
+          546,
+          673,
+          536,
+          687,
+          518,
+          697,
+          495,
+          688,
+          485,
+          667,
+          489,
+          645,
+          502,
+          631,
+          504,
+          617,
+          494,
+          604
+        ]
+      ],
+      "exclude": [
+        [
+          500,
+          641,
+          516,
+          639,
+          531,
+          645,
+          536,
+          661,
+          533,
+          674,
+          518,
+          686,
+          502,
+          678,
+          494,
+          664
+        ]
+      ],
+      "required": true
+    }
+  },
+  "jaw": [
+    506,
+    215,
+    556,
+    249
+  ],
+  "bangs": [
+    527,
+    108,
+    586,
+    191
+  ]
+}

@@ -5,7 +5,7 @@ import { VRMLoaderPlugin } from '@pixiv/three-vrm';
 const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setClearColor(0xffffff);
 
-window.loadFace = async ({ size, focus }) => {
+window.loadFace = async ({ size, focus, omitForTest=[] }) => {
   const [width, height] = size;
   renderer.setSize(width, height);
   const loader = new GLTFLoader();
@@ -14,10 +14,54 @@ window.loadFace = async ({ size, focus }) => {
   // Initialize MToon alpha cutoffs even when the review clock is stopped.
   for (const material of vrm.materials ?? []) material.update?.(0);
   const scene = new T.Scene();
+  if (omitForTest.length) {
+    const hidden = new Set();
+    vrm.scene.traverse(obj => {
+      if (!obj.isMesh) return;
+      for (const m of [obj.material].flat()) {
+        const name = m.name.replace(/ \(Outline\)$/, '');
+        if (omitForTest.includes(name)) {
+          m.visible = false;
+          hidden.add(name);
+        }
+      }
+    });
+    if (hidden.size !== omitForTest.length) throw Error('Unknown or repeated test omission');
+  }
   const sun = new T.DirectionalLight(0xfff7ed, 2.1);
   sun.position.set(.45, 1, 1);
   scene.add(vrm.scene, new T.HemisphereLight(0xfff9ff, 0xced7ff, 1.8), sun);
   const target = new T.Vector3(...focus);
+  let active = renderer;
+  // Final pass only. Keep skinning, morphs, depth, cutouts and outline extrusion.
+  window.startLabels = () => {
+    const labels = [];
+    const seen = new Set();
+    active = new T.WebGLRenderer({antialias:false, preserveDrawingBuffer:true});
+    active.setSize(width,height);
+    active.setClearColor(0);
+    scene.traverse(obj => {
+      if (!obj.isMesh) return;
+      for (const material of [obj.material].flat()) {
+        if (seen.has(material)) continue;
+        seen.add(material);
+        const label = material.name.replace(/ \(Outline\)$/, '');
+        if (!labels.includes(label)) labels.push(label);
+        const id = labels.indexOf(label)+1;
+        if (!label || id>254) throw Error('Label pass needs 1..254 named materials');
+        const compile = material.onBeforeCompile.bind(material);
+        material.onBeforeCompile = (shader, context) => {
+          compile(shader, context);
+          shader.fragmentShader = shader.fragmentShader.replace(/void\s+main\s*\(/,'void shadeOriginal(') +
+            '\nvoid main(){shadeOriginal(); gl_FragColor=vec4('+id+'.0/255.0,1.0,0.0,1.0);}';
+        };
+        material.customProgramCacheKey = () => 'label-'+material.uuid;
+        material.blending = T.NoBlending;
+        material.needsUpdate = true;
+      }
+    });
+    return labels;
+  };
   let posed = false;
   window.capture = ([yaw, pitch, expression, weight, scale, cx, cy, gaze, roll, pose, anchors={}]) => {
     if (pose || posed) {
@@ -69,8 +113,8 @@ window.loadFace = async ({ size, focus }) => {
     }
     let previous, count = 0;
     for (let i = 0; i < 30; i++) {
-      renderer.render(scene, cam);
-      const frame = renderer.domElement.toDataURL();
+      active.render(scene, cam);
+      const frame = active.domElement.toDataURL();
       count = frame === previous ? count + 1 : 1;
       if (count === 3) return frame;
       previous = frame;

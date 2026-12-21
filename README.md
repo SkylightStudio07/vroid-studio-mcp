@@ -110,6 +110,10 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   MToon shading to these copies. Use Cel.vrm for fixed fringe shadows or UnityBase.vrm
   with [VertexCelLighting](docs/engine-handoff.md#vertex-cel-lighting) for directional
   shadows and rim lighting. Tested on Unity 6 Built-in with D3D11.
+  The offline [illustration comparison](docs/face-bridge.md#illustration-comparison) shows
+  matched VRM renders, regional color differences, visible coverage and missing props.
+  The Rose and Headset examples require the original artwork and fitted cameras.
+  Artists choose the version after review.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

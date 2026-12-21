@@ -1,10 +1,11 @@
 # Illustration likeness evaluator proposal
 
-Design only. The current camera, cel and illustration tools have integrity checks.
-They have no calibrated likeness score. The next milestone is a repeatable regional
-comparison report for human review. Use the fourth and fifth passes of Rose Stage,
-Rose Basic and Headset as initial fixtures. Neon reviewed these examples and
-critiqued the proposed tests. Final selection remains with the artist.
+The [first offline implementation](face-bridge.md#illustration-comparison) covers
+regional measurements, material ID masks, preservation checks and a blind pilot page.
+The fourth and fifth passes of Rose Stage, Rose Basic and Headset are initial fixtures.
+Neon reviewed these examples and critiqued the proposed tests. The sections below
+remain design goals. Human calibration, additional holdouts and the full set of
+perturbations are pending. Final selection remains with the artist.
 
 ## 1. Pin what counts
 
