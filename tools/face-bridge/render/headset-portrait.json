@@ -1,0 +1,41 @@
+{
+  "art": [
+    327,
+    355,
+    424,
+    403
+  ],
+  "base": [
+    331,
+    355,
+    421,
+    403
+  ],
+  "hair": [
+    246,
+    165,
+    360,
+    311
+  ],
+  "strength": 0.58,
+  "shine": 5,
+  "fit": 0.8,
+  "tips": 0.73,
+  "materials": [
+    "FaceBridge_01_Fringe_Silk",
+    "FaceBridge_02_Hairline_Details",
+    "FaceBridge_03_Temple_Curls",
+    "FaceBridge_04_Locks_Over_Cups",
+    "FaceBridge_05_Wrapped_Crown",
+    "FaceBridge_06_Wheat_Parting",
+    "FaceBridge_15_Windfall_Body",
+    "FaceBridge_15_Windfall_Silhouette",
+    "FaceBridge_16_Undercurl_Body",
+    "FaceBridge_16_Undercurl_Silhouette",
+    "FaceBridge_17_Breeze_Body",
+    "FaceBridge_17_Breeze_Silhouette"
+  ],
+  "overrides": {"FaceBridge_06_Wheat_Parting": 0.22},
+  "warmth": -9,
+  "exposure": -16
+}

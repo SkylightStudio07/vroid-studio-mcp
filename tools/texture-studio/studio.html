@@ -31,7 +31,7 @@ fieldset{border:0;min-width:0;padding:0;margin:0}fieldset[disabled]{opacity:.65;
 <div class="row actions"><div class="row"><button id="add">+ 구간 나누기</button><button id="remove">점 줄이기</button><button id="flip">좌우 뒤집기</button><button id="reset">배치 초기화</button></div>
 <label style="display:flex"><input type="checkbox" id="guide" checked>가이드 표시</label></div>
 <section><aside>
-<label>추출 방식<select id="mode"><option value="color">전체 색상</option><option value="ink">어두운 선</option><option value="light">하이라이트</option><option value="iris">홍채 재구성</option></select></label>
+<label>추출 방식<select id="mode"><option value="color">전체 색상</option><option value="ink">어두운 선</option><option value="light">하이라이트</option><option value="iris">홍채 재구성</option><option value="lash">윗속눈썹 추출</option><option value="hair">헤어 채색</option></select></label>
 <label>투명도 처리<select id="alpha"><option value="preserve">기존 영역 유지</option><option value="over">위에 덧칠</option><option value="replace">영역 교체</option></select></label>
 <label><span>강도　<output id="opacityN"></output></span><input id="opacity" type="range" value="100"></label>
 <label><span>경계 흐림　<output id="featherN"></output></span><input id="feather" type="range" min="0" max="64" value="2"></label>
@@ -44,19 +44,32 @@ fieldset{border:0;min-width:0;padding:0;margin:0}fieldset[disabled]{opacity:.65;
 <label><span>동공 세로 비율　<output id="aspectN"></output></span><input id="aspect" type="range" min="50" max="250" value="165"></label>
 <label><span>반사광　<output id="glintN"></output></span><input id="glint" type="range" max="20" value="8"></label>
 <span style="grid-column:span 2"><label style="display:flex"><input type="checkbox" id="pair"> 양쪽 홍채 자동 맞춤</label>원화에서 홍채만 선택하세요. <span id="palette" style="display:flex;gap:4px;margin-top:6px"></span></span>
+</aside>
+<aside id="lash" style="display:none">
+<label><span>선 두께　<output id="weightN"></output></span><input id="weight" type="range" min="45" max="180" value="100"></label>
+<label><span>끝 길이　<output id="tipsN"></output></span><input id="tips" type="range" min="0" max="180" value="90"></label>
+<label style="display:flex"><input id="reverse" type="checkbox">바깥쪽이 왼쪽</label>
+<span style="grid-column:span 3">한쪽 눈을 위아래 피부가 살짝 보이게 사각형으로 잡으세요. 눈썹은 제외하세요. 오른쪽에서 아이라인에 맞춰 주세요.</span>
+</aside>
+<aside id="hair" style="display:none">
+<label><span>반사광 밝기　<output id="shineN"></output></span><input id="shine" type="range" min="-80" max="80" value="0"></label>
+<label><span>색온도 보정　<output id="warmthN"></output></span><input id="warmth" type="range" min="-35" max="35" value="0"></label>
+<button id="whole">레이어 전체 선택</button>
+<span style="grid-column:span 3">원화에서 그림자와 반사광이 함께 있는 머리 영역을 선택하세요. 기존 가닥의 명암을 따라갑니다. 공유 재질은 다른 가닥도 바뀝니다.</span>
 </aside></section>
 <p class="hint">양쪽의 같은 번호를 맞추세요. 빈 곳을 드래그하면 새 영역을 그립니다. 휠로 확대하고 우클릭 드래그로 이동합니다. <br>‘기존 영역 유지’는 투명도를 보존합니다. ‘영역 교체’는 추출되지 않은 부분을 지울 수 있습니다. 앱에 적용한 뒤 모델은 따로 저장하세요.</p>
 <div class="row"><span id="stats"></span><div class="row"><button disabled id="restore">직전 적용 복구</button><button class="dark" id="preview">후보 만들기</button><button class="primary" disabled id="apply">앱에 적용</button></div></div>
 </fieldset><p id="message" role="status"></p></main>
 <script>
 'use strict';
+/* portrait-library */
 const $=id=>document.getElementById(id);
 const say=(text,err=false)=>{$('message').textContent=text;$('message').className=err?'err':''};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rect=(x,y,r,b,n)=>Array.from({length:n},(_,i)=>{const u=x+(r-x)*i/(n-1);return [u,y,u,b]});
-let current, candidate, after, reference, comparing=false, busy=false;
+let current, candidate, after, reference, comparing=false, busy=false, traced;
 function clear(){
-  after=candidate=null; comparing=false;
+  after=candidate=traced=null; comparing=false;
   $('apply').disabled=$('compare').disabled=true;$('title').textContent='02　현재 레이어';
   $('stats').textContent='';$('palette').replaceChildren();redraw();
 }
@@ -84,7 +97,13 @@ function pane(id){
     drag={x,y,pan:e.button!==0||e.shiftKey,start:[e.offsetX,e.offsetY],origin:p.pan};
     if(!drag.pan){
       let best=13;
-      p.points.forEach(row=>[0,2].forEach(k=>{
+      if(useBox(p)){
+        const [l,t,r,b]=bounds(p.points);
+        for(const a of [l,r])for(const v of [t,b]){
+          const d=Math.hypot(a-x,v-y)*p.scale;
+          if(d<best){best=d;drag.x=a===l?r:l;drag.y=v===t?b:t}
+        }
+      }else p.points.forEach(row=>[0,2].forEach(k=>{
         const d=Math.hypot(row[k]-x,row[k+1]-y)*p.scale;
         if(d<best){best=d;drag.row=row;drag.k=k}
       }));
@@ -106,6 +125,7 @@ function pane(id){
   return p;
 }
 const src=pane('src'),dst=pane('dst');
+function useBox(p){return $('mode').value==='hair'||($('mode').value==='lash'&&p===src)}
 function draw(p){
   const c=p.c, w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio;
   c.width=w*d;c.height=h*d;
@@ -116,7 +136,23 @@ function draw(p){
   const x=p.x=(w-img.width*s)/2+p.pan[0], y=p.y=(h-img.height*s)/2+p.pan[1];
   g.imageSmoothingEnabled=s<3;g.drawImage(img,x,y,img.width*s,img.height*s);
   $(p.id+'Info').textContent=img.width+' × '+img.height;
+  if(p===src && traced && !comparing){
+    const [x0,y0,x1,y1]=traced.box;
+    for(const a of [0,1]){
+      g.strokeStyle=a?'#f49341':'#14d8c3';g.lineWidth=1.6;g.beginPath();
+      traced.top.forEach((v,i)=>g.lineTo(x+s*(x0+i*(x1-x0)/16),y+s*(y0+(v+a*traced.width[i])*(y1-y0))));
+      g.stroke();
+    }
+  }
   if(!$('guide').checked||comparing)return;
+  if(useBox(p)){
+    const [a,b,r,t]=bounds(p.points);
+    g.strokeStyle='#55f1d7';g.lineWidth=1.5;g.strokeRect(x+a*s,y+b*s,(r-a)*s,(t-b)*s);
+    for(const u of [a,r])for(const v of [b,t]){
+      g.fillStyle='#55f1d7';g.beginPath();g.arc(x+s*u,y+s*v,5,0,Math.PI*2);g.fill();
+    }
+    return;
+  }
   g.shadowColor='#0009';g.shadowBlur=3;g.lineWidth=1.5;g.strokeStyle='#50dbc6';
   if(p===dst && $('pair').checked && eyes){
     for(const [a,b,r,t] of eyes)g.strokeRect(x+s*a,y+s*b,(r-a)*s,(t-b)*s);
@@ -161,8 +197,11 @@ function irisBounds(){
   if(bounds.some(([x,y,r,b])=>r-x<8||b-y<8)||bounds[0][2]>=bounds[1][0])return null;
   return bounds;
 }
-const percentages=['opacity','rim','pupil','aspect','glint'];
-const numbers=[...percentages,'feather','low','high'];
+const percentages=['opacity','rim','pupil','aspect','glint','weight','tips'];
+const numbers=[...percentages,'feather','low','high','shine','warmth'];
+$('whole').onclick=()=>{
+  if(dst.img){dst.points=rect(0,0,dst.img.width,dst.img.height,src.points.length||2);$('guide').checked=true;clear()}
+};
 function update(){
   for(const name of numbers)$(name+'N').textContent=$(name).value+(percentages.includes(name)?'%':name==='feather'?' px':'');
   const iris=$('mode').value==='iris';
@@ -172,13 +211,15 @@ function update(){
     if(!eyes){$('pair').checked=false;say('좌우로 분리된 두 홍채가 필요합니다.',true)}
     else $('guide').checked=true;
   }
-  $('iris').style.display=iris?'grid':'none';
-  if(iris)$('alpha').value='preserve';
-  $('alpha').disabled=iris;
-  $('low').disabled=$('high').disabled=iris||$('mode').value==='color';clear();
+  const mode=$('mode').value;
+  for(const id of ['flip','add','remove'])$(id).disabled=mode==='hair';
+  for(const type of ['iris','lash','hair'])$(type).style.display=mode===type?'grid':'none';
+  if(iris||mode==='hair')$('alpha').value='preserve';
+  $('alpha').disabled=iris||mode==='hair';
+  $('low').disabled=$('high').disabled=!['ink','light'].includes(mode);clear();
 }
-for(const name of [...numbers,'mode','alpha','pair'])$(name).oninput=update;
-function mapping(){return {source:src.points,target:$('pair').checked?rect(...eyes[0],src.points.length):dst.points,
+for(const name of [...numbers,'mode','alpha','pair','reverse'])$(name).oninput=update;
+function mapping(){return {source:src.points,reverse:$('reverse').checked,target:$('pair').checked?rect(...eyes[0],src.points.length):dst.points,
   second_target:$('pair').checked?rect(...eyes[1],src.points.length):undefined,mode:$('mode').value,alpha:$('alpha').value,
   ...Object.fromEntries(numbers.map(k=>[k,+$(k).value/(percentages.includes(k)?100:1)]))}}
 function run(fn){return async()=>{
@@ -229,16 +270,43 @@ $('refresh').onclick=run(async()=>{
   if(!ts.length)throw Error('편집할 모델을 먼저 여세요.');await layers();
 });
 $('target').onchange=run(layers);$('layer').onchange=run(select);
+function raw(p){
+  const c=document.createElement('canvas');c.width=p.img.width;c.height=p.img.height;
+  const g=c.getContext('2d');g.drawImage(p.img,0,0);return g.getImageData(0,0,c.width,c.height);
+}
+function bounds(rows){
+  const x=rows.flatMap(r=>[r[0],r[2]]),y=rows.flatMap(r=>[r[1],r[3]]);
+  return [Math.floor(Math.min(...x)),Math.floor(Math.min(...y)),Math.ceil(Math.max(...x)),Math.ceil(Math.max(...y))];
+}
+function projection(m){
+  if(!['hair','lash'].includes(m.mode))return {mapping:m,png:reference};
+  const box=bounds(m.source),img=raw(src);
+  let raster,target=m.target;
+  if(m.mode==='lash'){
+    traced=Portrait.trace(img,box);
+    raster=Portrait.lash(traced,m.weight,m.tips,m.reverse);
+    if(m.source[0][0]>m.source.at(-1)[0])target=target.slice().reverse();
+  }else{
+    const region=bounds(m.target);
+    const palette=Portrait.palette(img,box).map(([r,g,b])=>[r+m.warmth,g,b-m.warmth]);
+    raster=Portrait.hair(raw(dst),region,palette,1,m.shine);
+    target=rect(...region,2);
+  }
+  const c=document.createElement('canvas');c.width=raster.width;c.height=raster.height;
+  c.getContext('2d').putImageData(raster,0,0);
+  return {mapping:{mode:'color',source:rect(0,0,c.width,c.height,target.length),target,
+    alpha:m.alpha,opacity:m.opacity,feather:m.feather},recipe:m,png:c.toDataURL().slice(png.length)};
+}
 $('preview').onclick=run(async()=>{
   clear();if(!current||!reference)throw Error('원화와 레이어가 모두 필요합니다.');
-  const j=await api('preview',{ticket:current.ticket,png:reference,mapping:mapping()});
+  const j=await api('preview',{ticket:current.ticket,...projection(mapping())});
   after=await image(png+j.png);candidate=j.candidate;
   $('compare').disabled=false;$('apply').disabled=!j.changed_pixels;$('title').textContent='02　적용 전 후보';
   $('stats').textContent='변경 '+j.changed_pixels.toLocaleString()+' px　·　투명도 변경 '+j.alpha_changes.toLocaleString()+' px';
   for(const color of j.palette||[]){
     const swatch=document.createElement('span');swatch.style.cssText='flex:1;height:16px;border-radius:3px';swatch.style.background=color;swatch.title=color;$('palette').append(swatch);
   }
-  $('guide').checked=false;redraw();say(j.texture_path);
+  $('guide').checked=false;redraw();say((traced?'선 검출 열 '+Math.round(traced.confidence*100)+'% · ':'')+j.texture_path);
 });
 $('compare').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);comparing=true;redraw()};
 $('compare').onlostpointercapture=()=>{comparing=false;redraw()};
@@ -255,7 +323,7 @@ $('load').onchange=run(async()=>{
   if(![m.source,m.target].every(rows=>Array.isArray(rows)&&rows.length>=2&&rows.length<=16&&rows.every(r=>Array.isArray(r)&&r.length===4&&r.every(Number.isFinite)))||m.source.length!==m.target.length)throw Error('배치 형식을 확인하세요.');
   src.points=m.source;dst.points=m.target;
   for(const k of [...numbers,'mode','alpha'])if(m[k]!=null)$(k).value=percentages.includes(k)?100*m[k]:m[k];
-  $('pair').checked=!!m.second_target;$('guide').checked=true;say('배치를 불러왔습니다.');update();
+  $('reverse').checked=!!m.reverse;$('pair').checked=!!m.second_target;$('guide').checked=true;say('배치를 불러왔습니다.');update();
 });
 update();$('refresh').click();
 </script></html>

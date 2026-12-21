@@ -91,6 +91,10 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   Match points to transfer colors, ink or highlights, or reconstruct irises from sampled colors.
   Paired fitting expects separate left/right iris regions. Set glint to zero for a separate highlight
   layer. Preview, apply and **Save As**. Eye geometry stays intact and material tint still applies.
+  Trace the dark upper lash in a selected eye box and adjust thickness and tip length, or map five
+  hair tones to existing strand shading. All strands sharing that material change together.
+  The separate [VRM fitter](docs/face-bridge.md#portrait-fitting) adjusts upper lids, blinks and
+  winks on compatible styled VRM 1.0 copies. Align the reference and rendered eye boxes first.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

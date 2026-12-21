@@ -41,7 +41,8 @@ try {
       for (const [key, value] of Object.entries(params)) {
         const loc = gl.getUniformLocation(program, key);
         if (loc === null) throw Error('Unknown iris parameter ' + key);
-        if (Array.isArray(value)) gl.uniform3fv(loc, value);
+        if (key === 'lashWidths') gl.uniform1fv(loc, value);
+        else if (Array.isArray(value)) gl.uniform3fv(loc, value);
         else gl.uniform1f(loc, value);
       }
       gl.drawArrays(gl.TRIANGLES, 0, 3);

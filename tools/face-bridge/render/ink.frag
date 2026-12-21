@@ -6,6 +6,7 @@ uniform vec3 honey, sand, plum, ink, rim;
 uniform float radius, pupilWidth, pupilHeight, pupilY, ringWidth, glint;
 uniform float lashWeight, stockLayout;
 uniform vec3 creaseColor;
+uniform float traceStrength, lashWidths[17], lashTips;
 out vec4 color;
 
 float cover(float d) {
@@ -24,6 +25,7 @@ vec4 iris(vec2 uv) {
     pigment += vec3(4.,5.,7.)*smoothstep(.1,.42,y);
     pigment = mix(pigment,vec3(149.,110.,118.),.74*(1.-smoothstep(-.25,.06,y-.24*x*x)));
     pigment = mix(pigment,plum,.83*(1.-smoothstep(-.38,-.29,y-.12*x*x)));
+    pigment = mix(pigment,plum,.34*traceStrength*(1.-smoothstep(-.20,.06,y-.12*x*x)));
     pigment = mix(pigment,mix(ink,rim,smoothstep(-.02,.75,y)),cover(border-edge));
     vec2 p = vec2((x+.098)/pupilWidth,(uv.y-pupilY)/pupilHeight);
     p.x *= 1.+.20*p.y;
@@ -44,8 +46,20 @@ vec4 liner(vec2 uv) {
     float top = max(.432-.59*s,.222+.066*s);
     top += .050*clamp((s-.71)/.18,0.,1.)-.047*smoothstep(.89,1.,s);
     if (lashWeight > 0.) top = .436-(.436-top)*lashWeight;
+    float z = s*16.;
+    int k = min(int(z),15);
+    float weight = mix(lashWidths[k],lashWidths[k+1],z-float(k));
+    top = mix(top,.436-(.436-top)*weight,traceStrength);
     float bottom = .447+.012*smoothstep(.72,.92,s)-.158*smoothstep(.87,1.,s);
     float stroke = cover(max(top-v,v-bottom))*cover(u-.403);
+    float tapered = 0.;
+    for(int i=0;i<2;i++){
+        float start = .76+float(i)*.07;
+        float q = clamp((s-start)/.112,0.,1.);
+        float d = abs(v-(.354-.093*q+.012*float(i)))-.018*(1.-q);
+        tapered = max(tapered,cover(d)*step(start,s)*(1.-step(1.,q)));
+    }
+    stroke = max(stroke, tapered*lashTips);
     // Keep the short fold and higher orbital crease independent of the lash.
     vec3 red = vec3(141.,33.,44.);
     vec3 tint = mix(ink,red,.49+.5*smoothstep(.72,1.,s)+.43*(1.-smoothstep(.0,.22,s)));
@@ -65,6 +79,7 @@ vec4 liner(vec2 uv) {
     float alpha = max(max(stroke,tick),max(wing,lower));
     tint = mix(tint,rim,down*.52);
     tint += vec3(74.,33.,36.)*smoothstep(.12,.33,s)*(1.-smoothstep(.6,.87,s))*cover(abs(v-top-.084)-.020);
+    tint = mix(tint,red,traceStrength*.41*cover(abs(bottom-v)-.025)*smoothstep(.04,.35,s));
     tint = mix(tint,vec3(96.,41.,34.),.89*lower);
     tint = mix(tint,vec3(138.,64.,65.),tick*(1.-lower));
     float waterline = cover(abs(v-lowerDepth-.004)-.006)*smoothstep(.139,.18,u)*(1.-smoothstep(.24,.286,u));

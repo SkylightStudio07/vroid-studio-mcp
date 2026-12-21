@@ -854,6 +854,34 @@ with the preview revision and permits alpha replacement only when the preview re
 alpha changes. Restore reverts the last studio import in the same live session. Re-read
 the layer after editing in another client. Use Save As in the app for persistence.
 
+Two additional browser modes preprocess the source locally. Their saved recipes belong
+in the studio's mapping loader. The server records the resulting `color` mapping under
+`projection` and the derived input PNG by hash. Keep the original art for reuse.
+
+* **윗속눈썹 추출** traces a dark upper lash inside the bounding rectangle selected on
+  the source. Select a single eye with some skin above and below, excluding the brow.
+  The tool follows a continuous dark path across the upper 64% of the box. It measures
+  17 smoothed height and thickness samples. The reported percentage counts supported
+  columns, not likeness. Check the two colored guide curves. Stray bangs and the
+  pupil can disturb the path. Set **바깥쪽이 왼쪽** if the temple is on the left in
+  the source. Tip length controls synthesized taper accents. Use zero for no accents.
+  Adjust the destination strip to match the liner atlas. Preserve alpha for recoloring,
+  use **위에 덧칠** for additional coverage. A layer with no supporting mesh cannot
+  extend the 3D silhouette.
+* **헤어 채색** samples five tones from a hair rectangle containing the base, shadow and
+  highlight. It maps these onto the luminance distribution inside the destination
+  rectangle. Select a main or shade texture, never a normal map. The region must have
+  some existing contrast. Adjust highlight brightness, temperature and opacity. Alpha
+  stays fixed. All strands using that shared material are affected. Native tint still
+  applies. Copy the hair material first if only one group should change.
+
+For the live regression fixture use a disposable app, an existing project with one
+brush hair material and the stock 1024×256 eyeline. Run
+`node tools/texture-studio/check-portrait.mjs <new-directory> <fixture.vroid> <leveled.png> tools/face-bridge/render/headset-portrait.json`
+with the same dependencies as `check.mjs`. The test prepares hair, exercises both modes,
+restores, reapplies and verifies both layers after saving and reopening a new project.
+For exported VRM geometry see [portrait fitting](face-bridge.md#portrait-fitting).
+
 For MCP clients, `input_path` is a workspace RGBA PNG that may differ in size from the
 layer. Use a fresh workspace PNG as `output_path` and pass `mapping` as a JSON-encoded
 string. Example decoded mapping for the left half of an illustrative 1024×512 iris atlas:

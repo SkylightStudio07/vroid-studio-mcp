@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { readFile, writeFile } from 'node:fs/promises';
 
-const html = await readFile(new URL('studio.html', import.meta.url));
+const html = (await readFile(new URL('studio.html', import.meta.url), 'utf8'))
+  .replace('/* portrait-library */', await readFile(new URL('portrait.js', import.meta.url), 'utf8'));
 const key = randomUUID();
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 let sequence = 0;
@@ -63,7 +64,8 @@ async function action(name, body) {
     const result = await call('texture_project', {...ids,expected_revision,mapping,input_path:source,output_path:output});
     const png = await readFile(output);
     if (result.source_sha256 !== hash(input)) throw Error('Reference changed');
-    await writeFile(output+'.json', JSON.stringify({mapping:body.mapping, original, result}, null, 2), {flag:'wx'});
+    await writeFile(output+'.json', JSON.stringify({mapping:body.recipe||body.mapping,
+      projection:body.mapping, original, result}, null, 2), {flag:'wx'});
     candidate = {output, digest:hash(png), id:randomUUID(), result};
     return {...result, candidate:candidate.id, png:png.toString('base64')};
   }

@@ -249,6 +249,44 @@ candidate improves the baseline, the search reopens it and checks an identical r
 Inspect the review views before adoption, including blink, gaze, speech and high angles.
 Do not interpret a lower score as approval or as a general likeness metric.
 
+## Portrait fitting
+
+After the [reusable face style](#reusable-face-styles) pass, run the following on a copy
+with the same dependencies, plus Chrome and the adjacent `tools/texture-studio/portrait.js`.
+
+```sh
+python tools/face-bridge/portrait_fit.py Style.vrm leveled.png artist.json tools/face-bridge/render/headset-portrait.json portrait-output review.json
+```
+
+The included configuration is calibrated to the 660×648 Headset portrait and matching
+angled camera. Use the original style recipe for the iris and liner. The fitter rebakes
+those textures, including a deeper upper iris shadow. Do not use on unrelated eye artwork.
+Supply an unused output directory. Required views in the reviewed camera JSON are
+`front`, `angled`, `left`, `right`, `closed`, `half`, `gazeclose` and `wink`.
+The wink check expects the subject's left eye to close. Include `up` for visual review.
+
+* `art` and `base` are matched eye rectangles on the illustration and angled baseline.
+  Choose a visible eye running from nose at image left to temple at image right with
+  identical vertical alignment and scale in both crops. Each rectangle uses left, top,
+  exclusive right and bottom. The path detector looks for dark ink independent of iris
+  color. It does not find the face automatically. Inspect the 17 knots in `checks.json`.
+* `fit` scales the bounded height residual, applied symmetrically to the skin and liner.
+  The inner endpoint and wing are anchored. The solver backs off if any tested morph
+  endpoint flips a face triangle. Blink and wink deltas compensate for the new rest
+  position on the closed side. `tips` controls synthetic outer accents. Both take 0–1.
+* `hair` specifies a reference rectangle. List the exact Face Bridge hair material
+  names under `materials`. Recolor strength takes 0–1 with optional per-material
+  `overrides`. `warmth` (±35) shifts red against blue, `exposure` (±40) offsets the
+  sampled palette, and `shine` (±80) adjusts bright strands in 8-bit color units.
+  The tested assets use the same texture for base and shade. A separate shade map on
+  those parts would be replaced.
+
+Check the process exit status and `checks.json` before using `Portrait.vrm`. A failing
+run can leave files for diagnosis. The report compares mean absolute upper-edge and
+thickness errors in crop pixels at the 17 sample positions. Neither is an overall
+likeness score. Visibility checks use a hidden-iris control. Inspect the actual front,
+oblique, blink and upper views for contrast and clipping before selecting a candidate.
+
 ## Reusable face styles
 
 Use the dependencies from [reference face fitting](#reference-face-fitting), Python 3.10+
