@@ -55,6 +55,30 @@ pitch. The mixer writes inputs before UniVRM processes expressions. UniVRM's cli
 and binary rules still apply, and a clip can contain mouth or lid morphs. Avoid driving
 the same channels with another controller. Disabling restores previously owned inputs.
 
+### Ivory iris lighting
+
+Use the runtime package above with a reviewed [Ivory eye build](face-bridge.md#ivory-eye-finish).
+After UniVRM imports `Eyes.vrm`, add `VertexIrisLighting` to the avatar root.
+Assign one viewing camera and one directional key light. The defaults are
+`Camera.main` and `RenderSettings.sun`. Missing inputs or disabling the component
+restores the previous material property block. Use one owner of the iris slot.
+
+The component renders the shared iris function to a 1024 × 512 texture when the
+inputs change. It uses eye-local viewing and lighting directions and preserves the
+source alpha. Only the iris base and shade maps are overridden. Tune travel, gloss,
+lower light and radial detail in the inspector. The camera is shared across the frame,
+so simultaneous cameras see the same highlights. The setup check uses material names
+and size. Verify the specific paired-iris UV layout before adapting another avatar.
+
+For a batch check place the three VRMs as `Ivory.vrm`, `Open.vrm`, `Stage.vrm` under
+`Assets/EyeQA` in a disposable project, and copy `unity-check/IrisCheck.cs` to
+`Assets/Editor`. Run the editor with `-batchmode -force-d3d11 -quit -executeMethod IrisCheck.Run`
+and graphics enabled. The check retries a missing prefab after shader import, compares
+stable renders at two light directions and a changed camera angle, sweeps the key
+through thirteen positions, and checks pixel-exact restoration. Look for
+`IRIS_SUCCESS` and `IrisResults/`. Tested with Unity 6000.3.27f1, the built-in
+render pipeline, D3D11 and UniVRM 0.131.5.
+
 ### Vertex cel lighting
 
 Install the runtime package and UniVRM as above. Use the matching `UnityBase.vrm`

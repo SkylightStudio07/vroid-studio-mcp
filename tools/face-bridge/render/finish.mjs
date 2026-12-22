@@ -5,13 +5,14 @@ import { join } from 'node:path';
 const root = process.argv[2];
 const lineGroups = ['portrait','contour','strands','neck'];
 const sharedGroups = ['irisInk','skinInk','hairInk','fabricInk','armorInk'];
+const eyeGroups = ['eyeIris','eyeWhite','eyeLiner'];
 const fragment = readFileSync(new URL('./finish.frag', import.meta.url), 'utf8');
 const {jobs, controls} = JSON.parse(readFileSync(join(root,'jobs.json'),'utf8'));
 const browser = await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});
 try {
   const page = await browser.newPage();
   for (const job of jobs) {
-    if (![...sharedGroups,...lineGroups,'silk','crown','tail','top','denim','sleeve','cuff','matcap','transfer','reflection','glints','palette','cloth','ponytail','face','body'].includes(job.group))
+    if (![...eyeGroups,...sharedGroups,...lineGroups,'silk','crown','tail','top','denim','sleeve','cuff','matcap','transfer','reflection','glints','palette','cloth','ponytail','face','body'].includes(job.group))
       throw Error('Unsupported group');
     const id = job.indices[0];
     const source = id < 0 ? null : readFileSync(join(root,id+'.png')).toString('base64');
@@ -92,7 +93,10 @@ try {
       const png=output.toDataURL().split(',')[1];
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       return png;
-    },{job,controls,source,fragment: sharedGroups.includes(job.group)
+    },{job,controls,source,fragment: eyeGroups.includes(job.group)
+      ?readFileSync(new URL('./eyes.frag', import.meta.url),'utf8').replace('// IRIS_LIBRARY',
+        readFileSync(new URL('../../engine-handoff/unity-runtime/Runtime/Resources/VertexIris.cginc', import.meta.url),'utf8'))
+      :sharedGroups.includes(job.group)
       ?readFileSync(new URL('./shared.frag', import.meta.url),'utf8')
       :lineGroups.includes(job.group)
       ?readFileSync(new URL('./lines.frag', import.meta.url),'utf8')

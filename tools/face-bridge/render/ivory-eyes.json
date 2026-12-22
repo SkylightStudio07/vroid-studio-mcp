@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "source": {
+    "Ivory": "72ed9decc6b6813889688b925f93d6a35a3d81afbfa37d79c2ddc23859cbe535",
+    "Open": "ee1bfc3856a0edb01ae5dcd8f6d306a6258fe166a099daba0e7c1ca38d9c5bd1",
+    "Stage": "62463c6ac0cb9c69ae5a9fbf04e534d4b466a428cfd5d7e3bff35ca4d0754487"
+  },
+  "art": "0461d5d3de7a89fca6a1126da5725b678d1253df41a49c01caa06db67b5a80d8",
+  "materials": [
+    "N00_000_00_EyeIris_00_EYE (Instance)",
+    "N00_000_00_EyeWhite_00_EYE (Instance)",
+    "N00_000_00_FaceEyeline_00_FACE (Instance)"
+  ],
+  "irisLight": 0.86,
+  "ink": 0.79,
+  "facets": 0.86,
+  "scleraShade": 0.68,
+  "gloss": 0.95
+}

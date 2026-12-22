@@ -301,6 +301,36 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Ivory eye finish
+
+Use the three approved input hashes from the [hair pass](#reference-guided-hair-flow).
+The offline tool uses Python with NumPy, SciPy and Pillow, Node.js, Chrome and the
+render package dependencies. Keep the runtime source tree alongside the tools.
+The WebGL bake and Unity lighting shader share `Runtime/Resources/VertexIris.cginc`.
+Use a fresh folder for each version.
+
+```sh
+npm ci --prefix tools/face-bridge/render --ignore-scripts
+python tools/face-bridge/eye_finish.py Ivory/Hair.vrm tools/face-bridge/render/ivory-eyes.json eyes
+python -c "import shutil; shutil.copyfile('Ivory/Hair.vrm', 'eyes/Before.vrm')"
+node tools/face-bridge/render/render.mjs tools/face-bridge/render/ivory-eye-camera.json eyes/Before.vrm eyes/Eyes.vrm
+python tools/face-bridge/review_eyes.py eyes
+```
+
+The profile names three UV0 materials in iris, sclera and liner order. The iris uses
+the specific paired oval layout of this avatar. Its violet shadow, pupil and catchlights
+are procedural. The two other layers use the existing color transitions and coverage.
+The input artwork hash documents the design source. No artwork is read at bake time.
+The writer checks source binary preservation, alpha and unrelated VRM data on reload.
+The review compares every pixel of the three material masks across fourteen views.
+Other material differences are reported separately. The two gaze views use the same
+scale. Iris mask centroid travel measures the visible response to bone rotation.
+
+The portable model carries a fixed highlight that follows the eye. Use the optional
+[Unity component](engine-handoff.md#ivory-iris-lighting) for a moving reflection.
+The eye pass preserves any existing gaps around the closed lids. At 1100 × 680 the
+reviewed blink and smile masks retain 2 and 69 sclera pixels respectively.
+
 ## Reference-guided hair flow
 
 Start with the three reviewed Ivory outputs of the [shared illustration pass](#shared-illustration-profile).

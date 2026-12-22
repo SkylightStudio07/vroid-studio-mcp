@@ -126,6 +126,10 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   The [hair flow tool](docs/face-bridge.md#reference-guided-hair-flow) fits the dark
   forelock and long hair span on those Ivory copies, sweeps locks along Blender Bézier
   curves and checks three rear spring chains. The mapping is specific to Ivory.
+  The [Ivory eye pass](docs/face-bridge.md#ivory-eye-finish) adds layered violet irises,
+  cool lid shadows and crimson liner while preserving gaze and blink geometry.
+  Optional [Unity eye lighting](docs/engine-handoff.md#ivory-iris-lighting) moves
+  reflections with a camera and directional light. Standard VRM reflections are fixed.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared
