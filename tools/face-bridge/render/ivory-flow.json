@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "art": "0461d5d3de7a89fca6a1126da5725b678d1253df41a49c01caa06db67b5a80d8",
+  "models": {
+    "Ivory": "dd8f4c6fee446f7f0906bc670c71e339e4a3780a206dc519ccd0d41ef7a84b4e",
+    "Open": "969dd7f295b7ab5fee496aa9e3e2ed962b3108ca916dd440b83af66f4b322b4b",
+    "Stage": "cac193cf3c7e0a935cfc72a761d23154ef545cf696e98dd9666d437f43d129f8"
+  },
+  "names": {
+    "12": "FaceBridge_02_Ivory_Fringe",
+    "13": "FaceBridge_03_Cheek_Bunches",
+    "15": "FaceBridge_05_Silk_Tips",
+    "16": "FaceBridge_06_Graphite_Ribbon",
+    "23": "FaceBridge_18_Centre_Cascade",
+    "24": "FaceBridge_18_East_Cascade",
+    "25": "FaceBridge_18_West_Cascade",
+    "26": "FaceBridge_19_Centre_Filament",
+    "27": "FaceBridge_19_East_Filament",
+    "28": "FaceBridge_19_West_Filament",
+    "32": "FaceBridge_22_Front_Plait"
+  },
+  "traceStart": [
+    489,
+    26
+  ],
+  "traceEnd": 152,
+  "anchor": [
+    506,
+    141
+  ],
+  "pixelScale": 3.26,
+  "renderAnchor": [
+    394,
+    536
+  ],
+  "strokeGain": 0.82,
+  "flares": [
+    0.17,
+    0.055
+  ],
+  "chains": [
+    "VI_Centre",
+    "VI_East",
+    "VI_West"
+  ]
+}

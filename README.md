@@ -123,6 +123,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   The offline [shared ink pass](docs/face-bridge.md#shared-illustration-profile) measures
   marked Rose and Headset illustrations and adjusts iris, skin, hair and clothing on
   reviewed Ivory VRM copies. It preserves the face mesh, liner and expressions.
+  The [hair flow tool](docs/face-bridge.md#reference-guided-hair-flow) fits the dark
+  forelock and long hair span on those Ivory copies, sweeps locks along Blender Bézier
+  curves and checks three rear spring chains. The mapping is specific to Ivory.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

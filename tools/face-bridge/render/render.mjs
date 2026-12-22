@@ -49,6 +49,10 @@ try {
         writeFileSync(model+'.'+name+'.ids.png',Buffer.from(png.split(',')[1],'base64'),{flag:'wx'});
       }
     }
+    if (settings.exerciseHair) {
+      const motion = await page.evaluate(() => window.exerciseHair());
+      writeFileSync(model+'.motion.json',JSON.stringify(motion),{flag:'wx'});
+    }
     console.log(model, count, 'expressions');
     await page.close();
   }

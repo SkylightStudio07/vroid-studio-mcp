@@ -301,6 +301,53 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Reference-guided hair flow
+
+Start with the three reviewed Ivory outputs of the [shared illustration pass](#shared-illustration-profile).
+Use the same Python, Node, Chrome and Blender prerequisites. Run the commands below once
+per edition in a fresh directory. The output stays separate from the selected model.
+
+```sh
+python tools/face-bridge/hair_flow.py Ivory/Styled.vrm Ivory.png tools/face-bridge/render/ivory-flow.json flow --blender blender
+python -c "import shutil; shutil.copyfile('Ivory/Styled.vrm', 'flow/Before.vrm')"
+node tools/face-bridge/render/render.mjs tools/face-bridge/render/ivory-flow-camera.json flow/Before.vrm flow/Hair.vrm
+python tools/face-bridge/review_hair.py flow
+```
+
+The adapter pins reference and input hashes. Its seed and eye alignment are marked by
+hand. The tracker follows contiguous dark runs near the previous center, smoothing the
+centers and widths. The shoulder band supplies a coarse lateral target from the 1st and
+99th percentiles of pale foreground columns, assuming one millimetre per reference
+pixel. This scale is an artistic calibration for this pose. Other clumps use authored
+offsets and taper profiles. A different hairstyle needs its own topology, landmarks,
+segmentation and camera calibration.
+
+Each source lock is a connected tube with two end caps ordered last. Graph distance
+from its root cap identifies rings. Blender samples Bézier guides and rotates the
+original cross-sections onto the new tangents. The new layers inherit UVs and skin
+weights from their matching tubes. The VRM writer appends geometry, recalculates
+normals and rebinds just the listed primitives. Textures, palettes and the baked
+forehead shadow stay as in the input. Face geometry, expression data, equipment and
+unrelated spring chains are checked on reload.
+
+`Hair.blend` contains the generated locks and a hidden guide collection for inspection.
+The meshes are baked snapshots. Editing a curve in the file does not update the VRM.
+Change the profile or shape rules and rerun the build to reproduce a variation.
+`guides.json` records the source indices, paths and cross-sections.
+
+The review command checks six material masks for newly covered iris pixels and
+requires a clean full blink. It measures the central graphite strip in the fixed
+trace view and main cascade span in the front view. The latter excludes stray tips.
+Use fresh, matching renders because masks are camera dependent. The metrics describe
+the fitted projections only. Inspect side, crown and rear views separately.
+
+The optional `exerciseHair` render setting runs a deterministic 210-step head turn
+and recovery at 60 Hz using three-vrm after static capture. The three existing rear
+chains use graded stiffness, damping and collision radii. The braid follows the head
+and chest. The fringe stays head-bound. The motion report measures joint tails against
+assigned spheres with a 0.25 mm tolerance. This does not check triangle contacts,
+self-intersection or other runtimes.
+
 ## Shared illustration profile
 
 This offline experiment reads two annotated originals and tests their common rendering

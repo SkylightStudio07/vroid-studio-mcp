@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { exerciseHair } from './hair-motion.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin } from '@pixiv/three-vrm';
 
@@ -11,6 +12,7 @@ window.loadFace = async ({ size, focus, omitForTest=[] }) => {
   const loader = new GLTFLoader();
   loader.register(parser => new VRMLoaderPlugin(parser));
   const { userData: { vrm } } = await loader.loadAsync('avatar.vrm');
+  window.exerciseHair = () => exerciseHair(vrm);
   // Initialize MToon alpha cutoffs even when the review clock is stopped.
   for (const material of vrm.materials ?? []) material.update?.(0);
   const scene = new T.Scene();
