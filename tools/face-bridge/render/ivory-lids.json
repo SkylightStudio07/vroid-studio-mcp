@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "source": {
+    "Ivory": "b0f971a6ab1caa682e84726570a5f07c6a2aaae3fa469a6c3ee4e4c2faf34b3b",
+    "Open": "30bf416d3a8f45d803fcdbe8380851d0e9c037d308a116ba8879cc0e22c8a2cf",
+    "Stage": "c33a2740af4e95129c42d043bd08ec474ac2f39e358496b7ee3b81c108276123"
+  },
+  "depthMm": 1.35,
+  "wetLine": 0.78,
+  "warmth": 0.68,
+  "down": 0.185,
+  "up": 0.97
+}

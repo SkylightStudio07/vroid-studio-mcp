@@ -127,6 +127,9 @@ Blender 렌더가 아닙니다. V49에서는 실행 상태·기존 데이터 보
   [아이보리 눈 도구](docs/face-bridge.md#ivory-eye-finish)는 시선과 눈꺼풀 형태를 유지하면서 보라색 홍채에
   깊이를 더하고 흰자 그림자와 붉은 아이라인을 다듬습니다. 일반 VRM의 반사광은 고정됩니다.
   [Unity 눈 조명](docs/engine-handoff.md#ivory-iris-lighting)을 추가하면 카메라와 방향광에 따라 반사광이 움직입니다.
+  [아이보리 눈꺼풀 보정](docs/face-bridge.md#ivory-lid-fit)은 속눈썹의 깊이와 눈 감김을 다듬고
+  상하 시선용 표정 두 개를 추가합니다. [Unity 얼굴 조명](docs/engine-handoff.md#ivory-portrait-lighting)은
+  눈꺼풀을 시선에 연동하고 볼과 코, 턱 아래에 방향광에 따른 그림자를 만듭니다.
 - **실험적 눈화장 편집** — 알파 채널을 명시적으로 교체하여 아이라인의 불투명도와 외곽 형태를
   바꾸고, RGBA 원본을 정확히 백업·복원합니다. 기본 아이라인·속눈썹·FacePaint 아이섀도의 편집,
   화면 변화, 저장 후 재열기를 검증했습니다. FacePaint를 편집 가능한 레이어로 준비할 때는 모델

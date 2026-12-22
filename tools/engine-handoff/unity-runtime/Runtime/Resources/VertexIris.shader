@@ -22,6 +22,7 @@ Shader "Hidden/Skylight/VertexIris"
             sampler2D _MainTex;
             float4 _Drift;
             float4 _IrisControl;
+            float2 _Lids;
             float4 frag(v2f_img i) : SV_Target
             {
                 float4 src = tex2D(_MainTex,i.uv);
@@ -30,6 +31,10 @@ Shader "Hidden/Skylight/VertexIris"
                 float2 p = (pixel-float2(pixel.x<512 ? 257.5 : 767.5,248.5))/float2(80,160.5);
                 float2 offset = pixel.x<512 ? _Drift.xy : _Drift.zw;
                 float3 albedo = saturate(iris(p,offset,_IrisControl.w,_IrisControl.x,_IrisControl.y,_IrisControl.z));
+                float closed = saturate(pixel.x<512 ? _Lids.x : _Lids.y);
+                float edge = -.15+closed*1.55-.13*p.x*p.x;
+                float shadow = smoothstep(0,.28,closed)*(1-smoothstep(edge-.08,edge+.09,p.y));
+                albedo *= lerp(float3(1,1,1),float3(.54,.48,.69),shadow);
                 #ifndef UNITY_COLORSPACE_GAMMA
                     albedo = GammaToLinearSpace(albedo);
                 #endif

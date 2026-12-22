@@ -130,6 +130,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   cool lid shadows and crimson liner while preserving gaze and blink geometry.
   Optional [Unity eye lighting](docs/engine-handoff.md#ivory-iris-lighting) moves
   reflections with a camera and directional light. Standard VRM reflections are fixed.
+  [Ivory lid fitting](docs/face-bridge.md#ivory-lid-fit) refines lash depth and closure
+  and adds two vertical lid expressions. [Unity portrait lighting](docs/engine-handoff.md#ivory-portrait-lighting)
+  follows eye pitch and shades the cheeks, nose and neck under a directional light.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

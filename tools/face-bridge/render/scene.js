@@ -65,7 +65,7 @@ window.loadFace = async ({ size, focus, omitForTest=[] }) => {
     return labels;
   };
   let posed = false;
-  window.capture = ([yaw, pitch, expression, weight, scale, cx, cy, gaze, roll, pose, anchors={}]) => {
+  window.capture = ([yaw, pitch, expression, weight, scale, cx, cy, gaze, roll, pose, anchors={}, eyePitch=0]) => {
     if (pose || posed) {
       vrm.humanoid.resetNormalizedPose();
       if (pose && typeof pose === 'object' && !Array.isArray(pose)) {
@@ -95,7 +95,15 @@ window.loadFace = async ({ size, focus, omitForTest=[] }) => {
       if (!vrm.expressionManager.getExpression(expression)) throw Error('Unknown expression ' + expression);
       vrm.expressionManager.setValue(expression, weight);
     }
-    if (vrm.lookAt) vrm.lookAt.yaw = gaze;
+    if (vrm.lookAt) {
+      vrm.lookAt.yaw = gaze;
+      vrm.lookAt.pitch = -eyePitch;
+      const lid = eyePitch > 0 ? 'lidUp' : 'lidDown';
+      if (eyePitch && vrm.expressionManager.getExpression(lid)) {
+        const closed = /^(blink(Left|Right)?|happy|Laugh|WinkLeft|WinkRight)$/.test(expression) ? weight : 0;
+        vrm.expressionManager.setValue(lid, Math.min(1,Math.abs(eyePitch)/90)*(1-closed));
+      }
+    }
     vrm.humanoid.update();
     vrm.expressionManager.update();
     vrm.lookAt?.update(0);

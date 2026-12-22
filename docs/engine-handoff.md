@@ -79,6 +79,38 @@ through thirteen positions, and checks pixel-exact restoration. Look for
 `IRIS_SUCCESS` and `IrisResults/`. Tested with Unity 6000.3.27f1, the built-in
 render pipeline, D3D11 and UniVRM 0.131.5.
 
+### Ivory portrait lighting
+
+Import a [Portrait.vrm build](face-bridge.md#ivory-lid-fit) with UniVRM and
+attach `VertexPortraitLighting` and `VertexIrisLighting` to its root. Assign
+the same directional light to both components and a camera to the iris component.
+They can also use the scene sun and main camera. Keep these material slots
+and the two lid blend shapes under a single owner's control.
+
+The portrait component reads eye pitch relative to each eye's head-space bind
+pose after animation. Ten degrees drives a full lid expression. Closure weights
+suppress additive motion. The iris component samples closure and lid weights
+to move a shadow over each iris. These effects are runtime-only. The ordinary
+VRM retains the lash geometry, closure corrections and additional expressions.
+
+The face pass evaluates signed distances to a curved half-plane, cheek cutout
+and small nose and lip shapes in head coordinates. A second pass projects the
+chin shadow onto the neck. These are stylized masks. They do not trace the hair
+or cast real mesh shadows. The component overrides the original rim and both
+MToon color maps via per-slot property blocks. It redraws 1024 and 2048 square
+targets each active frame. Disabling it restores the captured blocks and weights.
+Profile GPU cost on the target platform before using this on a crowd.
+
+Use the iris test project layout with the three portrait builds, copy
+`unity-check/PortraitCheck.cs` to `Assets/Editor` and substitute
+`-executeMethod PortraitCheck.Run`. Check for `PORTRAIT_SUCCESS` and
+`PortraitResults/`. The test compares thirteen paired light directions,
+isolates lid response and iris shading, and checks pixel restoration. It
+uses a temporary baked face for posed captures to avoid stale same-tick editor
+skinning. Tested in the built-in pipeline on D3D11 with Unity 6000.3.27f1
+and UniVRM 0.131.5. Recheck spring collider references after reimport if
+UniVRM reports duplicate subasset identifiers.
+
 ### Vertex cel lighting
 
 Install the runtime package and UniVRM as above. Use the matching `UnityBase.vrm`

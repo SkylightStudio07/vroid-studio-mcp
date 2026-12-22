@@ -301,6 +301,38 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Ivory lid fit
+
+Start with one of the three output files from [Ivory eye finish](#ivory-eye-finish)
+and the same dependencies. The profile pins each source by SHA-256. Keep the
+originals and use a new destination per variant.
+
+```sh
+python tools/face-bridge/lid_fit.py eyes/Eyes.vrm tools/face-bridge/render/ivory-lids.json portrait
+python -c "import shutil; shutil.copyfile('eyes/Eyes.vrm', 'portrait/Before.vrm')"
+node tools/face-bridge/render/render.mjs tools/face-bridge/render/ivory-lid-camera.json portrait/Before.vrm portrait/Portrait.vrm
+python tools/face-bridge/review_lids.py portrait
+```
+
+The builder appends new face position and normal accessors, adjusted closure
+positions, two lid morphs and two UV0 maps. It uses Ivory's shared face layout,
+existing blink and surprise deltas, and local measurements in millimetres. It
+preserves the iris map, eye bones, expression names, skin weights and source buffer.
+The texture pass warms the canthus, deepens the lash root and adds narrow lower
+lid highlights. The reopened model is compared with a replay of the geometry
+changes and checked for texture coverage and unrelated document changes.
+
+The camera array optionally accepts vertical gaze in degrees at index 11, after
+the anchors object. Positive values look up. The review adapter also drives the
+custom `lidUp` and `lidDown` expressions, attenuated during closure. A generic
+VRM player must drive these separately. For automatic following and iris shadows,
+see [Unity portrait lighting](engine-handoff.md#ivory-portrait-lighting).
+
+The report compares neutral iris and white pixel counts, checks the direction of
+lash movement, requires one open eye during a wink and rejects even one visible
+iris or sclera pixel on the five closure views. Those checks cover the supplied
+cameras. Inspect corner continuity, side views and expression blends visually.
+
 ## Ivory eye finish
 
 Use the three approved input hashes from the [hair pass](#reference-guided-hair-flow).

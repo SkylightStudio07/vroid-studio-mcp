@@ -5,7 +5,7 @@ import { join } from 'node:path';
 const root = process.argv[2];
 const lineGroups = ['portrait','contour','strands','neck'];
 const sharedGroups = ['irisInk','skinInk','hairInk','fabricInk','armorInk'];
-const eyeGroups = ['eyeIris','eyeWhite','eyeLiner'];
+const eyeGroups = ['eyeIris','eyeWhite','eyeLiner','lidSkin','lidLine'];
 const fragment = readFileSync(new URL('./finish.frag', import.meta.url), 'utf8');
 const {jobs, controls} = JSON.parse(readFileSync(join(root,'jobs.json'),'utf8'));
 const browser = await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});
@@ -93,7 +93,9 @@ try {
       const png=output.toDataURL().split(',')[1];
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       return png;
-    },{job,controls,source,fragment: eyeGroups.includes(job.group)
+    },{job,controls,source,fragment: job.group.startsWith('lid')
+      ?readFileSync(new URL('./lids.frag', import.meta.url),'utf8')
+      :eyeGroups.includes(job.group)
       ?readFileSync(new URL('./eyes.frag', import.meta.url),'utf8').replace('// IRIS_LIBRARY',
         readFileSync(new URL('../../engine-handoff/unity-runtime/Runtime/Resources/VertexIris.cginc', import.meta.url),'utf8'))
       :sharedGroups.includes(job.group)

@@ -23,6 +23,8 @@ namespace Skylight.VroidRuntime
         Texture input;
         RenderTexture atlas;
         Vector4 lastDrift, lastControl;
+        Vector2 lastLid;
+        int blink, joy, winkL, winkR, laugh, leftClose, rightClose, lidUp, lidDown;
         bool valid;
 
         void Bind()
@@ -63,7 +65,27 @@ namespace Skylight.VroidRuntime
                 useMipMap=true, autoGenerateMips=true, filterMode=FilterMode.Trilinear
             };
             if (!atlas.Create()) throw new InvalidOperationException("Cannot create iris target");
+            var shape=owner.sharedMesh;
+            blink=shape.GetBlendShapeIndex("Fcl_EYE_Close");
+            joy=shape.GetBlendShapeIndex("Fcl_ALL_Joy");
+            winkL=shape.GetBlendShapeIndex("WinkLeft");
+            winkR=shape.GetBlendShapeIndex("WinkRight");
+            laugh=shape.GetBlendShapeIndex("Laugh");
+            leftClose=shape.GetBlendShapeIndex("Fcl_EYE_Close_L");
+            rightClose=shape.GetBlendShapeIndex("Fcl_EYE_Close_R");
+            lidUp=shape.GetBlendShapeIndex("VertexLidUp");
+            lidDown=shape.GetBlendShapeIndex("VertexLidDown");
             mesh=owner;
+        }
+
+        float Weight(int i) => i<0 ? 0 : Mathf.Clamp01(mesh.GetBlendShapeWeight(i)*.01f);
+
+        Vector2 Lids()
+        {
+            if (lidUp<0 || lidDown<0) return Vector2.zero;
+            float common=Weight(blink)+.61f*Weight(joy)+.64f*Weight(laugh)+
+                .18f*Weight(lidDown)-.11f*Weight(lidUp);
+            return new Vector2(common+Weight(rightClose)+Weight(winkR),common+Weight(leftClose)+Weight(winkL));
         }
 
         Vector2 Offset(Transform eye, Vector3 view, Vector3 light)
@@ -91,14 +113,17 @@ namespace Skylight.VroidRuntime
                 float strength=Mathf.SmoothStep(.54f,1f,Mathf.Clamp01(.5f+.6f*local.z));
                 var drift=new Vector4(a.x,a.y,b.x,b.y);
                 var control=new Vector4(irisLight*strength,facets,gloss*strength,-local.x);
-                if (!valid || drift!=lastDrift || control!=lastControl || !atlas.IsCreated())
+                var lids=Lids();
+                if (!valid || drift!=lastDrift || control!=lastControl || lids!=lastLid || !atlas.IsCreated())
                 {
+                    pass.SetVector("_Lids",lids);
                     pass.SetVector("_Drift",drift);
                     pass.SetVector("_IrisControl",control);
                     var previous=RenderTexture.active;
                     try { Graphics.Blit(input,atlas,pass); }
                     finally { RenderTexture.active=previous; }
                     lastDrift=drift;
+                    lastLid=lids;
                     lastControl=control;
                     valid=true;
                 }
