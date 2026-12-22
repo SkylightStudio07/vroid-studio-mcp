@@ -301,6 +301,52 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Shared illustration profile
+
+This offline experiment reads two annotated originals and tests their common rendering
+traits on a third character. The original images and VRMs stay outside the repository.
+Use Python 3.10+ with NumPy, SciPy and Pillow, Blender with Python and NumPy, Node.js,
+Chrome and the dependencies in `tools/face-bridge/render`. Run from the repository root
+with fresh output paths. Set `--blender` to the executable if needed.
+
+```sh
+npm ci --prefix tools/face-bridge/render --ignore-scripts
+python tools/face-bridge/shared_style.py tools/face-bridge/render/shared-ink.json style.json Rose.png Headset.png
+python tools/face-bridge/apply_shared.py Ivory/Before.vrm style.json tools/face-bridge/render/ivory-ink.json candidate
+python -c "import shutil; shutil.copyfile('Ivory/Before.vrm', 'candidate/Before.vrm')"
+node tools/face-bridge/render/render.mjs tools/face-bridge/render/ivory-camera.json candidate/Before.vrm candidate/Styled.vrm
+python tools/face-bridge/review_shared.py candidate Ivory.png
+```
+
+Use the matching Open or Stage input to check those editions. No model pointer is changed.
+
+* The source manifest pins file hashes and manually marked regions in top-left image
+  coordinates. Rectangles use exclusive right and bottom edges. Mark the upper lid from
+  left to right, both eye centers in image order, a lower lid point and the iris center
+  with visible width and height. Use similar resolution to the examples. Sampling uses
+  a seven-pixel search on either side of the upper lid. Inner-corner drop is measured
+  perpendicular to the eye-center axis. The lid turn compares the end segments.
+* The profile stores individual measurements and medians. Agreement is
+  `1 / (1 + (range / max(abs(median), 0.01))²)`. Each active feature is divided by
+  its calibrated ceiling, clamped to the unit interval and scaled by agreement.
+  Shape measurements and nose and mouth contrast are diagnostic. Neither source
+  determines the hidden lower face. The target artwork is excluded from the profile.
+* The adapter pins three VRM hashes, named MToon surfaces, atlas sizes and shadow
+  casters. The shader assumes Ivory's exact UV layout and neutral pose. Blender traces
+  the fringe shadow, which stays fixed in the exported texture. Iris highlights move
+  with the iris. Keep palette rows independent. Adding another target requires an
+  audited adapter, shader coordinates, eye exclusions and review camera.
+* Reload checks cover the original binary prefix, material bindings, alpha,
+  protected face texels and unrelated model data including geometry and expressions.
+  The renderer records five material masks alongside eleven stable views.
+  `comparison.json` reports visible iris, sclera and liner counts, iris mask changes
+  and brightness distributions. Frontal open, half and shut iris masks must match.
+  Full closure also requires zero visible iris and sclera pixels.
+* Near-white means luma of at least 250 on an 8-bit scale. The reference samples are
+  small interior rectangles. Render statistics use entire visible fringe and vest
+  materials. Different coverage, lighting and framing limit direct comparison.
+  Inspect the images for identity, seams and shadow placement before accepting a copy.
+
 ## Portrait line pass
 
 Run this optional offline WebGL bake on a fresh [jaw-fit](#jaw-fitting) VRM 1.0

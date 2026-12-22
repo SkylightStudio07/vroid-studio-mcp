@@ -66,6 +66,47 @@ def inspect(model):
     return groups, key, rest
 
 
+def fringe_projection(xyz, uv, hair, eye, light, blender, root):
+    samples, tri = subdivide(np.c_[xyz, uv].reshape(-1, 3, 5), 3)
+    unique, inv = np.unique(samples[:, :3].round(6), axis=0, return_inverse=True)
+    np.savez(
+        root / "fringe.npz",
+        positions=unique,
+        eye=eye,
+        light=light,
+        hair=hair,
+        faces=np.arange(len(hair)).reshape(-1, 3),
+    )
+    subprocess.run(
+        [
+            blender,
+            "--background",
+            "--factory-startup",
+            "--disable-autoexec",
+            "--python-exit-code",
+            "1",
+            "--python",
+            str(Path(__file__).with_name("fringe_blender.py").resolve()),
+            "--",
+            str(root),
+        ],
+        check=True,
+        timeout=180,
+    )
+    weight = np.load(root / "shadow.npy", allow_pickle=False)
+    if (
+        weight.shape != (len(unique),)
+        or not np.all((weight >= 0) & (weight <= 1))
+        or weight.max() < 0.5
+    ):
+        raise ValueError("Missing or invalid fringe projection")
+    xyz, uv = samples[tri, :3], samples[tri, 3:]
+    weights = (
+        np.column_stack((weight[inv.ravel()[tri]], np.zeros(len(tri)))).ravel().tolist()
+    )
+    return xyz, uv, weights
+
+
 def prepare(model, root, cfg, blender):
     groups, key, rest = inspect(model)
     eye = rest["leftEye"][1]
@@ -97,46 +138,8 @@ def prepare(model, root, cfg, blender):
         if name == FACE:
             if len(uv) != 12696:
                 raise ValueError("Unexpected face layout")
-            samples, tri = subdivide(np.c_[xyz, uv].reshape(-1, 3, 5), 3)
-            unique, inv = np.unique(
-                samples[:, :3].round(6), axis=0, return_inverse=True
-            )
-            np.savez(
-                root / "fringe.npz",
-                positions=unique,
-                eye=eye,
-                light=cfg["light"],
-                hair=hair,
-                faces=np.arange(len(hair)).reshape(-1, 3),
-            )
-            subprocess.run(
-                [
-                    blender,
-                    "--background",
-                    "--factory-startup",
-                    "--disable-autoexec",
-                    "--python-exit-code",
-                    "1",
-                    "--python",
-                    str(Path(__file__).with_name("fringe_blender.py").resolve()),
-                    "--",
-                    str(root),
-                ],
-                check=True,
-                timeout=180,
-            )
-            weight = np.load(root / "shadow.npy", allow_pickle=False)
-            if (
-                weight.shape != (len(unique),)
-                or not np.all((weight >= 0) & (weight <= 1))
-                or weight.max() < 0.5
-            ):
-                raise ValueError("Missing or invalid fringe projection")
-            xyz, uv = samples[tri, :3], samples[tri, 3:]
-            job["light"] = (
-                np.column_stack((weight[inv.ravel()[tri]], np.zeros(len(tri))))
-                .ravel()
-                .tolist()
+            xyz, uv, job["light"] = fringe_projection(
+                xyz, uv, hair, eye, cfg["light"], blender, root
             )
             alt = {
                 **job,

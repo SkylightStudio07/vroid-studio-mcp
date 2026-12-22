@@ -120,6 +120,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   The optional [portrait line pass](docs/face-bridge.md#portrait-line-pass) varies the
   face outline width and refines nose, lips, blush, neck shadow and hair on matching
   jaw-fit VRM copies. The neck shadow is baked. Eye materials and morphs stay fixed.
+  The offline [shared ink pass](docs/face-bridge.md#shared-illustration-profile) measures
+  marked Rose and Headset illustrations and adjusts iris, skin, hair and clothing on
+  reviewed Ivory VRM copies. It preserves the face mesh, liner and expressions.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

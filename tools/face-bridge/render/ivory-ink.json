@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "art": "0461d5d3de7a89fca6a1126da5725b678d1253df41a49c01caa06db67b5a80d8",
+  "models": {
+    "Ivory": "7a54e1b7b9e533de3b35d44902c02fdfd9c528c58d382b094f7fb28191b51267",
+    "Open": "dc96b3b8dc55ae92d477d9c11f9b8cf1497d0630c6a9109420b869d27640afa7",
+    "Stage": "8fb87139f90e92508088a2eeb55a55984ba1c298ddc03c8fb4bf5391fea5be84"
+  },
+  "casters": [
+    "FaceBridge_02_Ivory_Fringe",
+    "FaceBridge_03_Cheek_Bunches",
+    "FaceBridge_05_Silk_Tips",
+    "FaceBridge_06_Graphite_Ribbon"
+  ],
+  "groups": [
+    {
+      "group": "irisInk",
+      "materials": [
+        "N00_000_00_EyeIris_00_EYE (Instance)"
+      ],
+      "size": [
+        1024,
+        512
+      ]
+    },
+    {
+      "group": "skinInk",
+      "materials": [
+        "N00_000_00_Face_00_SKIN (Instance)"
+      ],
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "group": "hairInk",
+      "materials": [
+        "FaceBridge_02_Ivory_Fringe",
+        "FaceBridge_03_Cheek_Bunches",
+        "FaceBridge_04_Round_Crown",
+        "FaceBridge_05_Silk_Tips"
+      ],
+      "size": [
+        900,
+        768
+      ]
+    },
+    {
+      "group": "hairInk",
+      "materials": [
+        "FaceBridge_18_Centre_Cascade",
+        "FaceBridge_18_East_Cascade",
+        "FaceBridge_18_West_Cascade",
+        "FaceBridge_19_Centre_Filament",
+        "FaceBridge_19_East_Filament",
+        "FaceBridge_19_West_Filament"
+      ],
+      "size": [
+        180,
+        768
+      ]
+    },
+    {
+      "group": "hairInk",
+      "materials": [
+        "FaceBridge_20_Centre_Nape_Locks",
+        "FaceBridge_20_East_Nape_Locks",
+        "FaceBridge_20_West_Nape_Locks"
+      ],
+      "size": [
+        180,
+        768
+      ]
+    },
+    {
+      "group": "hairInk",
+      "materials": [
+        "FaceBridge_22_Front_Plait"
+      ],
+      "size": [
+        180,
+        768
+      ]
+    },
+    {
+      "group": "fabricInk",
+      "materials": [
+        "N00_001_01_Bottoms_01_CLOTH (Instance)"
+      ],
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "group": "fabricInk",
+      "materials": [
+        "N00_002_04_Tops_01_CLOTH (Instance)"
+      ],
+      "size": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "group": "fabricInk",
+      "materials": [
+        "FaceBridge_24_Upper_Sleeve_L",
+        "FaceBridge_24_Upper_Sleeve_R",
+        "FaceBridge_27_Elbow_L",
+        "FaceBridge_27_Elbow_R",
+        "FaceBridge_53_Trouser_Cuff_L",
+        "FaceBridge_53_Trouser_Cuff_R"
+      ],
+      "size": [
+        256,
+        32
+      ]
+    },
+    {
+      "group": "fabricInk",
+      "materials": [
+        "FaceBridge_26_Forearm_L",
+        "FaceBridge_26_Forearm_R"
+      ],
+      "size": [
+        256,
+        128
+      ]
+    },
+    {
+      "group": "armorInk",
+      "materials": [
+        "FaceBridge_30_Waistcoat"
+      ],
+      "size": [
+        256,
+        64
+      ]
+    },
+    {
+      "group": "armorInk",
+      "materials": [
+        "FaceBridge_31_Breastplate"
+      ],
+      "size": [
+        256,
+        64
+      ]
+    },
+    {
+      "group": "armorInk",
+      "materials": [
+        "FaceBridge_32_Rear_Panel"
+      ],
+      "size": [
+        256,
+        128
+      ]
+    }
+  ]
+}
