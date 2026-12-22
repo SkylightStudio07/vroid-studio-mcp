@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "name": "Headset",
+  "faceUV": "72e39f1dd41c6bacaae12a704c7ad3d5c9f17d4379bc556aafd966b5766b4c44",
+  "outline": "d5c7fc19d8aa5279d9e006cd283dd280d82a36a2ed9239fec92fb2cb359c1816",
+  "position": "8d6a73a89d2fe54a002527c69ef3e78202de4abaebb6ede862f0bd026e546a12",
+  "jaw": 0.71,
+  "tip": 0.56,
+  "ear": 0.77,
+  "cheeks": 0.53,
+  "nose": 0.94,
+  "lip": 0.83,
+  "neckShade": 0.7,
+  "hair": 0.28,
+  "hairWidth": 0.72,
+  "hairInk": [
+    0.176,
+    0.083,
+    0.052
+  ]
+}

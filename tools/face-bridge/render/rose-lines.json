@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "name": "Rose",
+  "faceUV": "40cf7c4e7599a944c2936660b58f38ff0525ba55348f01186e3d3dea53e07535",
+  "outline": "d5c7fc19d8aa5279d9e006cd283dd280d82a36a2ed9239fec92fb2cb359c1816",
+  "position": "9c0f4fe00fbd5233fc11e0d1ad28c3149491408b9838e7831bd8ec494d55f432",
+  "jaw": 0.79,
+  "tip": 0.62,
+  "ear": 0.77,
+  "cheeks": 0.45,
+  "nose": 0.94,
+  "lip": 0.9,
+  "neckShade": 0.92,
+  "hair": 0.22,
+  "hairWidth": 0.87,
+  "hairInk": [
+    0.12,
+    0.045,
+    0.068
+  ]
+}

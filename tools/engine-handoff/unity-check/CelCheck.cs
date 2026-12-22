@@ -52,7 +52,14 @@ public static class CelCheck
     {
         string name = Path.GetFileNameWithoutExtension(file);
         string prefix = "CelResults/" + name;
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(file.Replace('\\','/'));
+        var path = file.Replace('\\','/');
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (!prefab)
+        {
+            // On a cold project import UniVRM may run before the MToon shader is available.
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+            prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        }
         Check(prefab, file);
         var avatar = Object.Instantiate(prefab);
         try

@@ -301,6 +301,45 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Portrait line pass
+
+Run this optional offline WebGL bake on a fresh [jaw-fit](#jaw-fitting) VRM 1.0
+copy. Use Python with NumPy, SciPy and Pillow, a local Chrome installation and
+the Node dependencies in the renderer directory. The Rose profile covers Stage
+and Basic. Each profile checks the merged face positions, UVs and original
+MToon outline texture. Start from the corresponding static or Unity lighting
+base each time. The original artwork is used for visual review only.
+
+```sh
+npm ci --prefix tools/face-bridge/render --ignore-scripts
+python tools/face-bridge/lines.py Rose/Jaw.vrm tools/face-bridge/render/rose-lines.json rose-ink
+python tools/face-bridge/lines.py Headset/Jaw.vrm tools/face-bridge/render/headset-lines.json headset-ink
+python tools/face-bridge/lines.py Headset/Unity/Jaw.vrm tools/face-bridge/render/headset-lines.json headset-unity-ink
+```
+
+Use a new output folder. It receives `Lines.vrm` and `lines.json` with input,
+profile and output hashes, material slots, old and new texture indices and
+changed pixel counts. Only the supplied atlas layout is supported. The renderer
+loads the appropriate illustration profile for strand groups and highlight bands.
+
+- `jaw`, `ear` and `tip` multiply the original outline width map with a tapered
+  transition. Actual line weight depends on the host's MToon implementation.
+- `nose` and `lip` blend compact marks on the existing face atlas. `cheeks`
+  controls softening of the original blush. The Headset profile also adds a
+  higher cheek tint. `neckShade` blends a fixed cel shadow in bind space.
+  This shadow stays attached to the neck through rotations and lighting changes.
+- `hair` controls the strength of tapered strand accents. Selected hair groups
+  also receive local contrast smoothing, an outline multiplier (`hairWidth`)
+  and a linear RGB ink color (`hairInk`). Tiny lines may alias at a distance.
+
+The tool reopens the result, checks the protected face and width-map bands
+and alpha, verifies the original binary prefix, and reverses the permitted
+material changes in memory to compare the document. Meshes, expressions,
+gaze bindings, eye materials and existing textures are preserved. Hair overlapping
+the eyes can still change the composite. Compare both eyes open, half closed
+and closed, the mouth open and smiling, and the silhouette from several angles.
+Recheck the Unity variant in the target renderer before selection.
+
 ## Jaw fitting
 
 Use the offline jaw pass on a separate copy after cel shading. It accepts either

@@ -117,6 +117,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   [Jaw fitting](docs/face-bridge.md#jaw-fitting) reads marked illustration edges and reshapes
   the lower face on a VRM copy. The supplied profiles require the matching Rose or Headset
   face geometry. Open seams, eye geometry and expression offsets stay fixed.
+  The optional [portrait line pass](docs/face-bridge.md#portrait-line-pass) varies the
+  face outline width and refines nose, lips, blush, neck shadow and hair on matching
+  jaw-fit VRM copies. The neck shadow is baked. Eye materials and morphs stay fixed.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

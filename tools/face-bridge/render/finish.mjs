@@ -3,12 +3,15 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = process.argv[2];
+const lineGroups = ['portrait','contour','strands','neck'];
 const fragment = readFileSync(new URL('./finish.frag', import.meta.url), 'utf8');
 const {jobs, controls} = JSON.parse(readFileSync(join(root,'jobs.json'),'utf8'));
 const browser = await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});
 try {
   const page = await browser.newPage();
   for (const job of jobs) {
+    if (![...lineGroups,'silk','crown','tail','top','denim','sleeve','cuff','matcap','transfer','reflection','glints','palette','cloth','ponytail','face','body'].includes(job.group))
+      throw Error('Unsupported group');
     const id = job.indices[0];
     const source = id < 0 ? null : readFileSync(join(root,id+'.png')).toString('base64');
     const result = await page.evaluate(async ({job, controls, source, fragment}) => {
@@ -44,8 +47,6 @@ try {
           mm=1000.*position;
           gl_Position=vec4(uv*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);
         }`);
-      if(!['silk','crown','tail','top','denim','sleeve','cuff','matcap','transfer','reflection','glints','palette','cloth','ponytail','face','body'].includes(job.group))
-        throw Error('Unsupported group');
       attach(gl.FRAGMENT_SHADER,'#version 300 es\n#define '+job.group.toUpperCase()+'\n'+fragment);
       gl.linkProgram(program);
       if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
@@ -90,7 +91,9 @@ try {
       const png=output.toDataURL().split(',')[1];
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       return png;
-    },{job,controls,source,fragment: ['face','body'].includes(job.group)
+    },{job,controls,source,fragment: lineGroups.includes(job.group)
+      ?readFileSync(new URL('./lines.frag', import.meta.url),'utf8')
+      :['face','body'].includes(job.group)
       ?readFileSync(new URL('./cel.frag', import.meta.url),'utf8')
       :['glints','palette','cloth','ponytail'].includes(job.group)
       ?readFileSync(new URL('./illustration.frag', import.meta.url),'utf8')
