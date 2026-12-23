@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { exerciseHair } from './hair-motion.js';
 import { bindViewFit } from './view-fit.mjs';
+import { pose as setPose } from './lift-pose.mjs';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin } from '@pixiv/three-vrm';
 
@@ -67,7 +68,7 @@ window.loadFace = async ({ size, focus, omitForTest=[], viewFit=false }) => {
     return labels;
   };
   let posed = false;
-  window.capture = ([yaw, pitch, expression, weight, scale, cx, cy, gaze, roll, pose, anchors={}, eyePitch=0, key=[.45,1,1]]) => {
+  window.capture = ([yaw, pitch, expression, weight, scale, cx, cy, gaze, roll, pose, anchors={}, eyePitch=0, key=[.45,1,1], close=0, speech=0]) => {
     if (!Array.isArray(key) || key.length!==3 || !key.every(Number.isFinite) ||
         Math.hypot(...key)<1e-6) throw Error('Invalid key light direction');
     sun.position.set(...key);
@@ -98,7 +99,8 @@ window.loadFace = async ({ size, focus, omitForTest=[], viewFit=false }) => {
     vrm.expressionManager.resetValues();
     if (expression) {
       if (!vrm.expressionManager.getExpression(expression)) throw Error('Unknown expression ' + expression);
-      vrm.expressionManager.setValue(expression, weight);
+      if(close || speech) setPose(vrm.expressionManager,expression,weight,close,speech);
+      else vrm.expressionManager.setValue(expression, weight);
     }
     if (vrm.lookAt) {
       vrm.lookAt.yaw = gaze;

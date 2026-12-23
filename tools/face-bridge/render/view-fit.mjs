@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { paired } from './lift-pose.mjs';
 
 const keys=['OrbitPlus','OrbitMinus','TurnPlus','TurnMinus','Profile','High','Low'];
 function ramp(a,b,value) {
@@ -26,7 +27,8 @@ export function bindViewFit(vrm) {
     const indices=keys.map(name=>map['VertexView'+name]);
     if (!indices.every(Number.isInteger)) throw Error('Incomplete Headset view keys');
     const values=obj.morphTargetInfluences;
-    slots.push({indices,values,saved:indices.map(i=>values[i])});
+    const blinks=paired.map(k=>map[k+'Closed']).filter(Number.isInteger);
+    slots.push({indices,values,blinks,saved:indices.map(i=>values[i])});
   });
   if (!slots.length) throw Error('Expected Headset View.vrm');
   const head=vrm.humanoid.getRawBoneNode('head');
@@ -41,7 +43,9 @@ export function bindViewFit(vrm) {
       }
       if (v.lengthSq()<1e-8) throw Error('Invalid camera position');
       v.transformDirection(head.matrixWorld.clone().invert());
-      const closed=Math.max(...['blink','blinkLeft','blinkRight'].map(k=>vrm.expressionManager.getValue(k)??0));
+      const blink=Math.max(...['blink','blinkLeft','blinkRight'].map(k=>vrm.expressionManager.getValue(k)??0));
+      const {values,blinks}=slots[0];
+      const closed=blinks.length?Math.max(blink,blinks.reduce((sum,i)=>sum+values[i],0)+(values[13]??0)):blink;
       const w=weights(Math.atan2(v.x,v.z)*180/Math.PI,Math.asin(Math.max(-1,Math.min(1,v.y)))*180/Math.PI,closed);
       for (const {values,indices} of slots) indices.forEach((idx,j)=>{values[idx]=w[j]});
     },

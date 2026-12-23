@@ -1,3 +1,4 @@
+import { pose, paired } from './lift-pose.mjs';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -76,6 +77,10 @@ async function comparison(vrm,parser) {
       // Match GLTFLoader's fallback for missing target streams in the parent.
       prior.morphAttributes[key]=attributes.slice(1).map(pair=>pair[i]??attributes[0][i]);
     }
+    for(const key of ['position','normal']) {
+      const n=prior.morphAttributes[key].length;
+      prior.morphAttributes[key].push(...current.morphAttributes[key].slice(n));
+    }
     prior.computeBoundingSphere();
     pairs.push({obj,current,prior});
   });
@@ -117,8 +122,10 @@ async function start() {
     compare(camera,sun);
     vrm.expressionManager.resetValues();
     const weight=el('intensity')?Number(el('intensity').value)/100:1;
-    if(el('face').value) vrm.expressionManager.setValue(el('face').value,weight);
-    if(el('face').value==='TalkWarm') vrm.expressionManager.setValue('aa',.48*weight);
+    const name=el('face').value, slider=el('closure');
+    if(slider) slider.disabled=!el('sculpt').checked || !paired.includes(name);
+    const blink=slider && !slider.disabled ? Number(slider.value)/100 : 0;
+    if(name) pose(vrm.expressionManager,name,weight,blink,name==='TalkWarm' ? .48 : 0);
     vrm.expressionManager.update();
     if (vrm.lookAt) {
       vrm.lookAt.yaw=Number(el('gaze').value);
@@ -147,7 +154,11 @@ async function start() {
     renderer.setSize(w,h,false);
     render();
   }
-  place(34,0);
+  if(el('closure')) {
+    el('face').value='Signature';
+    el('closure').oninput=render;
+    place(16,4);
+  } else place(34,0);
   resize();
   new ResizeObserver(resize).observe(el('canvas'));
   orbit.addEventListener('change',render);

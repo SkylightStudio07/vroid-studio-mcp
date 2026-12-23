@@ -301,6 +301,42 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Headset smile motion
+
+Stage 23 accepts the two verified [stage 22](#headset-smile) portraits.
+Copy them to the matching `Before.vrm` paths in a fresh bundle with the
+stage 23 camera files. Install the usual Blender and render dependencies.
+Run from the bundle root. The label file for the blink sequence needs
+its own name because the renderer creates labels once per run.
+
+```sh
+python tools/face-bridge/headset_lift.py Portable/Before.vrm Portable/Model --blender blender
+python tools/face-bridge/headset_lift.py Unity/Before.vrm Unity/Model --blender blender
+node tools/face-bridge/render/view-demo.mjs Portable/Model/Portrait.vrm Live.html Portable/Before.vrm
+node tools/face-bridge/render/render.mjs blink.json Portable/Model/Portrait.vrm
+python -c "from pathlib import Path; Path('Portable/Model/Portrait.vrm.labels.json').rename('blink.labels.json')"
+node tools/face-bridge/render/render.mjs camera.json Portable/Before.vrm Portable/Model/Portrait.vrm
+```
+
+Add the [Unity captures](engine-handoff.md#headset-smile-motion) and run
+`python tools/face-bridge/review_lift.py .`. The report rebuilds the
+expected geometry, checks unchanged mouth masks and tests eye closure
+at full and half expression intensity. The last two capture fields
+after the light direction set blink and speech weights. Inspect the
+mid-blink lashes and cheek shading visually at several angles.
+
+The neutral face, mouth deltas, textures and first 76 shape indices stay
+in place. Signature, Smirk, TalkWarm, Laugh, Fcl_ALL_Fun and Fcl_ALL_Joy
+use the local lift. The cheek follows measured movement at each mouth
+corner. The lower lid stays steady in TalkWarm, on the narrower side of
+Smirk and in the already closed Laugh. The new full poses SignatureClosed,
+SmirkClosed and TalkWarmClosed occupy indices 76–78. Their mouth motion
+matches the corresponding open expression. The comparison viewer can
+mix them using the eye closure slider on stage 23. See
+`render/lift-pose.mjs` for VRM expression override handling. Existing
+expression clips still work. An application needs to drive the mix for
+a timed blink during a smile.
+
 ## Headset smile
 
 Stage 22 takes each verified [stage 21](#headset-midface) portrait as

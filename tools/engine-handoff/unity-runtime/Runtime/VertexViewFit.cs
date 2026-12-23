@@ -19,6 +19,7 @@ namespace Skylight.VroidRuntime
         Mesh bound;
         Transform head, left, right;
         int blink, winkL, winkR;
+        readonly int[] closedSmiles=new int[3];
 
         static float Ramp(float a,float b,float angle) =>
             Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,angle));
@@ -46,6 +47,9 @@ namespace Skylight.VroidRuntime
                 blink=Find("Fcl_EYE_Close");
                 winkL=Find("Fcl_EYE_Close_L");
                 winkR=Find("Fcl_EYE_Close_R");
+                closedSmiles[0]=mesh.GetBlendShapeIndex("SignatureClosed");
+                closedSmiles[1]=mesh.GetBlendShapeIndex("SmirkClosed");
+                closedSmiles[2]=mesh.GetBlendShapeIndex("TalkWarmClosed");
                 face=r;
                 bound=mesh;
                 return;
@@ -70,7 +74,10 @@ namespace Skylight.VroidRuntime
                 float vertical=Ramp(4,28,Mathf.Abs(tilt))*Mathf.Clamp01(pitch);
                 float side=Ramp(37,78,a);
                 float turn=power*Ramp(4,32,a)*(1-side)*(1-vertical);
-                float close=Mathf.Max(face.GetBlendShapeWeight(blink),Mathf.Max(face.GetBlendShapeWeight(winkL),
+                float both=face.GetBlendShapeWeight(blink);
+                foreach(int index in closedSmiles)
+                    if(index>=0) both+=face.GetBlendShapeWeight(index);
+                float close=Mathf.Max(both,Mathf.Max(face.GetBlendShapeWeight(winkL),
                     face.GetBlendShapeWeight(winkR)));
                 float socket=turn*Mathf.Clamp01(orbit)*(1-Ramp(15,95,close));
                 // UniVRM mirrors X. A camera on local +X sees the source +X orbit on the far side.

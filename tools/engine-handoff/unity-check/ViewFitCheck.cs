@@ -31,7 +31,13 @@ public static class ViewFitCheck
         Batch((f,c)=>Each(f,c,true,smile:true),"SMILE","Assets/SculptQA",2);
     }
 
-    static void Each(string file,Camera camera,bool sculpt,bool midface=false,bool smile=false)
+    public static void RunLift()
+    {
+        Directory.CreateDirectory("SculptResults");
+        Batch((f,c)=>Each(f,c,true,smile:true,lift:true),"LIFT","Assets/SculptQA",2);
+    }
+
+    static void Each(string file,Camera camera,bool sculpt,bool midface=false,bool smile=false,bool lift=false)
     {
         string name=Path.GetFileNameWithoutExtension(file);
         Check(name=="Before" || name==(sculpt?"Portrait":"View"),"unexpected VRM");
@@ -56,7 +62,8 @@ public static class ViewFitCheck
             var face=meshes.Single(r=>r.sharedMesh.GetBlendShapeIndex("Fcl_EYE_Close")>=0);
             var sm=face.sharedMesh;
             int count=sm.blendShapeCount;
-            Check(count==(sculpt || name=="View"?76:69),"shape count "+count);
+            bool paired=lift && name=="Portrait";
+            Check(count==(paired?79:sculpt || name=="View"?76:69),"shape count "+count);
             var cel=avatar.AddComponent<VertexCelLighting>();
             var ink=avatar.AddComponent<VertexContourLighting>();
             var fit=sculpt || name=="View"?avatar.AddComponent<VertexViewFit>():null;
@@ -77,7 +84,7 @@ public static class ViewFitCheck
                 camera.transform.rotation=Quaternion.LookRotation(-aim,Vector3.up);
                 ink.Apply(camera,key);
             }
-            void Pose(string tag,float yaw,float pitch,string expression="",float weight=100,float gaze=0) {
+            void Pose(string tag,float yaw,float pitch,string expression="",float weight=100,float gaze=0,float closure=0) {
                 Place(yaw,pitch,tag=="Perspective");
                 if (smile) {
                     cel.noseStrength=1;
@@ -85,8 +92,9 @@ public static class ViewFitCheck
                 }
                 left.localRotation=l0*Quaternion.Euler(0,gaze,0);
                 right.localRotation=r0*Quaternion.Euler(0,gaze,0);
-                if(expression!="") face.SetBlendShapeWeight(Index(expression),weight);
-                if(tag=="Talk") face.SetBlendShapeWeight(Index("Fcl_MTH_A"),48);
+                if(expression!="") face.SetBlendShapeWeight(Index(expression),weight*(1-closure));
+                if(closure>0) face.SetBlendShapeWeight(Index(expression+"Closed"),weight*closure);
+                if(expression=="TalkWarm") face.SetBlendShapeWeight(Index("Fcl_MTH_A"),.48f*weight);
                 var basis=Posed(camera,face);
                 if (!fit) File.WriteAllBytes("ViewResults/Before"+tag+".png",basis);
                 else {
@@ -125,6 +133,7 @@ public static class ViewFitCheck
                     Check(left.localRotation==l0*Quaternion.Euler(0,gaze,0) &&
                           right.localRotation==r0*Quaternion.Euler(0,gaze,0),"gaze");
                     if(tag=="Blink") Check(face.GetBlendShapeWeight(Index("VertexViewOrbitPlus"))==0,"blink");
+                    if(closure==1) Check(face.GetBlendShapeWeight(69)==0 && face.GetBlendShapeWeight(70)==0,"closed smile orbit");
                     File.WriteAllBytes(output+"Off"+tag+".png",basis);
                     File.WriteAllBytes(output+"On"+tag+".png",on);
                     fit.Release();
@@ -132,7 +141,8 @@ public static class ViewFitCheck
                     if (tag=="Turn") Check(basis.SequenceEqual(Posed(camera,face)),"restore pixels");
                 }
                 if(expression!="") face.SetBlendShapeWeight(Index(expression),0);
-                if(tag=="Talk") face.SetBlendShapeWeight(Index("Fcl_MTH_A"),0);
+                if(closure>0) face.SetBlendShapeWeight(Index(expression+"Closed"),0);
+                if(expression=="TalkWarm") face.SetBlendShapeWeight(Index("Fcl_MTH_A"),0);
             }
             Pose("Front",0,0);
             Pose("Art",16,4);
@@ -164,6 +174,15 @@ public static class ViewFitCheck
                 Pose("Smirk",16,4,"Smirk");
                 foreach (string vowel in new[] {"I","U","E","O"})
                     Pose("Vowel"+vowel,12,2,"Fcl_MTH_"+vowel);
+            }
+            if(lift) {
+                Pose("Gentle",18,4,"Fcl_ALL_Fun");
+                foreach(string pose in new[] {"Signature","Smirk","TalkWarm"}) {
+                    Pose(pose+"Gaze",-28,6,pose,100,10);
+                    if(!paired) continue;
+                    Pose(pose+"Closing",-28,6,pose,100,10,.5f);
+                    Pose(pose+"Closed",-28,6,pose,100,10,1);
+                }
             }
             if (fit) {
                 var last=new float[7];

@@ -14,6 +14,7 @@ from headset_surface import transform
 meta = json.loads((root / "input.json").read_text())
 data = np.load(root / "source.npz")
 cfg = meta["controls"]
+preposed = cfg.get("preposed", False)
 contour = "cheekTrim" in cfg
 smile = "lipShift" in cfg
 jaw = "jawFill" in cfg or contour or smile
@@ -27,12 +28,14 @@ def blender(v):
 
 xyz = data["xyz"].astype(float)
 normal = data["normal"].astype(float)
-base, ns = transform(xyz * 1000, normal, cfg)
+base, ns = (xyz * 1000, normal) if preposed else transform(xyz * 1000, normal, cfg)
 base = base * 0.001
 mesh.from_pydata(blender(base).tolist(), [], data["tri"].tolist())
 mesh.update()
 stage = (
-    "Smile 22"
+    "Lift 23"
+    if preposed
+    else "Smile 22"
     if smile
     else "Contour 20c"
     if contour
@@ -74,8 +77,10 @@ dp = data["dp"]
 deltas = data["dn"]
 for i, name in enumerate(meta["names"]):
     # Apply one bind-space offset across expressions to preserve lip motion.
-    target, shading = transform(
-        (xyz if jaw else xyz + dp[i]) * 1000, normal + deltas[i], cfg
+    target, shading = (
+        ((xyz + dp[i]) * 1000, normal + deltas[i])
+        if preposed
+        else transform((xyz if jaw else xyz + dp[i]) * 1000, normal + deltas[i], cfg)
     )
     if jaw:
         target += dp[i].astype(float) * 1000
@@ -100,7 +105,7 @@ def positions(k):
 
 points = positions(keys[0])
 motion = np.array([positions(k) - points for k in list(keys)[1:]])
-if jaw:
+if jaw or preposed:
     if not np.allclose(motion, dp, atol=2e-7, rtol=0):
         raise ValueError("Expression changed on Blender round trip")
     motion = dp
@@ -109,5 +114,5 @@ np.savez(
     xyz=points,
     normal=ns.astype("f"),
     dp=motion,
-    dn=np.array(dn, dtype="f"),
+    dn=deltas if preposed else np.array(dn, dtype="f"),
 )

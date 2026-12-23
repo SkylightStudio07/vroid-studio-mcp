@@ -154,6 +154,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   [Headset 22](docs/face-bridge.md#headset-smile) adjusts the lip curve
   and line weight in the VRM and editable Blender face. The comparison
   viewer adds expression strength, a one-sided smile and all five vowels.
+  [Headset 23](docs/face-bridge.md#headset-smile-motion) couples the
+  cheeks and lower lids to six expressions. Three matching closed-eye
+  poses let the viewer blend a blink while the mouth holds its pose.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

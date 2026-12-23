@@ -15,15 +15,20 @@ if (baseline) {
     return [JSON.parse(bytes.subarray(20,end).toString()), bytes.subarray(end+8)];
   };
   const [previous,src]=parts(baseline), [next,dst]=parts(model);
+  const hash=createHash('sha256').update(readFileSync(baseline)).digest('hex');
+  const lift=['9ab2086872bcf2678c04ef5e6fb6ca2261a4da75d13092e411446e142386333c',
+    '40a26960122c8b8737e3cea8f2018d7f67b9355bb77b6614b28041d090adc736'].includes(hash);
+  const extra=structuredClone(next.meshes[0].extras);
+  if(lift && extra.targetNames.splice(76).join()!=='SignatureClosed,SmirkClosed,TalkWarmClosed')
+    throw Error('Expected paired expressions');
   if(!src.equals(dst.subarray(0,src.length)) ||
-     JSON.stringify(previous.meshes[0].extras)!==JSON.stringify(next.meshes[0].extras))
+     JSON.stringify(previous.meshes[0].extras)!==JSON.stringify(extra))
     throw Error('Expected the parent of this portrait');
   const {attributes,targets}=previous.meshes[0].primitives[0];
   const indices=[attributes,...targets].map(v=>[v.POSITION,v.NORMAL??null]);
   if(indices.length!==77 || !indices.flat().every(i=>i===null||Number.isInteger(i)))
     throw Error('Invalid face layout');
   const jaw=targets.every(t=>t.NORMAL!==undefined);
-  const hash=createHash('sha256').update(readFileSync(baseline)).digest('hex');
   const smile=['97284e8fec13a26dc0f0afdf35c68dee1bff9b14245164c8f23336b539832ea3',
     '585131c12cfd87fc1367649fe96b2dc456fd89ded095b3077b266624c5f90087'].includes(hash);
   const midface=['fabdaa0d8a19f429511b2d2331f08f5af0ea79d4debcc46f3e73c19925a718f3',
@@ -31,24 +36,28 @@ if (baseline) {
   const contour=['4170c38d4727c3225f022eaa7b21dcbfcddf259d4283636a2e300322747abf95',
     'c649e945eb91b18a7ad714e07494eeb3ec9cbda978c4863776dd5c7586c49b34']
     .includes(hash);
-  const label=smile?'22차 입매':midface?'21차 코와 볼':contour?'볼과 턱끝 수정':jaw?'턱선 수정':'20차 얼굴';
-  const parent=smile?'21차':midface?'20c':contour?'20b':jaw?'20차':'19차';
-  if(smile) {
+  const label=lift?'23차 눈과 볼':smile?'22차 입매':midface?'21차 코와 볼':contour?'볼과 턱끝 수정':jaw?'턱선 수정':'20차 얼굴';
+  const parent=lift?'22차':smile?'21차':midface?'20c':contour?'20b':jaw?'20차':'19차';
+  if(smile || lift) {
     html=html.replace('</select>','<option value="Smirk">한쪽 웃음</option><option value="ih">이 발음</option><option value="ou">우 발음</option><option value="ee">에 발음</option><option value="oh">오 발음</option></select><label>표정 강도<input type="range" min="0" max="100" value="100" id="intensity"></label>')
       .replace('사선에서 시점 보정을 켜고 끄면 먼 쪽 눈과 턱선의 차이를 볼 수 있습니다.', '대표 표정이나 한쪽 웃음을 고르고 표정 강도를 조절해 보세요.');
   }
-  if(midface || smile) {
+  if(lift) {
+    html=html.replace('</select>','<option value="relaxed">은은한 웃음</option></select><label>눈 감기<input type="range" min="0" max="100" value="0" id="closure"></label>')
+      .replace('대표 표정이나 한쪽 웃음을 고르고 표정 강도를 조절해 보세요.', '23차에서 대표 표정, 한쪽 웃음, 대화의 눈 감기를 조절할 수 있습니다.');
+  }
+  if(midface || smile || lift) {
     const material=previous.meshes[0].primitives[2].material;
     const texture=doc=>doc.materials[material].pbrMetallicRoughness.baseColorTexture.index;
-    if(texture(previous)===texture(next)) throw Error('Expected a new face texture');
+    if(!lift && texture(previous)===texture(next)) throw Error('Expected a new face texture');
     const lib=readFileSync(local('../../engine-handoff/unity-runtime/Runtime/Resources/VertexMidface.cginc'),'utf8')
       .replaceAll('float2','vec2').replaceAll('float3','vec3');
     html=html.replace('</fieldset>','<label><input id="nose" type="checkbox" checked>코 그림자 반응</label><label>조명<input type="range" min="-100" max="100" value="45" id="lamp"></label></fieldset>')
-      .replace('</main>',`<script type="text/plain" id="midface" data-geometry="${smile}" data-prior="${texture(previous)}">${lib}</script></main>`);
+      .replace('</main>',`<script type="text/plain" id="midface" data-geometry="${smile || lift}" data-prior="${texture(previous)}">${lib}</script></main>`);
   }
-  if(contour || midface || smile) html=html.replace('<button data-angle="34,0">',
+  if(contour || midface || smile || lift) html=html.replace('<button data-angle="34,0">',
     '<button data-angle="16,4">사선 16°</button><button data-angle="-16,4">반대쪽</button>$&');
-  html=html.replaceAll('19　시점별 얼굴',smile?'22　입매와 미소':midface?'21　코와 볼 음영':contour?'20c　볼과 턱끝':jaw?'20b　턱선 비교':'20　얼굴 조형')
+  html=html.replaceAll('19　시점별 얼굴',lift?'23　눈과 볼의 움직임':smile?'22　입매와 미소':midface?'21　코와 볼 음영':contour?'20c　볼과 턱끝':jaw?'20b　턱선 비교':'20　얼굴 조형')
     .replace('<fieldset id="controls" disabled>', `$&<label><input id="sculpt" type="checkbox" checked>${label}</label>`)
     .replace('<!--parent-->',JSON.stringify(indices))
     .replace('드래그로',`${label}${smile?'를':'을'} 끄면 같은 각도에서 ${parent}로 돌아갑니다. 드래그로`);

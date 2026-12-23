@@ -154,6 +154,25 @@ skinning. Tested in the built-in pipeline on D3D11 with Unity 6000.3.27f1
 and UniVRM 0.131.5. Recheck spring collider references after reimport if
 UniVRM reports duplicate subasset identifiers.
 
+### Headset smile motion
+
+Use the [stage 23](face-bridge.md#headset-smile-motion) Unity portrait
+with the included `VertexViewFit`. It recognizes the three new closed
+poses and attenuates the orbit correction during a blink. When driving
+raw blend shapes at expression intensity w and closure t in [0, 1],
+set the open key to 100 w (1 − t), the matching Closed key to 100 w t,
+and Fcl_EYE_Close to 100 (1 − w) t. Keep the vowel weight independent
+of closure. Use one driver for these weights. The VRM expression manager
+also applies blink overrides, so the raw formula applies only when
+controlling the mesh directly.
+
+Use the [sculpt check layout](#headset-face-sculpt) with stage 22 and
+23 and the matching runtime package. Run `-executeMethod ViewFitCheck.RunLift`
+and require `LIFT_SUCCESS`. Transfer all 144 PNGs from a fresh
+`SculptResults` directory into the Unity review folder. There are 33
+paired conditions and six additional half and fully closed captures on
+stage 23, each with view correction off and on.
+
 ### Headset smile
 
 Use the [stage 22 portrait](face-bridge.md#headset-smile) with the same
