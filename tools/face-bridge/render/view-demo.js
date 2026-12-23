@@ -5,6 +5,30 @@ import { VRMLoaderPlugin } from '@pixiv/three-vrm';
 import { bindViewFit } from './view-fit.mjs';
 
 const el=id=>document.getElementById(id);
+async function comparison(vrm,parser) {
+  if (!el('sculpt')) return ()=>{};
+  const indices=JSON.parse(el('parent').textContent);
+  const attributes=await Promise.all(indices.map(pair=>Promise.all(pair.map(i=>
+    i===null?null:parser.getDependency('accessor',i)))));
+  const pairs=[];
+  vrm.scene.traverse(obj=>{
+    if (!obj.isMesh || obj.morphTargetDictionary?.VertexViewOrbitPlus===undefined) return;
+    const current=obj.geometry;
+    const prior=current.clone();
+    for (const [i,key] of ['position','normal'].entries()) {
+      if (current.attributes[key].count!==attributes[0][i].count) throw Error('Face layout mismatch');
+      prior.setAttribute(key,attributes[0][i]);
+      // Match GLTFLoader's fallback for missing target streams in the parent.
+      prior.morphAttributes[key]=attributes.slice(1).map(pair=>pair[i]??attributes[0][i]);
+    }
+    prior.computeBoundingSphere();
+    pairs.push({obj,current,prior});
+  });
+  if (!pairs.length) throw Error('Missing comparison geometry');
+  return ()=>{
+    for (const {obj,current,prior} of pairs) obj.geometry=el('sculpt').checked?current:prior;
+  };
+}
 async function start() {
   const renderer=new T.WebGLRenderer({canvas:el('canvas'), antialias:true});
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));
@@ -12,7 +36,8 @@ async function start() {
   loader.register(parser=>new VRMLoaderPlugin(parser));
   const data=Uint8Array.from(atob(el('model').textContent),c=>c.charCodeAt(0));
   el('model').remove();
-  const {userData:{vrm}}=await loader.parseAsync(data.buffer,'');
+  const {userData:{vrm},parser}=await loader.parseAsync(data.buffer,'');
+  const compare=await comparison(vrm,parser);
   const fit=bindViewFit(vrm);
   const scene=new T.Scene();
   scene.background=new T.Color(0xf2efe9);
@@ -32,8 +57,10 @@ async function start() {
   orbit.maxPolarAngle=Math.PI-.28;
   orbit.target.set(0,1.487,.042);
   function render(){
+    compare();
     vrm.expressionManager.resetValues();
     if(el('face').value) vrm.expressionManager.setValue(el('face').value,1);
+    if(el('face').value==='TalkWarm') vrm.expressionManager.setValue('aa',.48);
     vrm.expressionManager.update();
     if (vrm.lookAt) {
       vrm.lookAt.yaw=Number(el('gaze').value);
@@ -69,6 +96,7 @@ async function start() {
   for (const e of document.querySelectorAll('button[data-angle]'))
     e.onclick=()=>place(...e.dataset.angle.split(',').map(Number));
   for(const id of ['gaze','active','face']) el(id).oninput=render;
+  if(el('sculpt')) el('sculpt').oninput=render;
   el('loading').remove();
   el('controls').disabled=false;
 }

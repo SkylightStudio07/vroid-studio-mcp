@@ -301,6 +301,55 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Headset face sculpt
+
+Stage 20 reshapes the existing Headset face in Blender. The inputs are the
+two hash-checked stage 19 `View.vrm` builds, each copied to `Before.vrm`
+under its own folder. Run from the bundle root in a fresh workspace with
+the face-bridge Python dependencies and Blender (tested with 5.3 beta).
+Use empty output paths. Keep the selected model and source project intact.
+
+```sh
+python tools/face-bridge/headset_fit.py Portable/Before.vrm tools/face-bridge/render/headset-surface.json Portable/Model --blender blender
+python tools/face-bridge/headset_fit.py Unity/Before.vrm tools/face-bridge/render/headset-surface.json Unity/Model --blender blender
+```
+
+Each output contains a full `Portrait.vrm`, a textured face-only
+`Portrait.blend` and `sculpt.json` with input and output digests.
+The reference shows one angle. The profile and underside are estimates.
+The profile JSON controls the cheek taper, orbital inset, upper lid,
+chin lift and nose recession in millimeters, plus a fractional mouth
+contraction. These values scale local falloffs within a fixed Headset
+sculpt. Setting the controls to zero still leaves the supporting curves.
+
+The same spatial deformation maps the neutral face and 76 absolute poses.
+The builder transports authored normals with the inverse transpose of the
+local Jacobian, reopens the Blender file for positions, rebuilds relative
+deltas and verifies the saved VRM. UVs, skin weights, triangle indices,
+expression bindings and the original binary prefix stay intact. The
+orientation check covers each individual full-weight key against its source
+pose, excluding triangles with doubled area at or below 0.001 mm².
+It cannot establish likeness, rule out intersections or certify every mix.
+The seven camera keys still use the [view driver](#headset-view-fit).
+The new neutral sculpt is visible without a driver.
+
+With the render dependencies installed, use the stage 20 bundle camera
+for both models. Add the [Unity captures](engine-handoff.md#headset-face-sculpt)
+before running the report. Use new destinations for captures, HTML and JSON.
+
+```sh
+node tools/face-bridge/render/view-demo.mjs Portable/Model/Portrait.vrm Live.html Portable/Before.vrm
+node tools/face-bridge/render/render.mjs camera.json Portable/Before.vrm
+node tools/face-bridge/render/render.mjs camera.json Portable/Model/Portrait.vrm
+python tools/face-bridge/review_headset.py .
+```
+
+The optional parent argument enables a second toggle in the offline demo.
+It switches geometry and morph streams while preserving the camera, gaze,
+expression and correction setting. The HTML embeds the model. Treat it as
+a copy of the asset. Inspect the paired captures alongside the report,
+especially the jaw, blink closure, mouth opening and hair occlusion.
+
 ## Headset view fit
 
 Use either [Headset contour build](#headset-contours) as `Before.vrm` in

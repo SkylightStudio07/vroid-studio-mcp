@@ -10,13 +10,20 @@ public static class ViewFitCheck
     public static void Run()
     {
         Directory.CreateDirectory("ViewResults");
-        Batch(Each,"VIEWFIT","Assets/ViewQA",2);
+        Batch((f,c)=>Each(f,c,false),"VIEWFIT","Assets/ViewQA",2);
     }
 
-    static void Each(string file,Camera camera)
+    public static void RunSculpt()
+    {
+        Directory.CreateDirectory("SculptResults");
+        Batch((f,c)=>Each(f,c,true),"SCULPT","Assets/SculptQA",2);
+    }
+
+    static void Each(string file,Camera camera,bool sculpt)
     {
         string name=Path.GetFileNameWithoutExtension(file);
-        Check(name=="Before" || name=="View","expected Before and View");
+        Check(name=="Before" || name==(sculpt?"Portrait":"View"),"unexpected VRM");
+        string output=sculpt?"SculptResults/"+name:"ViewResults/";
         string path=file.Replace('\\','/');
         var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
         if (!prefab) {
@@ -37,10 +44,10 @@ public static class ViewFitCheck
             var face=meshes.Single(r=>r.sharedMesh.GetBlendShapeIndex("Fcl_EYE_Close")>=0);
             var sm=face.sharedMesh;
             int count=sm.blendShapeCount;
-            Check(count==(name=="View"?76:69),"shape count "+count);
+            Check(count==(sculpt || name=="View"?76:69),"shape count "+count);
             var cel=avatar.AddComponent<VertexCelLighting>();
             var ink=avatar.AddComponent<VertexContourLighting>();
-            var fit=name=="View"?avatar.AddComponent<VertexViewFit>():null;
+            var fit=sculpt || name=="View"?avatar.AddComponent<VertexViewFit>():null;
             var key=avatar.transform.forward+Vector3.up*.3f;
             cel.Apply(key);
             int Index(string n) {
@@ -62,6 +69,7 @@ public static class ViewFitCheck
                 left.localRotation=l0*Quaternion.Euler(0,gaze,0);
                 right.localRotation=r0*Quaternion.Euler(0,gaze,0);
                 if(expression!="") face.SetBlendShapeWeight(Index(expression),weight);
+                if(tag=="Talk") face.SetBlendShapeWeight(Index("Fcl_MTH_A"),48);
                 var basis=Posed(camera,face);
                 if (!fit) File.WriteAllBytes("ViewResults/Before"+tag+".png",basis);
                 else {
@@ -70,21 +78,20 @@ public static class ViewFitCheck
                     var on=Posed(camera,face);
                     if (tag=="Front") {
                         Check(Enumerable.Range(69,7).All(i=>face.GetBlendShapeWeight(i)==0),"front weights");
-                        File.WriteAllBytes("ViewResults/OffFront.png",basis);
-                        File.WriteAllBytes("ViewResults/OnFront.png",on);
                     }
                     Check(on.SequenceEqual(basis)==(tag=="Front"),"view response "+tag);
                     Check(old.SequenceEqual(Enumerable.Range(0,69).Select(face.GetBlendShapeWeight)),"expression weights");
                     Check(left.localRotation==l0*Quaternion.Euler(0,gaze,0) &&
                           right.localRotation==r0*Quaternion.Euler(0,gaze,0),"gaze");
                     if(tag=="Blink") Check(face.GetBlendShapeWeight(Index("VertexViewOrbitPlus"))==0,"blink");
-                    File.WriteAllBytes("ViewResults/Off"+tag+".png",basis);
-                    File.WriteAllBytes("ViewResults/On"+tag+".png",on);
+                    File.WriteAllBytes(output+"Off"+tag+".png",basis);
+                    File.WriteAllBytes(output+"On"+tag+".png",on);
                     fit.Release();
                     Check(Enumerable.Range(69,7).All(i=>face.GetBlendShapeWeight(i)==0),"release "+tag);
                     if (tag=="Turn") Check(basis.SequenceEqual(Posed(camera,face)),"restore pixels");
                 }
                 if(expression!="") face.SetBlendShapeWeight(Index(expression),0);
+                if(tag=="Talk") face.SetBlendShapeWeight(Index("Fcl_MTH_A"),0);
             }
             Pose("Front",0,0);
             Pose("Art",16,4);
@@ -103,6 +110,14 @@ public static class ViewFitCheck
             Pose("Wink",36,0,"Fcl_EYE_Close_L");
             Pose("Gaze",-34,0,"",0,11);
             Pose("Perspective",38,8);
+            if (sculpt) {
+                Pose("Signature",16,4,"Signature");
+                Pose("Talk",29,2,"TalkWarm");
+                Pose("Laugh",-14,6,"Laugh");
+                Pose("Pout",12,-5,"Pout");
+                Pose("Focus",21,-7,"Focus");
+                Pose("GazeRight",31,0,"",100,-12);
+            }
             if (fit) {
                 var last=new float[7];
                 for (int a=-180;a<=180;a++) {
@@ -125,7 +140,7 @@ public static class ViewFitCheck
             }
             ink.Release();
             cel.Release();
-            Debug.Log("VIEWFIT_PASS "+name);
+            Debug.Log((sculpt?"SCULPT_PASS ":"VIEWFIT_PASS ")+name);
         }
         finally { Object.DestroyImmediate(avatar); }
     }

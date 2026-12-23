@@ -145,6 +145,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   [Headset view correction](docs/face-bridge.md#headset-view-fit) adds seven
   Blender shape keys for the far eye, cheeks, chin and profile. Automatic
   blending requires the supplied Unity component or three-vrm helper.
+  The [Headset face sculpt](docs/face-bridge.md#headset-face-sculpt)
+  reshapes the stage 19 face and its 76 keys in Blender. It exports a
+  complete VRM and an editable face-only Blender file for each variant.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

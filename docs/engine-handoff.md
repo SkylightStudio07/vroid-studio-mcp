@@ -154,6 +154,24 @@ skinning. Tested in the built-in pipeline on D3D11 with Unity 6000.3.27f1
 and UniVRM 0.131.5. Recheck spring collider references after reimport if
 UniVRM reports duplicate subasset identifiers.
 
+### Headset face sculpt
+
+Use the Unity variant of [Portrait.vrm](face-bridge.md#headset-face-sculpt)
+with the same setup as [stage 19](#headset-view-fit). The new base shape
+and expression deltas are baked into the asset. Keep the view driver for
+angle-dependent corrections. Check spring collider references on reimport
+if UniVRM reports duplicate identifiers.
+
+For a graphics-enabled batch run, put `PortraitCheck.cs` and
+`ViewFitCheck.cs` in `Assets/Editor`. Copy `Unity/Before.vrm` and
+`Unity/Model/Portrait.vrm` into `Assets/SculptQA`. Run
+`-executeMethod ViewFitCheck.RunSculpt` and require `SCULPT_SUCCESS`.
+Copy all 92 PNGs from `SculptResults` into the bundle's Unity folder.
+Each model has 23 conditions with correction enabled and disabled.
+The Talk sample combines TalkWarm with 48% Fcl_MTH_A. The offline live
+viewer mixes the equivalent aa expression. The WebGL still uses TalkWarm
+alone. Check the stills under matching conditions within each renderer.
+
 ### Headset view fit
 
 Import the Unity [View.vrm build](face-bridge.md#headset-view-fit) with

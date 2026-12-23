@@ -142,6 +142,9 @@ Blender 렌더가 아닙니다. V49에서는 실행 상태·기존 데이터 보
   [헤드셋 시점별 얼굴 보정](docs/face-bridge.md#headset-view-fit)은 먼 쪽 눈과 볼,
   턱끝, 옆얼굴을 다듬는 Blender 셰이프 키 7개를 추가합니다. 자동 적용하려면
   제공된 Unity 컴포넌트나 three-vrm 모듈을 연결하세요.
+  [헤드셋 얼굴 조형](docs/face-bridge.md#headset-face-sculpt)은 Blender에서
+  19차 얼굴과 셰이프 키 76개를 함께 다듬습니다. 버전별로 전신 VRM과 얼굴만
+  편집할 수 있는 Blender 파일을 내보냅니다.
 - **실험적 눈화장 편집** — 알파 채널을 명시적으로 교체하여 아이라인의 불투명도와 외곽 형태를
   바꾸고, RGBA 원본을 정확히 백업·복원합니다. 기본 아이라인·속눈썹·FacePaint 아이섀도의 편집,
   화면 변화, 저장 후 재열기를 검증했습니다. FacePaint를 편집 가능한 레이어로 준비할 때는 모델
