@@ -19,7 +19,13 @@ public static class ViewFitCheck
         Batch((f,c)=>Each(f,c,true),"SCULPT","Assets/SculptQA",2);
     }
 
-    static void Each(string file,Camera camera,bool sculpt)
+    public static void RunMidface()
+    {
+        Directory.CreateDirectory("SculptResults");
+        Batch((f,c)=>Each(f,c,true,true),"MIDFACE","Assets/SculptQA",2);
+    }
+
+    static void Each(string file,Camera camera,bool sculpt,bool midface=false)
     {
         string name=Path.GetFileNameWithoutExtension(file);
         Check(name=="Before" || name==(sculpt?"Portrait":"View"),"unexpected VRM");
@@ -49,6 +55,7 @@ public static class ViewFitCheck
             var ink=avatar.AddComponent<VertexContourLighting>();
             var fit=sculpt || name=="View"?avatar.AddComponent<VertexViewFit>():null;
             var key=avatar.transform.forward+Vector3.up*.3f;
+            bool nose=midface && name=="Portrait";
             cel.Apply(key);
             int Index(string n) {
                 int i=sm.GetBlendShapeIndex(n);
@@ -76,6 +83,30 @@ public static class ViewFitCheck
                     var old=Enumerable.Range(0,69).Select(face.GetBlendShapeWeight).ToArray();
                     fit.Apply(camera);
                     var on=Posed(camera,face);
+                    if (nose) {
+                        File.WriteAllBytes(output+"Static"+tag+".png",on);
+                        cel.noseStrength=1;
+                        cel.Apply(key,camera);
+                        var dynamicFrame=Posed(camera,face);
+                        if (tag=="Front" || tag=="Art" || tag=="Mirror")
+                            Check(!on.SequenceEqual(dynamicFrame),"nose response "+tag);
+                        if (tag=="Side" || tag=="Profile")
+                            Check(on.SequenceEqual(dynamicFrame),"profile fade "+tag);
+                        if (tag=="Art") {
+                            byte[] prev=null;
+                            foreach (var sign in new[] {-1,1}) {
+                                cel.Apply(key+avatar.transform.right*sign,camera);
+                                var sweep=Posed(camera,face);
+                                if (prev!=null) Check(!prev.SequenceEqual(sweep),"key direction response");
+                                File.WriteAllBytes(output+(sign<0?"LightLeft":"LightRight")+".png",sweep);
+                                prev=sweep;
+                            }
+                        }
+                        cel.noseStrength=0;
+                        cel.Apply(key,camera);
+                        if (tag=="Art") Check(on.SequenceEqual(Posed(camera,face)),"nose release");
+                        File.WriteAllBytes(output+"Dynamic"+tag+".png",dynamicFrame);
+                    }
                     if (tag=="Front") {
                         Check(Enumerable.Range(69,7).All(i=>face.GetBlendShapeWeight(i)==0),"front weights");
                     }

@@ -77,5 +77,31 @@ Shader "Hidden/Skylight/VertexFringe"
             }
             ENDCG
         }
+        Pass
+        {
+            Blend SrcAlpha OneMinusSrcAlpha
+            ColorMask RGB
+            CGPROGRAM
+            #pragma target 3.5
+            #pragma vertex projectFace
+            #pragma fragment noseFragment
+            sampler2D _SkinSource;
+            float4 _Nose;
+            #include "VertexMidface.cginc"
+            float4 noseFragment(Varyings i) : SV_Target {
+                float2 p=float2(i.uv.x,1-i.uv.y)*1024.-float2(512.,680.);
+                float mask=1.-smoothstep(.76,1.,length(p/float2(35.,33.)));
+                clip(mask-.001);
+                float3 a=tex2Dlod(_SkinSource,float4(478./1024.,i.uv.y,0,0)).rgb;
+                float3 b=tex2Dlod(_SkinSource,float4(546./1024.,i.uv.y,0,0)).rgb;
+                float3 skin=lerp(a,b,saturate(.5+p.x/68.));
+                float3 delta=nosePigment(p,_Nose.xyz);
+                #ifndef UNITY_COLORSPACE_GAMMA
+                delta*=1.73;
+                #endif
+                return float4(saturate(skin+delta),mask*_Nose.w);
+            }
+            ENDCG
+        }
     }
 }

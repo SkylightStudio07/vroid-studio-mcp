@@ -10,6 +10,8 @@ namespace Skylight.VroidRuntime
     public sealed class VertexCelLighting : MonoBehaviour
     {
         public Light keyLight;
+        public Camera viewCamera;
+        [Range(0, 1)] public float noseStrength;
         [Range(0, 1)] public float fringeStrength = .74f;
         [Range(0, .5f)] public float faceShade = .12f;
         [Range(0, 1)] public float rimStrength = .52f;
@@ -99,7 +101,7 @@ namespace Skylight.VroidRuntime
             try
             {
                 if (lightSource && lightSource.isActiveAndEnabled && lightSource.type == LightType.Directional)
-                    Apply(-lightSource.transform.forward);
+                    Apply(-lightSource.transform.forward,viewCamera ? viewCamera : Camera.main);
                 else if (commands != null) Release();
             }
             catch (Exception e)
@@ -110,7 +112,9 @@ namespace Skylight.VroidRuntime
             }
         }
 
-        public void Apply(Vector3 toLight)
+        public void Apply(Vector3 toLight) => Apply(toLight,viewCamera);
+
+        public void Apply(Vector3 toLight, Camera camera)
         {
             if (!float.IsFinite(toLight.sqrMagnitude) || toLight.sqrMagnitude < .00001f)
                 throw new ArgumentException("A finite light direction is required");
@@ -154,6 +158,17 @@ namespace Skylight.VroidRuntime
             commands.Blit(main, skin);
             commands.SetRenderTarget(skin);
             commands.DrawRenderer(face.mesh, projector, face.index, 1);
+            if (camera && noseStrength>0) {
+                var ray=camera.orthographic ? -camera.transform.forward : camera.transform.position-origin;
+                var view=head.InverseTransformDirection(ray.normalized);
+                var light=head.InverseTransformDirection(z);
+                float visible=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.16f,.60f,view.z));
+                if (visible>0) {
+                    projector.SetTexture("_SkinSource",main);
+                    projector.SetVector("_Nose",new Vector4(view.x,light.x,light.y,visible*Mathf.Clamp01(noseStrength)));
+                    commands.DrawRenderer(face.mesh,projector,face.index,2);
+                }
+            }
             var previous = RenderTexture.active;
             try { Graphics.ExecuteCommandBuffer(commands); }
             finally { RenderTexture.active = previous; }

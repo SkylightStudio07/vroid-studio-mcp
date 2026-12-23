@@ -67,7 +67,10 @@ window.loadFace = async ({ size, focus, omitForTest=[], viewFit=false }) => {
     return labels;
   };
   let posed = false;
-  window.capture = ([yaw, pitch, expression, weight, scale, cx, cy, gaze, roll, pose, anchors={}, eyePitch=0]) => {
+  window.capture = ([yaw, pitch, expression, weight, scale, cx, cy, gaze, roll, pose, anchors={}, eyePitch=0, key=[.45,1,1]]) => {
+    if (!Array.isArray(key) || key.length!==3 || !key.every(Number.isFinite) ||
+        Math.hypot(...key)<1e-6) throw Error('Invalid key light direction');
+    sun.position.set(...key);
     if (pose || posed) {
       vrm.humanoid.resetNormalizedPose();
       if (pose && typeof pose === 'object' && !Array.isArray(pose)) {

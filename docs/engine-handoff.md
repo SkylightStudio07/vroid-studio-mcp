@@ -154,6 +154,26 @@ skinning. Tested in the built-in pipeline on D3D11 with Unity 6000.3.27f1
 and UniVRM 0.131.5. Recheck spring collider references after reimport if
 UniVRM reports duplicate subasset identifiers.
 
+### Headset midface
+
+Use the [stage 21 Unity portrait](face-bridge.md#headset-midface) with
+the [sculpt setup](#headset-face-sculpt). On the existing
+`VertexCelLighting` component, assign the directional key and the viewing
+camera (`viewCamera`, with a main camera fallback in LateUpdate). Set
+`noseStrength` to 1 for the full effect. Zero keeps the portable mark.
+Only enable this on the matching Headset skin UV layout. The driver
+reconstructs the underlying color on either side of the mark and blends
+in a stroke controlled by the camera and light in head space. The effect
+fades out in profile. Use one active view per avatar. For manual rendering
+call `Apply(toLight, camera)` before capture.
+
+Use the same two filenames and Editor scripts as the sculpt check. Run
+`-executeMethod ViewFitCheck.RunMidface` and require `MIDFACE_SUCCESS`.
+Copy the 140 PNGs from a fresh `SculptResults` into the review Unity folder.
+The extra 48 captures pair static and dynamic shading on the revised model
+in 23 conditions and compare two key directions. The test also verifies
+that disabling the effect restores the original Art frame.
+
 ### Headset face sculpt
 
 Use the Unity variant of [Portrait.vrm](face-bridge.md#headset-face-sculpt)

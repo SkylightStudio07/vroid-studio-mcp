@@ -1,4 +1,4 @@
-"""Check Headset stage 20 provenance and paired captures. Likeness remains a visual decision."""
+"""Check Headset stage 20–21 provenance and paired captures. Likeness remains a visual decision."""
 
 import argparse
 from pathlib import Path
@@ -7,6 +7,8 @@ import numpy as np
 from fit_reference import Glb
 from headset_fit import CONTOUR_SOURCES, JAW_SOURCES, SOURCES
 from jaw import envelope
+from lines import raw, rgba, verify
+from midface import PARENTS, validate
 from review_view_fit import image
 from style import load
 from transfer import digest, write
@@ -116,24 +118,81 @@ def reference_report(root):
     }
 
 
+def check_skin(folder, meta):
+    if meta["shader"] != digest(Path(__file__).parent / "render/midface.frag"):
+        raise ValueError("Unknown portable shader")
+    old, new = Glb(folder / "Before.vrm"), Glb(folder / "Model/Portrait.vrm")
+    (layer,) = meta["layers"]
+    if layer["materials"] != [2] or layer["group"] != "midface":
+        raise ValueError("Unexpected skin material")
+    verify(old, new, meta["layers"])
+    checks = validate(rgba(raw(old, layer["old"])), rgba(raw(new, layer["new"])))
+    if checks != meta["checks"]:
+        raise ValueError("Skin measurements changed")
+    return checks
+
+
+def check_midface(root):
+    unity = root / "Unity"
+    portable = root / "Portable"
+    for v in UNITY:
+        static, dynamic, base = [
+            digest(unity / f"Portrait{k}{v}.png") for k in ("Static", "Dynamic", "On")
+        ]
+        if static != base or (static == dynamic) != (v in ("Side", "Profile")):
+            raise ValueError("Unexpected nose response " + v)
+    # The fixed Art camera places the nose here. Hair shadows change elsewhere.
+    left, right = [
+        image(unity / f"PortraitLight{side}.png")[457:510, 608:652, :3].astype(int)
+        for side in ("Left", "Right")
+    ]
+    if not np.any(np.abs(left - right) > 5):
+        raise ValueError("No local nose response to light")
+    views = {
+        a + b
+        for a in ("Art", "Front", "Mirror")
+        for b in ("Left", "Right", "Above", "Front")
+    }
+    if set(load(root / "light.json")["views"]) != views:
+        raise ValueError("Incomplete lighting views")
+    changes = {}
+    for v in sorted(views):
+        a, b = [
+            image(portable / f"{k}.vrm.{v}.png") for k in ("Before", "Model/Portrait")
+        ]
+        if a.shape != b.shape or a.shape[:2] != (450, 600) or np.array_equal(a, b):
+            raise ValueError("Invalid light pair " + v)
+        changes[v] = int(np.any(a != b, axis=2).sum())
+    return changes
+
+
 def report(root):
     portable = root / "Portable"
     unity = root / "Unity"
     geometry = {}
+    midface = (portable / "Model/midface.json").exists()
     parents = set()
     for folder in (portable, unity):
-        meta = load(folder / "Model/sculpt.json")
+        meta = load(folder / ("Model/midface.json" if midface else "Model/sculpt.json"))
         parents.add(meta["source"])
         if (
             digest(folder / "Before.vrm") != meta["source"]
             or digest(folder / "Model/Portrait.vrm") != meta["result"]
-            or meta["geometry"]["testedPoses"] != 77
-            or meta["geometry"]["minAreaRatio"] <= 0
+            or (
+                not midface
+                and (
+                    meta["geometry"]["testedPoses"] != 77
+                    or meta["geometry"]["minAreaRatio"] <= 0
+                )
+            )
         ):
             raise ValueError("Invalid sculpt " + folder.name)
-        geometry[folder.name] = meta["geometry"]
+        geometry[folder.name] = (
+            check_skin(folder, meta) if midface else meta["geometry"]
+        )
     if (
-        parents not in (SOURCES, JAW_SOURCES, CONTOUR_SOURCES)
+        parents
+        not in ((PARENTS,) if midface else (SOURCES, JAW_SOURCES, CONTOUR_SOURCES))
         or digest(root / "Original.png")
         != "85d446e4f8456bbc77c447c1d650447d4418f4b496090a5316bd0257cda286c4"
     ):
@@ -171,6 +230,12 @@ def report(root):
                 for k, i in [("mouth", 1), ("iris", 2), ("white", 4)]
             }
         a, b = pair.values()
+        if midface and (
+            a != b
+            or digest(portable / f"Before.vrm.{v}.ids.png")
+            != digest(portable / f"Model/Portrait.vrm.{v}.ids.png")
+        ):
+            raise ValueError("Material coverage changed " + v)
         if v.startswith("blink") and (b["iris"] or b["white"]):
             raise ValueError("Incomplete closure " + v)
         if v == "open" and (not a["mouth"] or b["mouth"] < 0.80 * a["mouth"]):
@@ -212,7 +277,10 @@ def report(root):
         if parents == JAW_SOURCES and pair["Portrait"][3] <= pair["Before"][3]:
             raise ValueError("Jaw still pinched at 20 mm")
         result["jawWidthMm"] = {"aboveTipMm": list(range(5, 41, 5)), **pair}
-    if parents == CONTOUR_SOURCES:
+    if midface:
+        result["skinChanges"] = result.pop("geometry")
+        result["lightChangedPixels"] = check_midface(root)
+    if parents == CONTOUR_SOURCES or midface:
         result["referencePixels"] = reference_report(root / "Reference")
     return result
 

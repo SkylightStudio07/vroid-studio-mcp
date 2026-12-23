@@ -5,8 +5,61 @@ import { VRMLoaderPlugin } from '@pixiv/three-vrm';
 import { bindViewFit } from './view-fit.mjs';
 
 const el=id=>document.getElementById(id);
+async function midface(vrm,parser) {
+  const source=el('midface');
+  const previous=await parser.getDependency('texture',Number(source.dataset.prior));
+  const materials=vrm.materials.filter(m=>m.name.includes('_Face_00_SKIN') && m.map);
+  if(!materials.length) throw Error('Missing face material');
+  previous.colorSpace=materials[0].map.colorSpace;
+  previous.needsUpdate=true;
+  const control={value:new T.Vector4()};
+  const inject=`
+    uniform vec4 noseControl;
+    ${source.textContent}
+    vec3 midfaceColor(sampler2D skinMap, vec2 coord, vec3 original) {
+      vec2 p=coord*1024.-vec2(512.,680.);
+      float blend=noseControl.w*(1.-smoothstep(.76,1.,length(p/vec2(35.,33.))));
+      if(blend<=0.) return original;
+      vec3 a=texture2DLodEXT(skinMap,vec2(478./1024.,coord.y),0.).rgb;
+      vec3 b=texture2DLodEXT(skinMap,vec2(546./1024.,coord.y),0.).rgb;
+      vec3 base=mix(a,b,clamp(.5+p.x/68.,0.,1.));
+      return mix(original,clamp(base+1.73*nosePigment(p,noseControl.xyz),0.,1.),blend);
+    }`;
+  const switches=materials.map(m=>{
+    const map=m.map,shade=m.shadeMultiplyTexture;
+    const compile=m.onBeforeCompile.bind(m);
+    m.onBeforeCompile=(program,renderer)=>{
+      compile(program,renderer);
+      const lit='diffuseColor *= sampledDiffuseColor;';
+      const dark='texture2D( shadeMultiplyTexture, shadeMultiplyTextureUv ).rgb';
+      if(!program.fragmentShader.includes(lit) || !program.fragmentShader.includes(dark))
+        throw Error('Unexpected MToon shader');
+      program.uniforms.noseControl=control;
+      program.fragmentShader=inject+'\n'+program.fragmentShader
+        .replace(lit,'sampledDiffuseColor.rgb=midfaceColor(map,mapUv,sampledDiffuseColor.rgb); '+lit)
+        .replace(dark,'midfaceColor(shadeMultiplyTexture,shadeMultiplyTextureUv,'+dark+')');
+    };
+    m.customProgramCacheKey=()=>'headset21-'+m.uuid;
+    return enabled=>{
+      m.map=enabled?map:previous;
+      m.shadeMultiplyTexture=enabled?shade:previous;
+    };
+  });
+  const head=vrm.humanoid.getRawBoneNode('head');
+  return (camera,sun)=>{
+    const active=el('sculpt').checked;
+    el('nose').disabled=!active;
+    for(const toggle of switches) toggle(active);
+    const inverse=head.getWorldQuaternion(new T.Quaternion()).invert();
+    const view=camera.getWorldDirection(new T.Vector3()).negate().applyQuaternion(inverse);
+    const light=sun.position.clone().normalize().applyQuaternion(inverse);
+    const amount=active && el('nose').checked?T.MathUtils.smoothstep(view.z,.16,.60):0;
+    control.value.set(-view.x,-light.x,light.y,amount);
+  };
+}
 async function comparison(vrm,parser) {
   if (!el('sculpt')) return ()=>{};
+  if (el('midface')) return midface(vrm,parser);
   const indices=JSON.parse(el('parent').textContent);
   const attributes=await Promise.all(indices.map(pair=>Promise.all(pair.map(i=>
     i===null?null:parser.getDependency('accessor',i)))));
@@ -57,7 +110,8 @@ async function start() {
   orbit.maxPolarAngle=Math.PI-.28;
   orbit.target.set(0,1.487,.042);
   function render(){
-    compare();
+    if(el('lamp')) sun.position.x=Number(el('lamp').value)/100;
+    compare(camera,sun);
     vrm.expressionManager.resetValues();
     if(el('face').value) vrm.expressionManager.setValue(el('face').value,1);
     if(el('face').value==='TalkWarm') vrm.expressionManager.setValue('aa',.48);
@@ -97,6 +151,7 @@ async function start() {
     e.onclick=()=>place(...e.dataset.angle.split(',').map(Number));
   for(const id of ['gaze','active','face']) el(id).oninput=render;
   if(el('sculpt')) el('sculpt').oninput=render;
+  if(el('nose')) el('nose').oninput=el('lamp').oninput=render;
   el('loading').remove();
   el('controls').disabled=false;
 }

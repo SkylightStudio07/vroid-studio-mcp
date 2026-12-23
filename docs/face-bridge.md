@@ -301,6 +301,42 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Headset midface
+
+Stage 21 uses the [20c](#headset-cheek-and-chin-20c) portraits. In a
+fresh workspace copy each portrait to its corresponding `Before.vrm`
+and retain the original artwork and camera settings. With the stage 20
+renderer dependencies installed, run the following from the bundle root.
+
+```sh
+python tools/face-bridge/midface.py Portable/Before.vrm Portable/Model
+python tools/face-bridge/midface.py Unity/Before.vrm Unity/Model
+node tools/face-bridge/render/view-demo.mjs Portable/Model/Portrait.vrm Live.html Portable/Before.vrm
+node tools/face-bridge/render/render.mjs camera.json Portable/Before.vrm Portable/Model/Portrait.vrm
+node tools/face-bridge/render/render.mjs light.json Portable/Before.vrm Portable/Model/Portrait.vrm
+```
+
+The builder accepts only the two known 20c inputs. It appends a skin
+texture and rebinds the base and shade slots. The result keeps the
+existing geometry, normals, morphs and alpha. The report in
+`Model/midface.json` records both file hashes, the bake shader hash
+and changed pixel counts. The nose and cheek masks use the original
+1024 px UV layout. Keep the existing Blender source for geometry.
+
+The live comparison switches between the embedded parent and revised skin.
+The optional dynamic mark shares its color function with the
+[Unity pass](engine-handoff.md#headset-midface). The two renderers use
+different lighting and texture sampling. Other viewers see the static
+mark. Entry 13 of a capture view can specify a nonzero three-component
+key direction. The light sweep in the review bundle covers three views
+and four directions.
+
+Repeat the four [reference captures](#headset-cheek-and-chin-20c) with
+the new pair and add the Unity captures before running
+`python tools/face-bridge/review_headset.py .`. The report verifies skin
+changes, unchanged material masks, profile fade and lighting pairs.
+Judge the position of the mark visually against the drawing.
+
 ## Headset face sculpt
 
 Stage 20 reshapes the existing Headset face in Blender. The inputs are the

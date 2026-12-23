@@ -148,6 +148,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   The [Headset face sculpt](docs/face-bridge.md#headset-face-sculpt)
   reshapes the stage 19 face and its 76 keys in Blender. It exports a
   complete VRM and an editable face-only Blender file for each variant.
+  [Headset 21](docs/face-bridge.md#headset-midface) softens the nose mark
+  and lifts the blush on 20c. Optional Unity and browser shading follows
+  the camera and key light. Other VRM viewers use the baked color.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared
