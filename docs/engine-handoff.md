@@ -154,6 +154,18 @@ skinning. Tested in the built-in pipeline on D3D11 with Unity 6000.3.27f1
 and UniVRM 0.131.5. Recheck spring collider references after reimport if
 UniVRM reports duplicate subasset identifiers.
 
+### Headset smile
+
+Use the [stage 22 portrait](face-bridge.md#headset-smile) with the same
+drivers as stage 21. The new lip shape and paint are baked into the asset.
+Use the [sculpt check layout](#headset-face-sculpt) with the previous
+stage 21 and new stage 22 Unity files. Run
+`-executeMethod ViewFitCheck.RunSmile` in a graphics-enabled project and
+require `SMILE_SUCCESS`. Both avatars use the same dynamic nose setting.
+Copy all 116 PNGs from a clean `SculptResults` to the Unity review folder.
+The 29 conditions cover the original 23 views plus half and full Smirk
+and four additional vowels. The existing Speak pose supplies A.
+
 ### Headset midface
 
 Use the [stage 21 Unity portrait](face-bridge.md#headset-midface) with

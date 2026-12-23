@@ -5,7 +5,7 @@ import { VRMLoaderPlugin } from '@pixiv/three-vrm';
 import { bindViewFit } from './view-fit.mjs';
 
 const el=id=>document.getElementById(id);
-async function midface(vrm,parser) {
+async function midface(vrm,parser,geometry) {
   const source=el('midface');
   const previous=await parser.getDependency('texture',Number(source.dataset.prior));
   const materials=vrm.materials.filter(m=>m.name.includes('_Face_00_SKIN') && m.map);
@@ -48,18 +48,20 @@ async function midface(vrm,parser) {
   const head=vrm.humanoid.getRawBoneNode('head');
   return (camera,sun)=>{
     const active=el('sculpt').checked;
-    el('nose').disabled=!active;
+    el('nose').disabled=!active && !geometry;
     for(const toggle of switches) toggle(active);
     const inverse=head.getWorldQuaternion(new T.Quaternion()).invert();
     const view=camera.getWorldDirection(new T.Vector3()).negate().applyQuaternion(inverse);
     const light=sun.position.clone().normalize().applyQuaternion(inverse);
-    const amount=active && el('nose').checked?T.MathUtils.smoothstep(view.z,.16,.60):0;
+    const amount=!el('nose').disabled && el('nose').checked?T.MathUtils.smoothstep(view.z,.16,.60):0;
     control.value.set(-view.x,-light.x,light.y,amount);
   };
 }
 async function comparison(vrm,parser) {
   if (!el('sculpt')) return ()=>{};
-  if (el('midface')) return midface(vrm,parser);
+  const geometry=el('midface')?.dataset.geometry==='true';
+  const skin=el('midface')?await midface(vrm,parser,geometry):null;
+  if (skin && !geometry) return skin;
   const indices=JSON.parse(el('parent').textContent);
   const attributes=await Promise.all(indices.map(pair=>Promise.all(pair.map(i=>
     i===null?null:parser.getDependency('accessor',i)))));
@@ -78,7 +80,8 @@ async function comparison(vrm,parser) {
     pairs.push({obj,current,prior});
   });
   if (!pairs.length) throw Error('Missing comparison geometry');
-  return ()=>{
+  return (camera,sun)=>{
+    skin?.(camera,sun);
     for (const {obj,current,prior} of pairs) obj.geometry=el('sculpt').checked?current:prior;
   };
 }
@@ -113,8 +116,9 @@ async function start() {
     if(el('lamp')) sun.position.x=Number(el('lamp').value)/100;
     compare(camera,sun);
     vrm.expressionManager.resetValues();
-    if(el('face').value) vrm.expressionManager.setValue(el('face').value,1);
-    if(el('face').value==='TalkWarm') vrm.expressionManager.setValue('aa',.48);
+    const weight=el('intensity')?Number(el('intensity').value)/100:1;
+    if(el('face').value) vrm.expressionManager.setValue(el('face').value,weight);
+    if(el('face').value==='TalkWarm') vrm.expressionManager.setValue('aa',.48*weight);
     vrm.expressionManager.update();
     if (vrm.lookAt) {
       vrm.lookAt.yaw=Number(el('gaze').value);
@@ -151,6 +155,7 @@ async function start() {
     e.onclick=()=>place(...e.dataset.angle.split(',').map(Number));
   for(const id of ['gaze','active','face']) el(id).oninput=render;
   if(el('sculpt')) el('sculpt').oninput=render;
+  if(el('intensity')) el('intensity').oninput=render;
   if(el('nose')) el('nose').oninput=el('lamp').oninput=render;
   el('loading').remove();
   el('controls').disabled=false;

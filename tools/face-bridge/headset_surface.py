@@ -57,7 +57,25 @@ def contour(p, trim, drop):
     return np.stack([dx, dy, dz], axis=1)
 
 
+def smile(p, shift, lift, tilt):
+    """Shape the closed seam and inner wall together in bind space."""
+    x, y, z = p.T
+    weight = (
+        ease((40 - abs(x)) / 14)
+        * ease((y - 1428) / 12)
+        * ease((1460 - y) / 8)
+        * ease((z - 43) / 14)
+    )
+    corner = ease(abs(x) / 15.5)
+    dx = shift + 0.015 * x
+    dy = lift * (1 - corner) + tilt * np.clip(x / 12, -1, 1) - 0.16 * corner
+    dz = -0.21 * bell((y - 1440) / 3) * bell(x / 9)
+    return np.stack([dx, dy, dz], axis=1) * weight[:, None]
+
+
 def field(p, cfg):
+    if "lipShift" in cfg:
+        return smile(p, cfg["lipShift"], cfg["centerLift"], cfg["cornerTilt"])
     if "cheekTrim" in cfg:
         return contour(p, cfg["cheekTrim"], cfg["chinDrop"])
     if "jawFill" in cfg:

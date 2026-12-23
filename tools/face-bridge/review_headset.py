@@ -5,7 +5,14 @@ from pathlib import Path
 
 import numpy as np
 from fit_reference import Glb
-from headset_fit import CONTOUR_SOURCES, JAW_SOURCES, SOURCES
+from headset_fit import (
+    CONTOUR_SOURCES,
+    JAW_SOURCES,
+    SMILE_SOURCES,
+    SOURCES,
+    arrays,
+    validate_smile,
+)
 from jaw import envelope
 from lines import raw, rgba, verify
 from midface import PARENTS, validate
@@ -166,6 +173,62 @@ def check_midface(root):
     return changes
 
 
+def lip_marks(frame):
+    """Screen coordinates of dark strokes in the fixed Headset mouth crop."""
+    if frame.shape[:2] == (1536, 1024):
+        scale, x, y = 1, 0, 0
+    elif frame.shape[:2] == (800, 850):
+        scale, x, y = 5, 410, 120
+    else:
+        raise ValueError("Unexpected art camera")
+    green = frame[
+        (228 - y) * scale : (242 - y) * scale, (486 - x) * scale : (521 - x) * scale, 1
+    ]
+    ink = np.maximum(211 - green.astype(float), 0)
+    xs = 486 + (np.arange(ink.shape[1]) + 0.5) / scale
+    ys = 228 + (np.arange(ink.shape[0]) + 0.5) / scale
+    marks = {}
+    for key, start in [("left", 496), ("middle", 503), ("right", 509)]:
+        weight = ink[:, (xs >= start) & (xs < start + 3)].sum(1)
+        if not weight.any():
+            raise ValueError("Mouth stroke missing")
+        marks[key] = round(float(np.average(ys, weights=weight)), 3)
+    marks["weightedX"] = round(float(np.average(xs, weights=ink.sum(0))), 3)
+    return marks
+
+
+def check_smile(folder, meta):
+    old, new = [Glb(folder / f) for f in ("Before.vrm", "Model/Portrait.vrm")]
+    mesh = old.json["meshes"][0]
+    tri = np.concatenate(
+        [old.view(q["indices"]).reshape(-1, 3) for q in mesh["primitives"]]
+    )
+    result = validate_smile(
+        arrays(old), arrays(new), tri, mesh["extras"]["targetNames"]
+    )
+    if result.keys() != meta["geometry"]["lipSweep"].keys() or any(
+        not np.allclose(v, meta["geometry"]["lipSweep"][k]) for k, v in result.items()
+    ):
+        raise ValueError("Unexpected lip sweep")
+    (layer,) = meta["layers"]
+    if (
+        layer["materials"] != [2]
+        or layer["group"] != "smile"
+        or meta["shader"] != digest(Path(__file__).parent / "render/smile.frag")
+    ):
+        raise ValueError("Unexpected smile layer")
+    a, b = [rgba(raw(model, layer[key])) for model, key in [(old, "old"), (new, "new")]]
+    y, x = np.nonzero(np.any(a != b, axis=2))
+    if (
+        not np.array_equal(a[:, :, 3], b[:, :, 3])
+        or not len(x)
+        or len(x) != layer["changedPixels"]
+        or (abs(x - 511.5) > 69).any()
+        or (abs(y - 777) > 17).any()
+    ):
+        raise ValueError("Unexpected lip mask")
+
+
 def report(root):
     portable = root / "Portable"
     unity = root / "Unity"
@@ -192,12 +255,20 @@ def report(root):
         )
     if (
         parents
-        not in ((PARENTS,) if midface else (SOURCES, JAW_SOURCES, CONTOUR_SOURCES))
+        not in (
+            (PARENTS,)
+            if midface
+            else (SOURCES, JAW_SOURCES, CONTOUR_SOURCES, SMILE_SOURCES)
+        )
         or digest(root / "Original.png")
         != "85d446e4f8456bbc77c447c1d650447d4418f4b496090a5316bd0257cda286c4"
     ):
         raise ValueError("Unexpected source pair or reference")
 
+    smile = parents == SMILE_SOURCES
+    if smile:
+        for folder in (portable, unity):
+            check_smile(folder, load(folder / "Model/sculpt.json"))
     names = load(portable / "Before.vrm.labels.json")
     if names != load(portable / "Model/Portrait.vrm.labels.json") or any(
         part not in names[i]
@@ -230,6 +301,8 @@ def report(root):
                 for k, i in [("mouth", 1), ("iris", 2), ("white", 4)]
             }
         a, b = pair.values()
+        if smile and any(a[k] != b[k] for k in ("iris", "white")):
+            raise ValueError("Eye visibility changed " + v)
         if midface and (
             a != b
             or digest(portable / f"Before.vrm.{v}.ids.png")
@@ -245,7 +318,10 @@ def report(root):
         web[v] = pair
 
     changes = {}
-    for v in UNITY:
+    extra = (
+        ["SmirkHalf", "Smirk", "VowelI", "VowelU", "VowelE", "VowelO"] if smile else []
+    )
+    for v in UNITY + extra:
         changes[v] = {}
         for state in ("Off", "On"):
             a, b = [image(unity / f"{k}{state}{v}.png") for k in ("Before", "Portrait")]
@@ -280,7 +356,14 @@ def report(root):
     if midface:
         result["skinChanges"] = result.pop("geometry")
         result["lightChangedPixels"] = check_midface(root)
-    if parents == CONTOUR_SOURCES or midface:
+    if smile:
+        result["mouthPixels"] = {"original": lip_marks(image(root / "Original.png"))}
+        for yaw in (13, 16, 20, 23):
+            result["mouthPixels"][str(yaw)] = {
+                k: lip_marks(image(root / f"Reference/{k}.vrm.y{yaw}.png"))
+                for k in ("Before", "Engineer")
+            }
+    if parents == CONTOUR_SOURCES or midface or smile:
         result["referencePixels"] = reference_report(root / "Reference")
     return result
 

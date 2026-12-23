@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = process.argv[2];
-const lineGroups = ['portrait','contour','strands','neck','penFace','penHair','midface'];
+const lineGroups = ['portrait','contour','strands','neck','penFace','penHair','midface','smile'];
 const sharedGroups = ['irisInk','skinInk','hairInk','fabricInk','armorInk'];
 const eyeGroups = ['eyeIris','eyeWhite','eyeLiner','lidSkin','lidLine','fringeSkin','fringeLine'];
 const silkGroups = ['silkSkin','silkCrown','silkLength','silkPlait'];
@@ -106,7 +106,9 @@ try {
       const png=output.toDataURL().split(',')[1];
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       return png;
-    },{job,controls,source,clean,fragment: job.group==='midface'
+    },{job,controls,source,clean,fragment: job.group==='smile'
+      ?readFileSync(new URL('./smile.frag', import.meta.url),'utf8')
+      :job.group==='midface'
       ?readFileSync(new URL('./midface.frag', import.meta.url),'utf8')
       :['penFace','penHair'].includes(job.group)
       ?readFileSync(new URL('./contour.frag', import.meta.url),'utf8')

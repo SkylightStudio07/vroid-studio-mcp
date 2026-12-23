@@ -15,7 +15,8 @@ meta = json.loads((root / "input.json").read_text())
 data = np.load(root / "source.npz")
 cfg = meta["controls"]
 contour = "cheekTrim" in cfg
-jaw = "jawFill" in cfg or contour
+smile = "lipShift" in cfg
+jaw = "jawFill" in cfg or contour or smile
 bpy.ops.wm.read_factory_settings(use_empty=True)
 mesh = bpy.data.meshes.new("Headset portrait")
 
@@ -30,7 +31,15 @@ base, ns = transform(xyz * 1000, normal, cfg)
 base = base * 0.001
 mesh.from_pydata(blender(base).tolist(), [], data["tri"].tolist())
 mesh.update()
-stage = "Contour 20c" if contour else "Jaw 20b" if jaw else "Sculpt 20"
+stage = (
+    "Smile 22"
+    if smile
+    else "Contour 20c"
+    if contour
+    else "Jaw 20b"
+    if jaw
+    else "Sculpt 20"
+)
 obj = bpy.data.objects.new("Headset • " + stage, mesh)
 bpy.context.collection.objects.link(obj)
 obj.select_set(True)

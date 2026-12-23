@@ -301,6 +301,38 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Headset smile
+
+Stage 22 takes each verified [stage 21](#headset-midface) portrait as
+`Before.vrm` in a fresh workspace with the same original drawing and
+camera files. Install the renderer dependencies before building. Use
+the [face sculpt](#headset-face-sculpt) build commands with
+`tools/face-bridge/render/headset-smile-22.json` as the profile.
+The full VRM and editable Blender face share the revised skin.
+The portable viewer takes the stage 21 parent as its third argument.
+It can toggle both the mesh and the skin while keeping the dynamic nose
+setting fixed. The strength slider controls the selected expression.
+
+The drawing is tilted. Compare the stroke after matching the eye line.
+The center rises slightly and the stroke fades left of center on screen.
+The mouth wall and lips receive the same local deformation in the rest
+pose. Position deltas stay unchanged for all 76 targets. Normals follow
+the deformation. The skin pass touches only the painted lip region and
+preserves alpha. Keep the shading of the mouth interior separate.
+
+Use the stage 20 camera and the four [reference views](#headset-cheek-and-chin-20c)
+with the stage 21 and 22 pair. Add the [Unity captures](engine-handoff.md#headset-smile)
+and run `python tools/face-bridge/review_headset.py .`. The report checks
+triangle orientation at 25, 50, 75 and 100 percent for five expressions
+and five vowel shapes, including the TalkWarm mix. It does not cover
+arbitrary combinations. Inspect the fully raised corner in Smirk.
+
+The mouth report measures vertical stroke centers in three 3 px strips
+starting at x = 496, 503 and 509 in the original drawing. It uses the
+positive part of 211 minus the green channel as a weight. The horizontal
+center uses the entire mouth crop. These measurements include the effects
+of line color, pose and sampling. They are not anatomical landmarks.
+
 ## Headset midface
 
 Stage 21 uses the [20c](#headset-cheek-and-chin-20c) portraits. In a

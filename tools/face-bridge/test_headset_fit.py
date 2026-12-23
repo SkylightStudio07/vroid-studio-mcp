@@ -2,13 +2,53 @@ import unittest
 from pathlib import Path
 
 import numpy as np
-from headset_fit import LIMITS, controls, orientation
+from headset_fit import LIMITS, controls, orientation, validate_smile
 from headset_surface import field, transform
-from review_headset import reference_offsets
+from review_headset import lip_marks, reference_offsets
 from style import load
 
 
 class HeadsetFitTests(unittest.TestCase):
+    def test_smile_profile(self):
+        cfg = load(Path(__file__).with_name("render") / "headset-smile-22.json")
+        for key in ("lipShift", "cornerTilt", "centerLift"):
+            for val in (0, 5, np.nan):
+                with self.assertRaises(ValueError):
+                    controls({**cfg, key: val})
+        with self.assertRaises(ValueError):
+            controls({**cfg, "jawFill": 0.7})
+        pts = np.array(
+            [
+                [-12, 1446, 70],
+                [0, 1444, 72],
+                [12, 1446, 70],
+                [0, 1465, 84],
+                [0, 1418, 61],
+                [45, 1446, 56],
+                [0, 1444, 3],
+            ]
+        )
+        d = field(pts, controls(cfg))
+        np.testing.assert_array_equal(d[3:], 0)
+        self.assertLess(d[0, 1], d[2, 1])
+        self.assertGreater(d[1, 1], d[2, 1])
+        np.testing.assert_array_equal(field(pts[[1, 1]], controls(cfg)), d[[1, 1]])
+
+    def test_smile_protects_jaw_and_speech(self):
+        base = {"xyz": np.array([[0.0, 1.412, 0.05]]), "dp": np.zeros((1, 1, 3))}
+        for key in ("xyz", "dp"):
+            with self.assertRaisesRegex(ValueError, "Non-local"):
+                validate_smile(base, {**base, key: base[key] + 0.001}, None, [])
+
+    def test_smile_camera_units(self):
+        ref = np.full((1536, 1024, 3), 255, dtype=np.uint8)
+        with self.assertRaises(ValueError):
+            lip_marks(ref)
+        ref[234, 496:513] = 64
+        render = ref[120:280, 410:580].repeat(5, 0).repeat(5, 1)
+        self.assertEqual(lip_marks(ref), lip_marks(render))
+        self.assertEqual(lip_marks(ref)["middle"], 234.5)
+
     def setUp(self):
         self.cfg = load(Path(__file__).with_name("render") / "headset-surface.json")
 

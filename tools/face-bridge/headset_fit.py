@@ -7,11 +7,12 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import lines
 import numpy as np
 from fit_reference import Glb
 from jaw import boundary, crosses
 from lines import raw
-from style import load
+from style import RENDER, load
 from transfer import digest, write
 
 SOURCES = {
@@ -27,9 +28,22 @@ CONTOUR_SOURCES = {
     "4170c38d4727c3225f022eaa7b21dcbfcddf259d4283636a2e300322747abf95",
 }
 LIMITS = {"cheek": 5, "inset": 2.5, "lid": 1.8, "chin": 4, "nose": 3, "mouth": 0.13}
+SMILE_SOURCES = {
+    "97284e8fec13a26dc0f0afdf35c68dee1bff9b14245164c8f23336b539832ea3",
+    "585131c12cfd87fc1367649fe96b2dc456fd89ded095b3077b266624c5f90087",
+}
 
 
 def controls(cfg):
+    if cfg["version"] == 4:
+        if (
+            set(cfg) != {"version", "lipShift", "centerLift", "cornerTilt"}
+            or not 1.1 <= cfg["lipShift"] <= 2.2
+            or not 0.45 <= cfg["centerLift"] <= 1.4
+            or not 0.1 <= cfg["cornerTilt"] <= 0.85
+        ):
+            raise ValueError("Invalid lip profile")
+        return {k: cfg[k] for k in ("lipShift", "centerLift", "cornerTilt")}
     if cfg["version"] == 3:
         if (
             set(cfg) != {"version", "cheekTrim", "chinDrop"}
@@ -154,6 +168,53 @@ def verify(old, new, data):
         raise ValueError("Unexpected edit beyond the face streams")
 
 
+def validate_smile(before, after, tri, names):
+    old, new = [a["xyz"].astype(float) * 1000 for a in (before, after)]
+    x, y, z = old.T
+    fixed = (abs(x) >= 40) | (y <= 1428) | (y >= 1460) | (z <= 43)
+    if not np.array_equal(old[fixed], new[fixed]) or not np.array_equal(
+        before["dp"], after["dp"]
+    ):
+        raise ValueError("Non-local smile or expression change")
+    ratios = {}
+    for name in [
+        "Signature",
+        "Smirk",
+        "Pout",
+        "Laugh",
+        "TalkWarm",
+        *["Fcl_MTH_" + c for c in "AIUEO"],
+    ]:
+        dp = before["dp"][names.index(name)].astype(float) * 1000
+        if name == "TalkWarm":
+            dp += 480 * before["dp"][names.index("Fcl_MTH_A")]
+        ratios[name] = [
+            orientation(old + w * dp, new + w * dp, tri) for w in (0.25, 0.5, 0.75, 1)
+        ]
+    return ratios
+
+
+def bake_smile(source, root):
+    model = Glb(source)
+    mat = model.json["materials"][2]
+    (idx,) = {s["index"] for s in lines.slots(mat, "smile")}
+    jobs = [{"group": "smile", "indices": [2], "uniforms": {}, "original": idx}]
+    (root / "2.png").write_bytes(raw(model, idx))
+    write(root / "jobs.json", {"controls": {}, "jobs": jobs})
+    subprocess.run(
+        ["node", str(RENDER / "finish.mjs"), str(root)], check=True, timeout=180
+    )
+    layers = lines.apply(model, root, jobs, {})
+    result = root / "skin.vrm"
+    model.save(result)
+    lines.verify(Glb(source), Glb(result), layers)
+    old, new = [lines.rgba(raw(model, i)) for i in (idx, layers[0]["new"])]
+    y, x = np.nonzero(np.any(old != new, axis=2))
+    if not len(x) or (abs(x - 511.5) > 69).any() or (abs(y - 777) > 17).any():
+        raise ValueError("Unexpected lip mask")
+    return result, {"layers": layers, "shader": digest(RENDER / "smile.frag")}
+
+
 def build(source, profile, out, blender):
     if out.exists():
         raise FileExistsError(out)
@@ -167,8 +228,18 @@ def build(source, profile, out, blender):
         if jaw
         else (SOURCES, "19")
     )
+    smile = "lipShift" in settings
+    if smile:
+        parents, stage = SMILE_SOURCES, "21"
     if sha not in parents:
         raise ValueError(f"Expected Headset stage {stage}")
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        source, extra = bake_smile(source, root) if smile else (source, {})
+        fit(source, profile, out, blender, settings, sha, extra, jaw, smile)
+
+
+def fit(source, profile, out, blender, settings, sha, extra, jaw, smile):
     m = Glb(source)
     mesh = m.json["meshes"][0]
     attrs = mesh["primitives"][0]["attributes"]
@@ -211,8 +282,16 @@ def build(source, profile, out, blender):
         with np.load(root / "fitted.npz") as z:
             data = dict(z)
         checks = validate(before, data, tri, triangles[2])
-        if jaw:
-            protected = np.unique(np.concatenate(triangles[:2] + triangles[3:]))
+        if smile:
+            checks["lipSweep"] = validate_smile(before, data, tri, names)
+        if jaw or smile:
+            protected = np.unique(
+                np.concatenate(
+                    triangles[1:2] + triangles[3:]
+                    if smile
+                    else triangles[:2] + triangles[3:]
+                )
+            )
             if not np.array_equal(before["dp"], data["dp"]) or any(
                 not np.array_equal(
                     before[k][..., protected, :], data[k][..., protected, :]
@@ -238,6 +317,7 @@ def build(source, profile, out, blender):
                 "surface": digest(script.with_name("headset_surface.py")),
                 "blender": digest(script),
                 "geometry": checks,
+                **extra,
             },
         )
         print(checks)

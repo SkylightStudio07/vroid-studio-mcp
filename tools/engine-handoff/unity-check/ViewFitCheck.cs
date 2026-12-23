@@ -25,7 +25,13 @@ public static class ViewFitCheck
         Batch((f,c)=>Each(f,c,true,true),"MIDFACE","Assets/SculptQA",2);
     }
 
-    static void Each(string file,Camera camera,bool sculpt,bool midface=false)
+    public static void RunSmile()
+    {
+        Directory.CreateDirectory("SculptResults");
+        Batch((f,c)=>Each(f,c,true,smile:true),"SMILE","Assets/SculptQA",2);
+    }
+
+    static void Each(string file,Camera camera,bool sculpt,bool midface=false,bool smile=false)
     {
         string name=Path.GetFileNameWithoutExtension(file);
         Check(name=="Before" || name==(sculpt?"Portrait":"View"),"unexpected VRM");
@@ -73,6 +79,10 @@ public static class ViewFitCheck
             }
             void Pose(string tag,float yaw,float pitch,string expression="",float weight=100,float gaze=0) {
                 Place(yaw,pitch,tag=="Perspective");
+                if (smile) {
+                    cel.noseStrength=1;
+                    cel.Apply(key,camera);
+                }
                 left.localRotation=l0*Quaternion.Euler(0,gaze,0);
                 right.localRotation=r0*Quaternion.Euler(0,gaze,0);
                 if(expression!="") face.SetBlendShapeWeight(Index(expression),weight);
@@ -148,6 +158,12 @@ public static class ViewFitCheck
                 Pose("Pout",12,-5,"Pout");
                 Pose("Focus",21,-7,"Focus");
                 Pose("GazeRight",31,0,"",100,-12);
+            }
+            if (smile) {
+                Pose("SmirkHalf",16,4,"Smirk",50);
+                Pose("Smirk",16,4,"Smirk");
+                foreach (string vowel in new[] {"I","U","E","O"})
+                    Pose("Vowel"+vowel,12,2,"Fcl_MTH_"+vowel);
             }
             if (fit) {
                 var last=new float[7];
