@@ -4,7 +4,9 @@ import argparse
 from pathlib import Path
 
 import numpy as np
-from headset_fit import SOURCES
+from fit_reference import Glb
+from headset_fit import JAW_SOURCES, SOURCES
+from jaw import envelope
 from review_view_fit import image
 from style import load
 from transfer import digest, write
@@ -36,6 +38,23 @@ UNITY = [
 ]
 
 
+def widths(path):
+    """Front silhouette width every 5 mm above the neutral chin, both sides."""
+    model = Glb(path)
+    skin = model.json["meshes"][0]["primitives"][2]
+    p = model.view(skin["attributes"]["POSITION"]).astype(float) * 1000
+    tri = model.view(skin["indices"]).reshape(-1, 3)
+    x = np.arange(0.0, 70.01, 0.1)
+    h = np.arange(5, 41, 5)
+    total = np.zeros_like(h, dtype=float)
+    for sign in (1, -1):
+        y = envelope(p * [sign, 1, 1], tri, x)
+        if (np.diff(y) < -0.001).any() or y[-1] < h[-1]:
+            raise ValueError("Non-monotone or incomplete jaw")
+        total += np.interp(h, y, x)
+    return total.round(2).tolist()
+
+
 def report(root):
     portable = root / "Portable"
     unity = root / "Unity"
@@ -53,7 +72,7 @@ def report(root):
             raise ValueError("Invalid sculpt " + folder.name)
         geometry[folder.name] = meta["geometry"]
     if (
-        parents != SOURCES
+        parents not in (SOURCES, JAW_SOURCES)
         or digest(root / "Original.png")
         != "85d446e4f8456bbc77c447c1d650447d4418f4b496090a5316bd0257cda286c4"
     ):
@@ -114,7 +133,20 @@ def report(root):
                     unity / f"{k}OffFront.png"
                 ):
                     raise ValueError("Front correction active")
-    return {"geometry": geometry, "webLabelPixels": web, "unityChangedPixels": changes}
+    result = {
+        "geometry": geometry,
+        "webLabelPixels": web,
+        "unityChangedPixels": changes,
+    }
+    if parents == JAW_SOURCES:
+        pair = {
+            Path(f).stem: widths(unity / f)
+            for f in ("Before.vrm", "Model/Portrait.vrm")
+        }
+        if pair["Portrait"][3] <= pair["Before"][3]:
+            raise ValueError("Jaw still pinched at 20 mm")
+        result["jawWidthMm"] = {"aboveTipMm": list(range(5, 41, 5)), **pair}
+    return result
 
 
 if __name__ == "__main__":

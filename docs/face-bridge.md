@@ -350,6 +350,24 @@ expression and correction setting. The HTML embeds the model. Treat it as
 a copy of the asset. Inspect the paired captures alongside the report,
 especially the jaw, blink closure, mouth opening and hair occlusion.
 
+### Lower jaw revision (20b)
+
+The stage 20 face narrowed too quickly below the cheeks. Measure the
+neutral skin mesh on both sides of the centerline. At 20 mm above the
+tip, the frontal widths are 76.95 mm for Ivory 17 Open, 65.56 mm for
+Headset 19 and 64.29 mm for Headset 20. Use Ivory only as a guide to
+the taper. The revised Headset measures 77.06 mm at that height.
+These figures describe the mesh in bind space, independent of lighting.
+
+In a separate workspace, copy each stage 20 `Portrait.vrm` to the matching
+`Before.vrm`. Repeat the commands above with `headset-jaw-20b.json` in place of
+`headset-surface.json`. The two profiles require different parent hashes.
+The jaw pass applies a fixed offset across all shape keys. It checks the
+Blender round trip and preserves the original relative position streams.
+The report records widths at 5 mm intervals above the tip. Inspect the
+transition in front, oblique, low and speaking views. Width measurements
+alone cannot verify the curve.
+
 ## Headset view fit
 
 Use either [Headset contour build](#headset-contours) as `Before.vrm` in

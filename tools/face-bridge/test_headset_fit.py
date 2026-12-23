@@ -25,6 +25,24 @@ class HeadsetFitTests(unittest.TestCase):
         np.testing.assert_array_equal(moved, p)
         np.testing.assert_allclose(normals, n, atol=1e-4)
 
+    def test_jaw_profile(self):
+        cfg = load(Path(__file__).with_name("render") / "headset-jaw-20b.json")
+        params = controls(cfg)
+        for v in (0, 1.2, np.nan):
+            with self.assertRaises(ValueError):
+                controls({**cfg, "jawFill": v})
+        with self.assertRaises(ValueError):
+            controls({**cfg, "chin": 1})
+        fixed = np.array(
+            [[0, 1415, 19.9], [29, 1429, 3.8], [0, 1444, 69], [35, 1499, 51]]
+        )
+        np.testing.assert_array_equal(field(fixed, params), 0)
+        left, right = field(np.array([[-32, 1429, 32], [32, 1429, 32]]), params)
+        np.testing.assert_allclose(left, right * [-1, 1, 1])
+        self.assertGreater(right[0], 1.8)
+        self.assertLess(right[1], -2)
+        self.assertEqual(right[2], 0)
+
     def test_symmetry(self):
         p = np.array([[50, 1443, 50], [34, 1500, 62], [0, 1406, 65], [0, 1466, 79]])
         mirror = [-1, 1, 1]

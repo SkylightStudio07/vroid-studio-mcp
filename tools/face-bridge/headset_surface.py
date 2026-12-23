@@ -12,7 +12,22 @@ def bell(t):
     return np.exp(-t * t)
 
 
+def jaw_field(p, strength):
+    """Fill the two hollows beside the tip, fading before the mouth and neck."""
+    x, y, z = p.T
+    r = np.abs(x)
+    rim = np.maximum(-12, 20.7 - 0.015 * r * r)
+    depth = ease((z - rim) / 17)
+    cap = 1436 + 32 * ease((r - 12) / 47)
+    weight = depth * ease((cap - y) / 16) * ease((72 - r) / 18) * strength
+    dx = 0.064 * x * ease((65 - r) / 34)
+    dy = 0.63 * bell(x / 10) - 2.28 * bell((r - 34) / 17.8) * ease(r / 20)
+    return np.stack([dx, dy, np.zeros_like(x)], axis=1) * weight[:, None]
+
+
 def field(p, cfg):
+    if "jawFill" in cfg:
+        return jaw_field(p, cfg["jawFill"])
     x, y, z = p.T
     r = np.abs(x)
     # Fade to the unchanged neck ring, pinnae, scalp and back of the skull.

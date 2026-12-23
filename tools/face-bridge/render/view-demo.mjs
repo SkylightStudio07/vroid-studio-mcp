@@ -16,15 +16,17 @@ if (baseline) {
   const [previous,src]=parts(baseline), [next,dst]=parts(model);
   if(!src.equals(dst.subarray(0,src.length)) ||
      JSON.stringify(previous.meshes[0].extras)!==JSON.stringify(next.meshes[0].extras))
-    throw Error('Expected the stage 19 parent of this portrait');
+    throw Error('Expected the parent of this portrait');
   const {attributes,targets}=previous.meshes[0].primitives[0];
   const indices=[attributes,...targets].map(v=>[v.POSITION,v.NORMAL??null]);
   if(indices.length!==77 || !indices.flat().every(i=>i===null||Number.isInteger(i)))
     throw Error('Invalid face layout');
-  html=html.replaceAll('19　시점별 얼굴','20　얼굴 조형')
-    .replace('<fieldset id="controls" disabled>', '$&<label><input id="sculpt" type="checkbox" checked>20차 얼굴</label>')
+  const jaw=targets.every(t=>t.NORMAL!==undefined);
+  const label=jaw?'턱선 수정':'20차 얼굴';
+  html=html.replaceAll('19　시점별 얼굴',jaw?'20b　턱선 비교':'20　얼굴 조형')
+    .replace('<fieldset id="controls" disabled>', `$&<label><input id="sculpt" type="checkbox" checked>${label}</label>`)
     .replace('<!--parent-->',JSON.stringify(indices))
-    .replace('드래그로','20차 얼굴을 끄면 같은 각도에서 19차로 돌아갑니다. 드래그로');
+    .replace('드래그로',`${label}을 끄면 같은 각도에서 ${jaw?'20':'19'}차로 돌아갑니다. 드래그로`);
 }
 writeFileSync(destination,html.replace('<!--notices-->',()=>notices.replaceAll('&','&amp;').replaceAll('<','&lt;'))
   .replace('<!--script-->',()=>code.replace(/<\/script/gi,'<\\/script'))

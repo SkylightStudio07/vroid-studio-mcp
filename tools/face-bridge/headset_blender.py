@@ -14,6 +14,7 @@ from headset_surface import transform
 meta = json.loads((root / "input.json").read_text())
 data = np.load(root / "source.npz")
 cfg = meta["controls"]
+jaw = "jawFill" in cfg
 bpy.ops.wm.read_factory_settings(use_empty=True)
 mesh = bpy.data.meshes.new("Headset portrait")
 
@@ -28,7 +29,7 @@ base, ns = transform(xyz * 1000, normal, cfg)
 base = base * 0.001
 mesh.from_pydata(blender(base).tolist(), [], data["tri"].tolist())
 mesh.update()
-obj = bpy.data.objects.new("Headset • Sculpt 20", mesh)
+obj = bpy.data.objects.new("Headset • Jaw 20b" if jaw else "Headset • Sculpt 20", mesh)
 bpy.context.collection.objects.link(obj)
 obj.select_set(True)
 bpy.context.view_layer.objects.active = obj
@@ -61,7 +62,12 @@ dn = []
 dp = data["dp"]
 deltas = data["dn"]
 for i, name in enumerate(meta["names"]):
-    target, shading = transform((xyz + dp[i]) * 1000, normal + deltas[i], cfg)
+    # Apply one bind-space offset across expressions to preserve lip motion.
+    target, shading = transform(
+        (xyz if jaw else xyz + dp[i]) * 1000, normal + deltas[i], cfg
+    )
+    if jaw:
+        target += dp[i].astype(float) * 1000
     key = obj.shape_key_add(name=name, from_mix=False)
     key.data.foreach_set("co", blender(target * 0.001).astype("f").ravel())
     dn.append(shading - ns)
@@ -82,10 +88,15 @@ def positions(k):
 
 
 points = positions(keys[0])
+motion = np.array([positions(k) - points for k in list(keys)[1:]])
+if jaw:
+    if not np.allclose(motion, dp, atol=2e-7, rtol=0):
+        raise ValueError("Expression changed on Blender round trip")
+    motion = dp
 np.savez(
     root / "fitted.npz",
     xyz=points,
     normal=ns.astype("f"),
-    dp=np.array([positions(k) - points for k in list(keys)[1:]]),
+    dp=motion,
     dn=np.array(dn, dtype="f"),
 )

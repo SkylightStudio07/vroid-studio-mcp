@@ -1,4 +1,4 @@
-"""Resculpt both neutral and posed surfaces on a verified stage 19 Headset copy."""
+"""Resculpt verified Headset copies or rebalance the stage 20 jaw."""
 
 import argparse
 import copy
@@ -18,10 +18,18 @@ SOURCES = {
     "6ab02c14e2fb569415d70a78f758f504811798e87e61c9f22b01d508b95f5b4c",
     "30743f4f799f1e249f778dfa7784a83cb541f14673506cea72d5b5d34312920a",
 }
+JAW_SOURCES = {
+    "121d07ffd4533dec689a37e2ae320ab18d0ceb254b54501cb9aa4a2d8c8c111e",
+    "64216d3e137b415f9e669715a0ff93d922713a6b7df01f2119d6020ad2425091",
+}
 LIMITS = {"cheek": 5, "inset": 2.5, "lid": 1.8, "chin": 4, "nose": 3, "mouth": 0.13}
 
 
 def controls(cfg):
+    if cfg["version"] == 2:
+        if set(cfg) != {"version", "jawFill"} or not 0.5 <= cfg["jawFill"] <= 1.1:
+            raise ValueError("Invalid jaw profile")
+        return {"jawFill": cfg["jawFill"]}
     if cfg["version"] != 1 or any(
         not 0 <= cfg[k] <= limit for k, limit in LIMITS.items()
     ):
@@ -138,8 +146,12 @@ def build(source, profile, out, blender):
     if out.exists():
         raise FileExistsError(out)
     sha = digest(source)
-    if sha not in SOURCES:
-        raise ValueError("Expected Headset stage 19")
+    settings = controls(load(profile))
+    jaw = "jawFill" in settings
+    if sha not in (JAW_SOURCES if jaw else SOURCES):
+        raise ValueError(
+            "Expected Headset stage 20" if jaw else "Expected Headset stage 19"
+        )
     m = Glb(source)
     mesh = m.json["meshes"][0]
     attrs = mesh["primitives"][0]["attributes"]
@@ -161,7 +173,7 @@ def build(source, profile, out, blender):
         np.savez(root / "source.npz", **before, tri=tri, uv=m.view(attrs["TEXCOORD_0"]))
         write(
             root / "input.json",
-            {"names": names, "parts": parts, "controls": controls(load(profile))},
+            {"names": names, "parts": parts, "controls": settings},
         )
         script = Path(__file__).with_name("headset_blender.py").resolve()
         subprocess.run(
@@ -182,6 +194,15 @@ def build(source, profile, out, blender):
         with np.load(root / "fitted.npz") as z:
             data = dict(z)
         checks = validate(before, data, tri, triangles[2])
+        if jaw:
+            protected = np.unique(np.concatenate(triangles[:2] + triangles[3:]))
+            if not np.array_equal(before["dp"], data["dp"]) or any(
+                not np.array_equal(
+                    before[k][..., protected, :], data[k][..., protected, :]
+                )
+                for k in ("xyz", "normal", "dn")
+            ):
+                raise ValueError("Unexpected expression, mouth or eye change")
         # Source NumPy views still pin the imported buffer.
         output = Glb(source)
         apply(output, data)
