@@ -154,6 +154,31 @@ skinning. Tested in the built-in pipeline on D3D11 with Unity 6000.3.27f1
 and UniVRM 0.131.5. Recheck spring collider references after reimport if
 UniVRM reports duplicate subasset identifiers.
 
+### Headset contour lighting
+
+Import the [Headset Unity contour build](face-bridge.md#headset-contours)
+with UniVRM 0.131.5. Add `VertexContourLighting` to the avatar root. Set
+`viewCamera` and `keyLight` or supply a main camera and directional scene sun.
+Add `VertexCelLighting` with the same light for projected fringe shadows.
+Use one camera. The tested configuration is Unity 6 Built-in with D3D11.
+
+The component uses temporary material copies for 20 slots to preserve
+the cel component's property blocks. Disable it to restore those slots.
+Other scripts should leave the outline and eyelash colors under its control.
+The shader modulates a 256-square face width map each frame. Adjust
+`cheekPressure` for the illuminated cheek, `lashInk` for the existing liner,
+`distanceCompensation` for bounded stroke scaling and `backlight` for the
+rear-light tint. Light direction drives the stylization. It does not trace
+occlusion or measure local irradiance.
+
+Copy `ContourCheck.cs` and `PortraitCheck.cs` from `tools/engine-handoff/unity-check`
+to `Assets/Editor`. Put the Unity pair `Before.vrm` and `Contour.vrm` in
+`Assets/InkQA`. Run `-executeMethod ContourCheck.Run` with graphics enabled.
+Expect `CONTOUR_SUCCESS` and 36 PNGs under `InkResults`. Copy the PNGs into
+the Unity pair's directory for offline review. Left, right and backlight
+captures hold scene lighting fixed to isolate outline response. The two
+cel views check both binding orders and material restoration.
+
 ### Vertex cel lighting
 
 Install the runtime package and UniVRM as above. Use the matching `UnityBase.vrm`

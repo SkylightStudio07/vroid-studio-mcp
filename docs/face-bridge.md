@@ -301,6 +301,34 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Headset contours
+
+Use the two Headset line builds from stage 08. Keep the portable copy with
+baked shading separate from the Unity copy intended for projected shadows.
+Use the same offline rendering dependencies as the line pass.
+
+```sh
+python tools/face-bridge/contour_fit.py Headset/Lines.vrm tools/face-bridge/render/headset-contour.json out/Portable
+python tools/face-bridge/contour_fit.py Headset/Unity/Lines.vrm tools/face-bridge/render/headset-contour.json out/Unity
+```
+
+The profile pins both source hashes. The face pass reduces the green channel
+of the MToon width map around the jaw, nose and lips. Five hair maps follow
+the UV ranges of the fringe, details, side locks and ponytail. The ear shells,
+collar and headphone housings receive stronger outlines. Thin brackets and
+the coiled cable use less extrusion. The builder checks the original binary
+prefix and compares the document after reversing allowed material edits.
+It leaves eye textures, mesh data and expression bindings alone.
+
+For paired review, copy each source to its output directory as `Before.vrm`.
+Use the review bundle's `camera.json` with `render/render.mjs` on both
+portable files. Repeat in `out/Guard` with `guard.json` and the same two
+VRMs to omit hair groups 01–04. Keep both sets of material ID captures.
+After the [Unity check](engine-handoff.md#headset-contour-lighting), run
+`python tools/face-bridge/review_contour.py out`. The report separates
+hair overlap from changes to the exposed eye regions. Inspect thin metal
+parts at several distances and the jaw under side and rear lighting.
+
 ## Ivory skin and silk
 
 Use a reviewed [fringe build](#ivory-lash-and-fringe-fit) with the same

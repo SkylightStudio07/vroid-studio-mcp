@@ -235,7 +235,7 @@ public static class PortraitCheck
 
     public static void Run() => Batch(Each,"PORTRAIT");
 
-    internal static void Batch(Action<string,Camera> test,string label)
+    internal static void Batch(Action<string,Camera> test,string label,string folder="Assets/EyeQA",int expected=3)
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         ShaderUtil.allowAsyncCompilation = false;
@@ -260,8 +260,8 @@ public static class PortraitCheck
         camera.nearClipPlane = .01f;
         camera.farClipPlane = 3;
         camera.targetTexture = new RenderTexture(2200, 1640, 24) { filterMode=FilterMode.Bilinear };
-        var files=Directory.GetFiles("Assets/EyeQA","*.vrm");
-        Check(files.Length==3,"three eye variants");
+        var files=Directory.GetFiles(folder,"*.vrm");
+        Check(files.Length==expected,"unexpected VRM count in "+folder);
         foreach (var file in files) test(file,camera);
         var rt=camera.targetTexture;
         camera.targetTexture=null;

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "source": {
+    "Portable": "85e77b78e02a804705667fb97c00389cbe40c1b20b6be17fca7d69a94b996317",
+    "Unity": "02b90e4a8ae18ef0463d54471f15bfa0c4f2f352c2d65f343a6da6e932feafa7"
+  },
+  "jaw": 0.79,
+  "center": 0.16,
+  "tip": 0.26,
+  "ink": {
+    "face": [0.112, 0.023, 0.031],
+    "fringe": [0.207, 0.097, 0.063],
+    "locks": [0.148, 0.057, 0.047],
+    "frame": [0.009, 0.009, 0.022]
+  }
+}

@@ -139,6 +139,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   The [Ivory skin and hair pass](docs/face-bridge.md#ivory-skin-and-silk) bakes
   skin tones and strand highlights into a VRM copy. Unity Built-in adds
   directional skin lighting and view-dependent hair gloss.
+  [Headset contours](docs/face-bridge.md#headset-contours) taper the bangs and jaw
+  in a separate VRM. The optional Unity component adjusts line weight with
+  distance, softens the lit cheek and shifts ink color under backlighting.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared
