@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "source": {
+    "Open": "1e6bc4373713dca88949e6a24c8c65e3aff56681763bd80ddb06832e887d9b20",
+    "Ivory": "eff63c704172caf594e4a122e7c8bfffa1a700345782aab11959aaed911f60e2",
+    "Stage": "40088065c3689cd2af7afb594238b926c4ef84243ddf8fb57841564bfeb06fbb"
+  },
+  "creaseMm": 0.44,
+  "tipMm": 6.6,
+  "wingMm": 6.9,
+  "staticShade": 0.19
+}

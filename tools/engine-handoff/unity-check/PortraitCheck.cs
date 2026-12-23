@@ -36,7 +36,20 @@ public static class PortraitCheck
         for (int i = 0; i < 14; i++)
         {
             camera.Render();
-            var image = Read(camera.targetTexture);
+            var source = camera.targetTexture;
+            var resolved = RenderTexture.GetTemporary(source.width/2,source.height/2,0);
+            byte[] image;
+            var active=RenderTexture.active;
+            try
+            {
+                Graphics.Blit(source,resolved);
+                image=Read(resolved);
+            }
+            finally
+            {
+                RenderTexture.active=active;
+                RenderTexture.ReleaseTemporary(resolved);
+            }
             if (i == 13) {
                 File.WriteAllBytes("PortraitResults/Unstable.png", image);
                 File.WriteAllBytes("PortraitResults/Previous.png", previous);
@@ -121,9 +134,20 @@ public static class PortraitCheck
             Check(blink>=0 && down>=0,"lid bindings");
             var a=dir*.55f-camera.transform.right+Vector3.up*.55f;
             var b=dir*.55f+camera.transform.right+Vector3.up*.55f;
+            var density=portrait.fringeStrength;
+            portrait.fringeStrength=0;
+            portrait.Apply(a);
+            var unshadowed=Read(portrait.FaceTexture);
+            var hair=meshes.Single(r=>r.sharedMaterials.Any(m=>m && m.name.StartsWith("FaceBridge_02_Ivory_Fringe",StringComparison.Ordinal)));
+            hair.enabled=false;
+            portrait.fringeStrength=density;
+            portrait.Apply(a);
+            Check(unshadowed.SequenceEqual(Read(portrait.FaceTexture)),"disabled fringe renderer");
+            hair.enabled=true;
             portrait.Apply(a);
             Check(face.GetBlendShapeWeight(up)+face.GetBlendShapeWeight(down)<.1f,"rest pitch");
             var faceA=Read(portrait.FaceTexture);
+            Check(!faceA.SequenceEqual(unshadowed),"caster depth");
             var neckA=Read(portrait.NeckTexture);
             var lit=Stable(camera);
             Check(!lit.SequenceEqual(baseline),"visible face shading");
@@ -139,10 +163,27 @@ public static class PortraitCheck
                 var frame=Stable(camera);
                 string number=i.ToString("00");
                 File.WriteAllBytes(prefix+"Base"+number+".png",frame);
+                portrait.fringeStrength=0;
+                portrait.Apply(light);
+                var plain=Stable(camera);
+                File.WriteAllBytes(prefix+"Plain"+number+".png",plain);
+                portrait.fringeStrength=density;
                 portrait.Apply(light);
                 var shaded=Stable(camera);
+                Check(!plain.SequenceEqual(shaded),"visible fringe "+number);
                 File.WriteAllBytes(prefix+"Light"+number+".png",shaded);
+                if (i==0 || i==12) {
+                    var position=camera.transform.position;
+                    var rotation=camera.transform.rotation;
+                    camera.transform.RotateAround(eye,Vector3.up,i==0?28:-28);
+                    File.WriteAllBytes(prefix+"Angle"+number+".png",Stable(camera));
+                    camera.transform.SetPositionAndRotation(position,rotation);
+                }
+                portrait.fringeStrength=0;
+                portrait.Apply(light);
+                Check(Stable(camera).SequenceEqual(plain),"shadow reset");
                 portrait.Release();
+                portrait.fringeStrength=density;
             }
             var leftRest=left.localRotation;
             var rightRest=right.localRotation;
@@ -216,7 +257,7 @@ public static class PortraitCheck
         camera.backgroundColor = Color.white;
         camera.nearClipPlane = .01f;
         camera.farClipPlane = 3;
-        camera.targetTexture = new RenderTexture(1100, 820, 24);
+        camera.targetTexture = new RenderTexture(2200, 1640, 24) { filterMode=FilterMode.Bilinear };
         var files=Directory.GetFiles("Assets/EyeQA","*.vrm");
         Check(files.Length==3,"three eye variants");
         foreach (var file in files) Each(file,camera);

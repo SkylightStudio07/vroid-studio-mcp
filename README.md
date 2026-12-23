@@ -133,6 +133,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   [Ivory lid fitting](docs/face-bridge.md#ivory-lid-fit) refines lash depth and closure
   and adds two vertical lid expressions. [Unity portrait lighting](docs/engine-handoff.md#ivory-portrait-lighting)
   follows eye pitch and shades the cheeks, nose and neck under a directional light.
+  The [Ivory lash and fringe pass](docs/face-bridge.md#ivory-lash-and-fringe-fit)
+  adds moving inner corners, lash wings and eyelid folds. The Unity component
+  projects the bangs onto the skin. Other players retain a faint fixed shadow.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

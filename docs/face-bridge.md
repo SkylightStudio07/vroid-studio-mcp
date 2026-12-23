@@ -301,6 +301,35 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Ivory lash and fringe fit
+
+Use one of the three hash-pinned [Ivory portraits](#ivory-lid-fit) and the same
+offline dependencies. Keep the prior build for the paired review.
+
+```sh
+python tools/face-bridge/fringe_fit.py portrait/Portrait.vrm tools/face-bridge/render/ivory-fringe.json fringe
+python -c "import shutil; shutil.copyfile('portrait/Portrait.vrm', 'fringe/Before.vrm')"
+node tools/face-bridge/render/render.mjs tools/face-bridge/render/ivory-lid-camera.json fringe/Before.vrm fringe/Fringe.vrm
+python tools/face-bridge/review_lids.py fringe --fringe
+```
+
+The builder appends 212 vertices and 200 triangles to the existing face and
+eyeliner data, using the same material and rigid head weights. It evaluates
+the tapered inner corner, outer wing and fold on the neutral lash and all 71
+morph targets. The surface pass removes the old painted corner and crease,
+preserves the lower lash region and mixes the embedded clean forehead with
+19 percent of the baked shade. Both eye anchors and the atlas layout depend
+on these exact builds. Retarget them before adapting the tool to a new face.
+
+The saved copy is reopened and checked against the in-memory document and
+original buffer. Inspect the material-ID report and the color frames. The
+additional checks require identical iris masks on all 20 views, unchanged
+neutral sclera area and at most one percent sclera mask difference elsewhere.
+Inspect the inner join during blink and the far eye at an oblique angle.
+The added strips can hide a small amount of white when seen from the side.
+See [Unity portrait lighting](engine-handoff.md#ivory-portrait-lighting)
+for the moving fringe shadow. The VRM alone retains the faint painted shade.
+
 ## Ivory lid fit
 
 Start with one of the three output files from [Ivory eye finish](#ivory-eye-finish)

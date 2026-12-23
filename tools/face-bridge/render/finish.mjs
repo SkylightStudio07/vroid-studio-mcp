@@ -5,7 +5,7 @@ import { join } from 'node:path';
 const root = process.argv[2];
 const lineGroups = ['portrait','contour','strands','neck'];
 const sharedGroups = ['irisInk','skinInk','hairInk','fabricInk','armorInk'];
-const eyeGroups = ['eyeIris','eyeWhite','eyeLiner','lidSkin','lidLine'];
+const eyeGroups = ['eyeIris','eyeWhite','eyeLiner','lidSkin','lidLine','fringeSkin','fringeLine'];
 const fragment = readFileSync(new URL('./finish.frag', import.meta.url), 'utf8');
 const {jobs, controls} = JSON.parse(readFileSync(join(root,'jobs.json'),'utf8'));
 const browser = await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});
@@ -16,7 +16,8 @@ try {
       throw Error('Unsupported group');
     const id = job.indices[0];
     const source = id < 0 ? null : readFileSync(join(root,id+'.png')).toString('base64');
-    const result = await page.evaluate(async ({job, controls, source, fragment}) => {
+    const clean = job.group==='fringeSkin' ? readFileSync(join(root,'clean.png')).toString('base64') : null;
+    const result = await page.evaluate(async ({job, controls, source, clean, fragment}) => {
       const canvas=document.createElement('canvas'), img=new Image();
       if(source) {
         img.src='data:image/png;base64,'+source;
@@ -64,6 +65,17 @@ try {
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
       }
+      if(clean) {
+        const skin=new Image();
+        skin.src='data:image/png;base64,'+clean;
+        await skin.decode();
+        if(skin.width!==img.width || skin.height!==img.height) throw Error('Invalid skin size');
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,skin);
+        gl.uniform1i(location('cleanSkin'),1);
+      }
       gl.drawArrays(gl.TRIANGLES,0,3);
       if(job.points) {
         gl.uniform1i(location('mesh'),1);
@@ -93,7 +105,9 @@ try {
       const png=output.toDataURL().split(',')[1];
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       return png;
-    },{job,controls,source,fragment: job.group.startsWith('lid')
+    },{job,controls,source,clean,fragment: job.group.startsWith('fringe')
+      ?readFileSync(new URL('./fringe.frag', import.meta.url),'utf8')
+      :job.group.startsWith('lid')
       ?readFileSync(new URL('./lids.frag', import.meta.url),'utf8')
       :eyeGroups.includes(job.group)
       ?readFileSync(new URL('./eyes.frag', import.meta.url),'utf8').replace('// IRIS_LIBRARY',

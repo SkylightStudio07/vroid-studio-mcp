@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UniVRM10;
@@ -13,6 +14,8 @@ namespace Skylight.VroidRuntime
         [Range(0,1)] public float faceShade = .64f;
         [Range(0,1)] public float noseShade = .68f;
         [Range(0,1)] public float chinShade = .82f;
+        [Range(0,1)] public float fringeStrength = .72f;
+        [Range(.2f,3f)] public float fringeSoftnessMm = 1.15f;
         public RenderTexture FaceTexture => face?.target;
         public RenderTexture NeckTexture => neck?.target;
 
@@ -53,6 +56,9 @@ namespace Skylight.VroidRuntime
         Transform head, left, right;
         Quaternion leftBind, rightBind;
         Material skinPass, neckPass;
+        readonly List<(SkinnedMeshRenderer mesh,int index)> casters = new();
+        Material projector;
+        RenderTexture depth;
         CommandBuffer commands;
         int up, down;
         float initialUp, initialDown;
@@ -89,6 +95,11 @@ namespace Skylight.VroidRuntime
                 {
                     var m=slots[i];
                     if (!m) continue;
+                    if (m.name.StartsWith("FaceBridge_02_Ivory_Fringe",StringComparison.Ordinal) ||
+                        m.name.StartsWith("FaceBridge_03_Cheek_Bunches",StringComparison.Ordinal) ||
+                        m.name.StartsWith("FaceBridge_05_Silk_Tips",StringComparison.Ordinal) ||
+                        m.name.StartsWith("FaceBridge_06_Graphite_Ribbon",StringComparison.Ordinal))
+                        casters.Add((r,i));
                     if (m.name.StartsWith("N00_000_00_Face_00_SKIN",StringComparison.Ordinal))
                     {
                         if (face!=null) throw new InvalidOperationException("Multiple faces");
@@ -126,6 +137,45 @@ namespace Skylight.VroidRuntime
             bound=true;
         }
 
+        void ProjectFringe(Vector3 origin,Vector3 light,float scale)
+        {
+            skinPass.SetFloat("_Fringe",0);
+            if (casters.Count==0 || fringeStrength<=0 || light.z<=-.12f) return;
+            if (!projector)
+            {
+                var shader=Resources.Load<Shader>("VertexFringe");
+                if (!shader || !shader.isSupported || !SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.RHalf))
+                    throw new InvalidOperationException("Fringe depth projection unavailable");
+                projector=new Material(shader) { hideFlags=HideFlags.DontSave };
+                depth=new RenderTexture(512,512,0,RenderTextureFormat.RHalf) {
+                    name="Ivory fringe depth",hideFlags=HideFlags.DontSave,
+                    wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Point
+                };
+            }
+            if (!depth.IsCreated() && !depth.Create()) throw new InvalidOperationException("Lost fringe target");
+            // Limit grazing angles to keep the cast close to the bangs.
+            var z=head.TransformDirection(new Vector3(light.x*.62f,light.y*.66f,Mathf.Max(.5f,light.z)).normalized);
+            var x=Vector3.Cross(head.up,z).normalized;
+            var y=Vector3.Cross(z,x);
+            void Axes(Material pass)
+            {
+                pass.SetVector("_Origin",origin);
+                pass.SetVector("_AxisX",x*(scale/340f));
+                pass.SetVector("_AxisY",y*(scale/340f));
+                pass.SetVector("_AxisZ",z*(scale/480f));
+            }
+            Axes(projector);
+            Axes(skinPass);
+            commands.SetRenderTarget(depth);
+            commands.ClearRenderTarget(false,true,Color.clear);
+            foreach (var caster in casters)
+                if (caster.mesh && caster.mesh.enabled && caster.mesh.gameObject.activeInHierarchy && !caster.mesh.forceRenderingOff)
+                    commands.DrawRenderer(caster.mesh,projector,caster.index,0);
+            skinPass.SetTexture("_HairDepth",depth);
+            skinPass.SetFloat("_Fringe",fringeStrength*Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.12f,.4f,light.z)));
+            skinPass.SetFloat("_Penumbra",fringeSoftnessMm/340f);
+        }
+
         public void Apply(Vector3 toLight)
         {
             if (!float.IsFinite(toLight.sqrMagnitude) || toLight.sqrMagnitude<.00001f)
@@ -156,6 +206,7 @@ namespace Skylight.VroidRuntime
                 SetAxes(skinPass);
                 SetAxes(neckPass);
                 commands.Clear();
+                ProjectFringe(origin,light,scale);
                 face.Draw(commands,skinPass,new Vector4(faceShade,noseShade,0,0));
                 neck.Draw(commands,neckPass,new Vector4(0,0,chinShade,1));
                 var previous=RenderTexture.active;
@@ -185,6 +236,12 @@ namespace Skylight.VroidRuntime
             face=neck=null;
             commands?.Release();
             commands=null;
+            casters.Clear();
+            if (depth) depth.Release();
+            if (Application.isPlaying) { Destroy(depth); Destroy(projector); }
+            else { DestroyImmediate(depth); DestroyImmediate(projector); }
+            depth=null;
+            projector=null;
             if (Application.isPlaying) { Destroy(skinPass); Destroy(neckPass); }
             else { DestroyImmediate(skinPass); DestroyImmediate(neckPass); }
             skinPass=neckPass=null;

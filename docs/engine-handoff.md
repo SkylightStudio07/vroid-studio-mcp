@@ -95,16 +95,27 @@ VRM retains the lash geometry, closure corrections and additional expressions.
 
 The face pass evaluates signed distances to a curved half-plane, cheek cutout
 and small nose and lip shapes in head coordinates. A second pass projects the
-chin shadow onto the neck. These are stylized masks. They do not trace the hair
-or cast real mesh shadows. The component overrides the original rim and both
+chin shadow onto the neck. These masks are stylized. The component overrides the original rim and both
 MToon color maps via per-slot property blocks. It redraws 1024 and 2048 square
 targets each active frame. Disabling it restores the captured blocks and weights.
 Profile GPU cost on the target platform before using this on a crowd.
 
+For projected bangs use the [Ivory fringe build](face-bridge.md#ivory-lash-and-fringe-fit)
+with the same two components. The portrait component renders the visible
+Ivory fringe, cheek bunches, silk tips and graphite ribbon to a 512 square
+RHalf depth target using the first pass of `VertexFringe`. The face shader
+compares nine depth samples in light space with a distance cutoff. It
+attenuates grazing and rear light to keep the shadow close to the forehead.
+Only the skin atlas receives this extra shade. This path needs RHalf support.
+Set Fringe Strength to zero to disable projection, especially for an older
+portrait with a full baked shadow. Fringe Softness Mm controls the sampling
+radius. Avoid adding `VertexCelLighting` to the same face.
+
 Use the iris test project layout with the three portrait builds, copy
 `unity-check/PortraitCheck.cs` to `Assets/Editor` and substitute
 `-executeMethod PortraitCheck.Run`. Check for `PORTRAIT_SUCCESS` and
-`PortraitResults/`. The test compares thirteen paired light directions,
+`PortraitResults/`. The test renders at double resolution on each axis, compares thirteen paired light directions,
+checks disabled casters and zero-strength restoration, saves two oblique views,
 isolates lid response and iris shading, and checks pixel restoration. It
 uses a temporary baked face for posed captures to avoid stale same-tick editor
 skinning. Tested in the built-in pipeline on D3D11 with Unity 6000.3.27f1

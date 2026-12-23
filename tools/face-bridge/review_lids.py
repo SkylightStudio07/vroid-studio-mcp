@@ -22,23 +22,35 @@ def measure(ids, materials, closed):
     }
 
 
-def report(folder):
+def report(folder, fringe=False):
     output = {}
-    manifest = load(folder / "lids.json")
+    candidate = "Fringe" if fringe else "Portrait"
+    manifest = load(folder / ("fringe.json" if fringe else "lids.json"))
     labels = load(folder / "Before.vrm.labels.json")
-    if labels != load(folder / "Portrait.vrm.labels.json"):
+    if labels != load(folder / f"{candidate}.vrm.labels.json"):
         raise ValueError("Changed material list")
     materials = [
         labels.index(n) + 1 for n in load(RENDER / "ivory-eyes.json")["materials"]
     ]
-    for model, key in [("Before", "source"), ("Portrait", "result")]:
+    for model, key in [("Before", "source"), (candidate, "result")]:
         if digest(folder / (model + ".vrm")) != manifest[key]:
             raise ValueError("Model mismatch")
         for name in load(RENDER / "ivory-lid-camera.json")["labelViews"]:
             with Image.open(folder / f"{model}.vrm.{name}.ids.png") as im:
                 ids = np.array(im.convert("RGB"))[:, :, 0]
             closed = name in ("blink", "blinkHigh", "smile", "smileAngle", "joy")
-            row = measure(ids, materials, closed and model == "Portrait")
+            row = measure(ids, materials, closed and model == candidate)
+            if fringe and model == candidate:
+                with Image.open(folder / f"Before.vrm.{name}.ids.png") as im:
+                    before = np.array(im.convert("RGB"))[:, :, 0]
+                iris, white, _ = materials
+                if not np.array_equal(before == iris, ids == iris):
+                    raise ValueError(f"Iris changed in {name}")
+                row["whiteDeltaPx"] = int(
+                    np.count_nonzero((ids == white) != (before == white))
+                )
+                if row["whiteDeltaPx"] > 0.01 * row["white"]:
+                    raise ValueError(f"Sclera coverage changed in {name}")
             if name == "wink":
                 open_eye = np.isin(ids, materials[:2])
                 if open_eye[:, :550].any() == open_eye[:, 550:].any():
@@ -56,5 +68,7 @@ def report(folder):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("folder", type=Path)
-    d = p.parse_args().folder
-    write(d / "portrait-check.json", report(d))
+    p.add_argument("--fringe", action="store_true")
+    args = p.parse_args()
+    filename = "fringe-check.json" if args.fringe else "portrait-check.json"
+    write(args.folder / filename, report(args.folder, args.fringe))
