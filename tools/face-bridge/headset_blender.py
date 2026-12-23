@@ -14,7 +14,8 @@ from headset_surface import transform
 meta = json.loads((root / "input.json").read_text())
 data = np.load(root / "source.npz")
 cfg = meta["controls"]
-jaw = "jawFill" in cfg
+contour = "cheekTrim" in cfg
+jaw = "jawFill" in cfg or contour
 bpy.ops.wm.read_factory_settings(use_empty=True)
 mesh = bpy.data.meshes.new("Headset portrait")
 
@@ -29,7 +30,8 @@ base, ns = transform(xyz * 1000, normal, cfg)
 base = base * 0.001
 mesh.from_pydata(blender(base).tolist(), [], data["tri"].tolist())
 mesh.update()
-obj = bpy.data.objects.new("Headset • Jaw 20b" if jaw else "Headset • Sculpt 20", mesh)
+stage = "Contour 20c" if contour else "Jaw 20b" if jaw else "Sculpt 20"
+obj = bpy.data.objects.new("Headset • " + stage, mesh)
 bpy.context.collection.objects.link(obj)
 obj.select_set(True)
 bpy.context.view_layer.objects.active = obj
@@ -68,9 +70,9 @@ for i, name in enumerate(meta["names"]):
     )
     if jaw:
         target += dp[i].astype(float) * 1000
+    dn.append(shading - ns)
     key = obj.shape_key_add(name=name, from_mix=False)
     key.data.foreach_set("co", blender(target * 0.001).astype("f").ravel())
-    dn.append(shading - ns)
 path = str(root / "Portrait.blend")
 bpy.ops.wm.save_as_mainfile(filepath=path)
 bpy.ops.wm.open_mainfile(filepath=path)

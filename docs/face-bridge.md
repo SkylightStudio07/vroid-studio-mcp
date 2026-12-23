@@ -368,6 +368,38 @@ The report records widths at 5 mm intervals above the tip. Inspect the
 transition in front, oblique, low and speaking views. Width measurements
 alone cannot verify the curve.
 
+### Headset cheek and chin (20c)
+
+Start with each verified 20b portrait as the corresponding `Before.vrm`
+in a new workspace. Repeat the [sculpt build](#headset-face-sculpt) with
+`headset-contour-20c.json`. The symmetric cheek pass tapers toward the ear
+to prevent a second outline in oblique views. A separate falloff lowers
+the tip and supports the width 20 mm above it. The front of the cheek
+retains the painted normal field while the rim follows the new surface.
+The builder preserves the 76 position deltas. Inspect both cheeks with
+the actual Unity lighting as well as the portable renderer.
+
+Use the same stage 20 camera for the standard captures. For this revision
+the report also expects a `Reference` folder. Copy the portable parent
+and revised model there as `Before.vrm` and `Engineer.vrm` and copy
+`tools/face-bridge/render/headset-reference-20c.json` to
+`Reference/camera.json`. Render into a fresh directory before running
+the report. The additional model copies are only needed for rendering.
+
+```sh
+node tools/face-bridge/render/render.mjs Reference/camera.json Reference/Before.vrm Reference/Engineer.vrm
+python tools/face-bridge/review_headset.py .
+```
+
+The reference cameras were fitted once to 20b using the eye corners, nose
+mark and lips. The cheek and chin are held out. Compare both versions in
+the same four cameras. The measurements use the original drawing's pixel
+scale. Positive cheek values indicate excess width on screen left. Positive
+chin values mean the tip sits above the drawing. The right jaw metric is
+the mean absolute vertical difference. The four yaw estimates explore
+pose uncertainty in a single drawing. Small offsets can reflect ink
+thickness or occlusion. Check visual continuity before accepting a change.
+
 ## Headset view fit
 
 Use either [Headset contour build](#headset-contours) as `Before.vrm` in

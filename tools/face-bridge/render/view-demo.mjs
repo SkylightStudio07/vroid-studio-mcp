@@ -1,5 +1,6 @@
 import { buildSync } from 'esbuild';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 import { readFileSync,writeFileSync,readdirSync } from 'node:fs';
 const [model,destination,baseline]=process.argv.slice(2);
 const local=path=>fileURLToPath(new URL(path,import.meta.url));
@@ -22,11 +23,17 @@ if (baseline) {
   if(indices.length!==77 || !indices.flat().every(i=>i===null||Number.isInteger(i)))
     throw Error('Invalid face layout');
   const jaw=targets.every(t=>t.NORMAL!==undefined);
-  const label=jaw?'턱선 수정':'20차 얼굴';
-  html=html.replaceAll('19　시점별 얼굴',jaw?'20b　턱선 비교':'20　얼굴 조형')
+  const contour=['4170c38d4727c3225f022eaa7b21dcbfcddf259d4283636a2e300322747abf95',
+    'c649e945eb91b18a7ad714e07494eeb3ec9cbda978c4863776dd5c7586c49b34']
+    .includes(createHash('sha256').update(readFileSync(baseline)).digest('hex'));
+  const label=contour?'볼과 턱끝 수정':jaw?'턱선 수정':'20차 얼굴';
+  const parent=contour?'20b':jaw?'20차':'19차';
+  if(contour) html=html.replace('<button data-angle="34,0">',
+    '<button data-angle="16,4">사선 16°</button><button data-angle="-16,4">반대쪽</button>$&');
+  html=html.replaceAll('19　시점별 얼굴',contour?'20c　볼과 턱끝':jaw?'20b　턱선 비교':'20　얼굴 조형')
     .replace('<fieldset id="controls" disabled>', `$&<label><input id="sculpt" type="checkbox" checked>${label}</label>`)
     .replace('<!--parent-->',JSON.stringify(indices))
-    .replace('드래그로',`${label}을 끄면 같은 각도에서 ${jaw?'20':'19'}차로 돌아갑니다. 드래그로`);
+    .replace('드래그로',`${label}을 끄면 같은 각도에서 ${parent}로 돌아갑니다. 드래그로`);
 }
 writeFileSync(destination,html.replace('<!--notices-->',()=>notices.replaceAll('&','&amp;').replaceAll('<','&lt;'))
   .replace('<!--script-->',()=>code.replace(/<\/script/gi,'<\\/script'))

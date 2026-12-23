@@ -22,10 +22,22 @@ JAW_SOURCES = {
     "121d07ffd4533dec689a37e2ae320ab18d0ceb254b54501cb9aa4a2d8c8c111e",
     "64216d3e137b415f9e669715a0ff93d922713a6b7df01f2119d6020ad2425091",
 }
+CONTOUR_SOURCES = {
+    "c649e945eb91b18a7ad714e07494eeb3ec9cbda978c4863776dd5c7586c49b34",
+    "4170c38d4727c3225f022eaa7b21dcbfcddf259d4283636a2e300322747abf95",
+}
 LIMITS = {"cheek": 5, "inset": 2.5, "lid": 1.8, "chin": 4, "nose": 3, "mouth": 0.13}
 
 
 def controls(cfg):
+    if cfg["version"] == 3:
+        if (
+            set(cfg) != {"version", "cheekTrim", "chinDrop"}
+            or not 2 <= cfg["cheekTrim"] <= 4
+            or not 1 <= cfg["chinDrop"] <= 1.8
+        ):
+            raise ValueError("Invalid cheek profile")
+        return {key: cfg[key] for key in ("cheekTrim", "chinDrop")}
     if cfg["version"] == 2:
         if set(cfg) != {"version", "jawFill"} or not 0.5 <= cfg["jawFill"] <= 1.1:
             raise ValueError("Invalid jaw profile")
@@ -147,11 +159,16 @@ def build(source, profile, out, blender):
         raise FileExistsError(out)
     sha = digest(source)
     settings = controls(load(profile))
-    jaw = "jawFill" in settings
-    if sha not in (JAW_SOURCES if jaw else SOURCES):
-        raise ValueError(
-            "Expected Headset stage 20" if jaw else "Expected Headset stage 19"
-        )
+    jaw = "jawFill" in settings or "cheekTrim" in settings
+    parents, stage = (
+        (CONTOUR_SOURCES, "20b")
+        if "cheekTrim" in settings
+        else (JAW_SOURCES, "20")
+        if jaw
+        else (SOURCES, "19")
+    )
+    if sha not in parents:
+        raise ValueError(f"Expected Headset stage {stage}")
     m = Glb(source)
     mesh = m.json["meshes"][0]
     attrs = mesh["primitives"][0]["attributes"]

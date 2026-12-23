@@ -25,7 +25,41 @@ def jaw_field(p, strength):
     return np.stack([dx, dy, np.zeros_like(x)], axis=1) * weight[:, None]
 
 
+def contour(p, trim, drop):
+    """Refine the oblique cheek while supporting the frontal jaw at the neck."""
+    x, y, z = p.T
+    r = np.abs(x)
+    # Roll the falloff toward the ear to avoid a second silhouette below the eye.
+    cap = 1482 + 35 * ease((43 - z) / 19)
+    cheek = (
+        ease((cap - y) / (23 + 19 * ease((42 - z) / 19)))
+        * ease((y - 1432) / 32)
+        * ease((r - 43) / 20)
+        * ease((z + 12) / 25)
+        * ease((57 - z) / 26)
+    )
+    rim = np.maximum(-12, 20.7 - 0.015 * r * r)
+    mask = (
+        ease((z - rim) / 14)
+        * ease((66 - r) / 22)
+        * ease((1437 + 14 * ease((r - 14) / 23) - y) / 17)
+    )
+    chin = (0.42 + 0.58 * bell(r / 19) + 0.56 * ease((43 - z) / 16)) * mask
+    lower = (
+        ease((z - 36) / 14)
+        * ease((1440 - y) / 14)
+        * ease((r - 10) / 15)
+        * ease((51 - r) / 19)
+    )
+    dx = -np.sign(x) * trim * cheek
+    dy = -drop * chin + 0.6 * cheek + 0.57 * lower
+    dz = -1.25 * cheek
+    return np.stack([dx, dy, dz], axis=1)
+
+
 def field(p, cfg):
+    if "cheekTrim" in cfg:
+        return contour(p, cfg["cheekTrim"], cfg["chinDrop"])
     if "jawFill" in cfg:
         return jaw_field(p, cfg["jawFill"])
     x, y, z = p.T
@@ -74,6 +108,10 @@ def transform(p, n, cfg):
     if np.min(np.linalg.det(jac)) < 0.35:
         raise ValueError("Collapsed deformation")
     normal = np.linalg.solve(jac, n[..., None])[..., 0]
+    if "cheekTrim" in cfg:
+        # Retain the painted cheek plane, leaving the new silhouette normals at the rim.
+        keep = (ease((p[:, 2] - 19) / 17) * ease((p[:, 1] - 1435) / 21))[:, None]
+        normal += keep * (n - normal)
     initial = np.linalg.norm(n, axis=1, keepdims=True)
     normal *= initial / np.maximum(1e-12, np.linalg.norm(normal, axis=1, keepdims=True))
     return p + field(p, cfg), normal

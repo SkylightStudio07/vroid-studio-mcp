@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 from headset_fit import LIMITS, controls, orientation
 from headset_surface import field, transform
+from review_headset import reference_offsets
 from style import load
 
 
@@ -42,6 +43,32 @@ class HeadsetFitTests(unittest.TestCase):
         self.assertGreater(right[0], 1.8)
         self.assertLess(right[1], -2)
         self.assertEqual(right[2], 0)
+
+    def test_contour_profile(self):
+        cfg = load(Path(__file__).with_name("render") / "headset-contour-20c.json")
+        params = controls(cfg)
+        for key, value in (("cheekTrim", 5), ("chinDrop", np.nan), ("jawFill", 1)):
+            with self.assertRaises(ValueError):
+                controls({**cfg, key: value})
+        fixed = np.array(
+            [[0, 1415, 19.9], [29, 1429, 3.8], [0, 1444, 69], [61, 1487, 44]]
+        )
+        np.testing.assert_array_equal(field(fixed, params), 0)
+        left, right, tip = field(
+            np.array([[-71, 1472, 20], [71, 1472, 20], [0, 1410, 53]]), params
+        )
+        np.testing.assert_allclose(left, right * [-1, 1, 1])
+        self.assertLess(right[0], -3)
+        self.assertAlmostEqual(tip[1], -1.55)
+
+    def test_reference_offsets(self):
+        ids = np.zeros((800, 850), dtype=np.uint8)
+        with self.assertRaises(ValueError):
+            reference_offsets(ids)
+        ids[510:705, 240:700] = 3
+        offsets = reference_offsets(ids)
+        self.assertEqual(offsets["chinAbove"], 1)
+        self.assertEqual(offsets["leftCheekOutward"], 3.4)
 
     def test_symmetry(self):
         p = np.array([[50, 1443, 50], [34, 1500, 62], [0, 1406, 65], [0, 1466, 79]])

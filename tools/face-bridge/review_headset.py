@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 from fit_reference import Glb
-from headset_fit import JAW_SOURCES, SOURCES
+from headset_fit import CONTOUR_SOURCES, JAW_SOURCES, SOURCES
 from jaw import envelope
 from review_view_fit import image
 from style import load
@@ -55,6 +55,67 @@ def widths(path):
     return total.round(2).tolist()
 
 
+def reference_offsets(ids):
+    """Visible boundaries in the original 1024 x 1536 Headset art, in pixels."""
+    if ids.shape != (800, 850):
+        raise ValueError("Unexpected reference frame")
+    # The camera crops at (410,120) and magnifies each source pixel five times.
+    skin = ids == 3
+    cheek = skin[522:563:5]
+    jaw = skin[:, 587:673:5]
+    tip = skin[:, 487:558:5]
+    if not (cheek.any(axis=1).all() and jaw.any(axis=0).all() and tip.any()):
+        raise ValueError("Incomplete reference contour")
+    x = 410 + cheek.argmax(axis=1) / 5
+    y = 120 + (len(jaw) - jaw[::-1].argmax(axis=0)) / 5
+    art_left = [459, 460, 460, 461, 461, 462, 463, 463, 464]
+    art_right = [
+        250,
+        249,
+        248,
+        247,
+        246,
+        245,
+        244,
+        243,
+        241,
+        240,
+        239,
+        238,
+        236,
+        235,
+        234,
+        233,
+        232,
+        230,
+    ]
+    return {
+        "leftCheekOutward": round(float(np.mean(art_left - x)), 1),
+        "chinAbove": round(float(262 - (120 + (np.nonzero(tip)[0].max() + 1) / 5)), 1),
+        "rightJawMeanAbsolute": round(float(np.abs(art_right - y).mean()), 1),
+    }
+
+
+def reference_report(root):
+    if load(root / "camera.json") != load(
+        Path(__file__).with_name("render") / "headset-reference-20c.json"
+    ):
+        raise ValueError("Reference cameras changed")
+    labels = load(root / "Before.vrm.labels.json")
+    if (
+        labels != load(root / "Engineer.vrm.labels.json")
+        or "_Face_00_SKIN" not in labels[2]
+    ):
+        raise ValueError("Unexpected reference skin labels")
+    return {
+        str(yaw): {
+            name: reference_offsets(image(root / f"{name}.vrm.y{yaw}.ids.png")[:, :, 0])
+            for name in ("Before", "Engineer")
+        }
+        for yaw in (13, 16, 20, 23)
+    }
+
+
 def report(root):
     portable = root / "Portable"
     unity = root / "Unity"
@@ -72,7 +133,7 @@ def report(root):
             raise ValueError("Invalid sculpt " + folder.name)
         geometry[folder.name] = meta["geometry"]
     if (
-        parents not in (SOURCES, JAW_SOURCES)
+        parents not in (SOURCES, JAW_SOURCES, CONTOUR_SOURCES)
         or digest(root / "Original.png")
         != "85d446e4f8456bbc77c447c1d650447d4418f4b496090a5316bd0257cda286c4"
     ):
@@ -138,14 +199,21 @@ def report(root):
         "webLabelPixels": web,
         "unityChangedPixels": changes,
     }
-    if parents == JAW_SOURCES:
+    if parents in (JAW_SOURCES, CONTOUR_SOURCES):
         pair = {
             Path(f).stem: widths(unity / f)
             for f in ("Before.vrm", "Model/Portrait.vrm")
         }
-        if pair["Portrait"][3] <= pair["Before"][3]:
+        if (
+            parents == CONTOUR_SOURCES
+            and abs(pair["Portrait"][3] - pair["Before"][3]) > 1
+        ):
+            raise ValueError("Frontal width drift at 20 mm")
+        if parents == JAW_SOURCES and pair["Portrait"][3] <= pair["Before"][3]:
             raise ValueError("Jaw still pinched at 20 mm")
         result["jawWidthMm"] = {"aboveTipMm": list(range(5, 41, 5)), **pair}
+    if parents == CONTOUR_SOURCES:
+        result["referencePixels"] = reference_report(root / "Reference")
     return result
 
 
