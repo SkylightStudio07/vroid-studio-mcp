@@ -1,18 +1,20 @@
 import * as T from 'three';
 import { exerciseHair } from './hair-motion.js';
+import { bindViewFit } from './view-fit.mjs';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin } from '@pixiv/three-vrm';
 
 const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setClearColor(0xffffff);
 
-window.loadFace = async ({ size, focus, omitForTest=[] }) => {
+window.loadFace = async ({ size, focus, omitForTest=[], viewFit=false }) => {
   const [width, height] = size;
   renderer.setSize(width, height);
   const loader = new GLTFLoader();
   loader.register(parser => new VRMLoaderPlugin(parser));
   const { userData: { vrm } } = await loader.loadAsync('avatar.vrm');
   window.exerciseHair = () => exerciseHair(vrm);
+  const correctives=viewFit?bindViewFit(vrm):null;
   // Initialize MToon alpha cutoffs even when the review clock is stopped.
   for (const material of vrm.materials ?? []) material.update?.(0);
   const scene = new T.Scene();
@@ -108,6 +110,7 @@ window.loadFace = async ({ size, focus, omitForTest=[] }) => {
     vrm.expressionManager.update();
     vrm.lookAt?.update(0);
     vrm.scene.updateMatrixWorld(true);
+    correctives?.update(cam);
     if (posed && typeof pose === 'object') {
       cam.updateMatrixWorld();
       window.projectedBones = {};

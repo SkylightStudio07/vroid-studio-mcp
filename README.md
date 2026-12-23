@@ -142,6 +142,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   [Headset contours](docs/face-bridge.md#headset-contours) taper the bangs and jaw
   in a separate VRM. The optional Unity component adjusts line weight with
   distance, softens the lit cheek and shifts ink color under backlighting.
+  [Headset view correction](docs/face-bridge.md#headset-view-fit) adds seven
+  Blender shape keys for the far eye, cheeks, chin and profile. Automatic
+  blending requires the supplied Unity component or three-vrm helper.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

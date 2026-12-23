@@ -62,7 +62,7 @@ public static class PortraitCheck
     }
 
     // Camera.Render in a single editor tick may reuse the previous skinning buffer.
-    static byte[] Posed(Camera camera, SkinnedMeshRenderer face)
+    internal static byte[] Posed(Camera camera, SkinnedMeshRenderer face)
     {
         var go = new GameObject("Posed face");
         var mesh = new Mesh();

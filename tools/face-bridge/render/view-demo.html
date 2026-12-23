@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>엔지니어 · 실시간 시점 보정</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;color:#f6f4fb;background:#17171f}
+main{max-width:1300px;margin:auto;padding:14px 4vw}header,fieldset{display:flex;gap:9px;align-items:center;flex-wrap:wrap;border:none;padding:0;margin:0}
+header{justify-content:space-between;margin-bottom:12px}strong{letter-spacing:.08em}output{font-variant-numeric:tabular-nums;color:#cebcff}
+canvas{display:block;width:100%;height:clamp(300px,69vh,940px);border-radius:14px;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}button,select,label{font:inherit;border:1px solid #494858;background:#272633;color:inherit;border-radius:8px;padding:7px 10px;cursor:pointer}
+label{display:flex;align-items:center;gap:6px}label:has(:checked){background:#d2c2ff;color:#191425}
+input{accent-color:#8867e2}fieldset{margin:12px 0}button:hover,button:focus{border-color:#d2c2ff}p,details{font-size:13px;color:#bdbacc}pre{white-space:pre-wrap}
+#loading{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:#191820;padding:12px;border-radius:8px}
+</style></head><body><main>
+<header><strong>HEADSET　/　19　시점별 얼굴</strong><output id="angle"></output></header>
+<canvas id="canvas"></canvas><div id="loading">모델을 불러오는 중…</div>
+<fieldset id="controls" disabled><label><input id="active" type="checkbox" checked>시점 보정</label>
+<button data-angle="0,0">정면</button><button data-angle="34,0">사선</button><button data-angle="86,0">측면</button>
+<button data-angle="-15,27">위에서</button><button data-angle="20,-26">아래에서</button>
+<select id="face" aria-label="표정"><option value="">기본 표정</option><option value="blink">눈 감기</option><option value="blinkLeft">윙크</option><option value="happy">웃음</option><option value="aa">아 발음</option></select>
+<label>시선<input type="range" min="-16" max="16" value="0" id="gaze"></label></fieldset>
+<p>드래그로 회전하고 휠이나 두 손가락으로 확대하세요. 사선에서 시점 보정을 켜고 끄면 먼 쪽 눈과 턱선의 차이를 볼 수 있습니다.</p>
+<details><summary>Open source licenses</summary><pre><!--notices--></pre></details></main>
+<script type="application/octet-stream" id="model"><!--model--></script>
+<script><!--script--></script></body></html>

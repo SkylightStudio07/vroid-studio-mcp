@@ -154,6 +154,33 @@ skinning. Tested in the built-in pipeline on D3D11 with Unity 6000.3.27f1
 and UniVRM 0.131.5. Recheck spring collider references after reimport if
 UniVRM reports duplicate subasset identifiers.
 
+### Headset view fit
+
+Import the Unity [View.vrm build](face-bridge.md#headset-view-fit) with
+UniVRM 0.131.5. Attach `VertexViewFit` at the avatar root and assign a
+camera or tag the main camera. The stage 18 lighting components remain
+optional. One camera drives the face for the whole frame. Keep the seven
+`VertexView` weights reserved for this component.
+
+LateUpdate computes head-relative yaw and pitch from a perspective
+camera's position or an orthographic camera's viewing axis. It mirrors
+the source X convention for UniVRM. The front dead zone extends four
+degrees on each axis. Eye and cheek weights peak near 34 degrees of yaw,
+then blend into the profile. Pitch displaces yaw correction and extreme
+angles fade to zero. Explicit blink and wink weights suppress the orbit
+keys. The driver leaves all expression weights and eye bones alone.
+Tune strength, orbit, profile and pitch separately. Disabling the component
+restores the initial weights.
+
+For a graphics-enabled batch check, copy `PortraitCheck.cs` and
+`ViewFitCheck.cs` to `Assets/Editor` and the Unity pair `Before.vrm` and
+`View.vrm` to `Assets/ViewQA`. Run `-executeMethod ViewFitCheck.Run`.
+Expect `VIEWFIT_SUCCESS` and 51 PNGs in `ViewResults`. Copy the PNGs to
+the bundle's Unity directory. The check compares three consecutive stable
+captures per condition, tests the yaw sweep in one-degree steps, verifies
+restoration and exercises stage 18 lighting, gaze and sampled expressions.
+It does not test every animation or multi-camera rendering.
+
 ### Headset contour lighting
 
 Import the [Headset Unity contour build](face-bridge.md#headset-contours)

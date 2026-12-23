@@ -301,6 +301,57 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Headset view fit
+
+Use either [Headset contour build](#headset-contours) as `Before.vrm` in
+its own directory. The source hash selects the supported stage 18 layout.
+Use the face tools environment and Blender (tested with 5.3 beta).
+
+```sh
+python tools/face-bridge/view_fit.py Portable/Before.vrm Portable/Model --blender blender
+python tools/face-bridge/view_fit.py Unity/Before.vrm Unity/Model --blender blender
+```
+
+The builder creates a face-only editing file, reopens it in Blender and
+extracts seven position deltas in source vertex order. Each eye patch
+includes the aperture, globe and liner. The two turn shapes add far cheek
+volume, move the mouth corner and soften the chin. The remaining keys
+control profile depth and high and low views. These are artistic estimates
+from one illustration. No hair geometry is moved. A side lock still
+obscures the eye in profile. The script bounds each key and paired turn
+at 2 mm and checks neutral triangles for flips. After reopening the VRM,
+it verifies the new buffers and compares the original document and binary
+prefix. The existing 69 targets, normals and expression indices stay intact.
+
+The VRM stores dormant keys. Use the [Unity driver](engine-handoff.md#headset-view-fit)
+or import `bindViewFit` from `tools/face-bridge/render/view-fit.mjs` in a
+three-vrm application. Bind once with the VRM instance. Call the returned
+object's `update(camera)` after expressions, gaze and world matrices update.
+Call `release()` to restore the seven initial weights. Use one active camera.
+
+To inspect the effect without a server, build an offline WebGL demo with
+`node tools/face-bridge/render/view-demo.mjs Portable/Model/View.vrm Live.html`.
+Open the generated file in a WebGL 2 browser. It embeds a full VRM copy,
+the viewer code and dependency notices. Distribute it only with permission
+to share the embedded model. Drag to rotate, zoom with the wheel or pinch
+and toggle correction while holding the camera still.
+
+For the review bundle, run these commands from the repository with paths
+adjusted to the extracted files. Only the candidate camera enables view fit.
+Render into fresh directories or move existing captures aside first.
+
+```sh
+node tools/face-bridge/render/test-view-fit.mjs
+node tools/face-bridge/render/render.mjs baseline.json Portable/Before.vrm
+node tools/face-bridge/render/render.mjs camera.json Portable/Model/View.vrm
+python tools/face-bridge/review_view_fit.py .
+```
+
+The report also needs the Unity captures. It measures the smaller visible
+iris-plus-sclera region's horizontal span on the material ID images. This
+checks visibility, not artistic acceptance. Review blink, gaze, speech and
+both oblique angles before choosing a version.
+
 ## Headset contours
 
 Use the two Headset line builds from stage 08. Keep the portable copy with
