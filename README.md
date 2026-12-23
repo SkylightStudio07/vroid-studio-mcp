@@ -157,6 +157,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   [Headset 23](docs/face-bridge.md#headset-smile-motion) couples the
   cheeks and lower lids to six expressions. Three matching closed-eye
   poses let the viewer blend a blink while the mouth holds its pose.
+  [Headset 24](docs/face-bridge.md#headset-reactions) plays three timed
+  reactions in a standalone 360° viewer and Unity. Gaze leads the head,
+  smile and blink. The dialogue sample is silent.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

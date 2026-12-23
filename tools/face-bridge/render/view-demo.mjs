@@ -9,7 +9,18 @@ const packages=['three',...readdirSync(local('node_modules/@pixiv'),{withFileTyp
   .filter(d=>d.isDirectory()&&d.name.startsWith('three-vrm')).map(d=>'@pixiv/'+d.name)];
 const notices=packages.map(name=>name+'\n'+readFileSync(local('node_modules/'+name+'/LICENSE'),'utf8')).join('\n');
 let html=readFileSync(local('view-demo.html'),'utf8');
-if (baseline) {
+if (baseline==='--motion') {
+  const bytes=readFileSync(model);
+  const face=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
+  if(face.meshes[0].extras.targetNames.slice(76).join()!=='SignatureClosed,SmirkClosed,TalkWarmClosed')
+    throw Error('Expected the Headset 23 portrait');
+  const texture=face.materials[face.meshes[0].primitives[2].material].pbrMetallicRoughness.baseColorTexture.index;
+  const resource=name=>readFileSync(local('../../engine-handoff/unity-runtime/Runtime/Resources/'+name),'utf8');
+  const shader=resource('VertexMidface.cginc').replaceAll('float2','vec2').replaceAll('float3','vec3');
+  html=readFileSync(local('motion.html'),'utf8')
+    .replace('<!--clips-->',resource('HeadsetReactions.json'))
+    .replace('</main>',`<script type="text/plain" id="midface" data-prior="${texture}">${shader}</script></main>`);
+} else if (baseline) {
   const parts=path=>{
     const bytes=readFileSync(path), end=20+bytes.readUInt32LE(12);
     return [JSON.parse(bytes.subarray(20,end).toString()), bytes.subarray(end+8)];

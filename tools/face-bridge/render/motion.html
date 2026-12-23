@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>엔지니어 · 표정 모션</title>
+<style>
+*{box-sizing:border-box}body{background:#16171e;color:#f4f3fa;margin:0;font:14px/1.5 system-ui,sans-serif}main{max-width:1280px;margin:auto;padding:16px 3vw}
+header,nav,.row,fieldset,label{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:13px}strong{letter-spacing:.14em;color:#edcb9d}h1{font-size:19px;margin:2px 0 0}
+canvas{width:100%;height:clamp(305px,calc(100dvh - 290px),850px);display:block;touch-action:none;cursor:grab}
+.stage{background:#f2efe9;position:relative;border-radius:15px;overflow:hidden}#loading{position:absolute;top:47%;left:0;width:100%;text-align:center;color:#292735}
+#angle{position:absolute;right:12px;bottom:12px;color:#fff;background:#292932bd;border-radius:6px;padding:4px 9px;pointer-events:none}
+button,select,label{color:inherit;background:#272935;border:1px solid #414352;border-radius:8px;font:inherit;padding:7px 12px;cursor:pointer}
+button[aria-pressed=true],#play{color:#201c18;background:#ffda9f;border-color:#ffda9f;font-weight:650}
+button:hover,button:focus-visible,select:focus-visible{outline:1px solid #edcb9d}
+#play{min-width:99px}#time,output{font-variant-numeric:tabular-nums}
+fieldset{border:none;margin:0;padding:0;min-width:0}.transport{margin:15px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#seek{min-width:80px;flex:1;cursor:pointer}input{accent-color:#ecb770}
+hr{margin:12px 0;border:0;border-top:1px solid #363743}p,details{font-size:13px;color:#b7b9c9}pre{white-space:pre-wrap}
+#lamp{max-width:90px}#rate{margin-left:auto}button,label{white-space:nowrap}
+@media(max-width:650px){body{font-size:13px}button,label,select{padding:6px 8px}.transport{gap:6px}#seek{order:-1;flex-basis:100%}#play{min-width:78px}#angle{font-size:11px}main{padding-top:10px}nav{gap:6px}}
+</style></head><body><main>
+<header><div><strong>HEADSET　 /　24</strong><h1>엔지니어　표정 모션</h1></div>
+<nav aria-label="동작"><button data-clip="0">대표 미소</button><button data-clip="1">한쪽 웃음</button><button data-clip="2">대화</button></nav></header>
+<div class="stage"><canvas id="canvas"></canvas><div id="loading">모델을 불러오는 중…</div><output id="angle"></output></div>
+<fieldset class="transport" id="player" disabled>
+<button id="play">재생</button><button id="restart">처음</button>
+<input id="seek" aria-label="재생 위치" type="range" min="0" step="1" max="4400" value="0">
+<output id="time"></output>
+<select aria-label="재생 속도" id="rate"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+<label><input type="checkbox" id="loop" checked>반복</label></fieldset>
+<hr><fieldset id="controls" disabled>
+<button data-angle="0,0">정면</button><button data-angle="16,4">사선</button><button data-angle="-16,4">반대쪽</button><button data-angle="86,0">측면</button><button data-angle="-15,27">위에서</button>
+<label><input type="checkbox" id="active" checked>시점 보정</label>
+<label><input type="checkbox" id="nose" checked>코 음영</label>
+<label>조명<input type="range" min="-100" max="100" value="45" id="lamp"></label>
+</fieldset>
+<p>드래그로 회전하고 휠이나 두 손가락으로 확대하세요. 재생 막대를 옮기면 그 지점에서 멈춥니다. 대화는 음성 없는 동작 예시입니다.</p>
+<details><summary>Open source licenses</summary><pre><!--notices--></pre></details>
+</main><script type="application/json" id="motionData"><!--clips--></script>
+<script type="application/octet-stream" id="model"><!--model--></script>
+<script><!--script--></script></body></html>

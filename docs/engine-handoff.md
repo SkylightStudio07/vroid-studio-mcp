@@ -154,6 +154,32 @@ skinning. Tested in the built-in pipeline on D3D11 with Unity 6000.3.27f1
 and UniVRM 0.131.5. Recheck spring collider references after reimport if
 UniVRM reports duplicate subasset identifiers.
 
+### Headset reactions
+
+Install the runtime package and attach `VertexExpressionMotion` to the
+stage 23 Unity portrait root with its humanoid Animator. Choose
+`Signature`, `Smirk` or `TalkWarm` as the reaction. Use `Play` to
+restart, or turn off `playing` and set `seconds` to scrub. Disable the
+component to restore the saved rotations and expression weights.
+Keep the supplied resources with the package.
+
+This is a portrait playback driver. Start it from a neutral pose.
+It owns local head and eye rotations and eight face weights in LateUpdate
+before the lighting and view drivers. Avoid simultaneous animation or
+tracking writes to these channels. For integration into an existing
+animation system use `VertexExpressionMotion.GetClip(id).Sample(t)`
+as input to the existing mixer. The Unity driver reflects horizontal
+rotation and roll to account for the UniVRM coordinate conversion.
+
+For a graphics-enabled batch check put the Unity portrait alone in
+`Assets/MotionQA` and place `PortraitCheck.cs` and `MotionCheck.cs` in
+`Assets/Editor`. Run `-executeMethod MotionCheck.Run` and require
+`MOTION_SUCCESS`. The test captures eight poses per reaction, checks
+the neutral frame, blink correction, wrap, stop and release, and writes
+60 Hz samples with both endpoints. Pass `MotionResults/Samples.jsonl`
+to `node tools/face-bridge/render/test-reaction.mjs` to compare all
+seven tracks with the browser sampler.
+
 ### Headset smile motion
 
 Use the [stage 23](face-bridge.md#headset-smile-motion) Unity portrait

@@ -301,6 +301,41 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Headset reactions
+
+Stage 24 plays three short reactions on the unchanged [stage 23
+portrait](#headset-smile-motion). Use the Portable variant for the
+offline viewer. The Unity driver and browser both sample the tracks in
+`tools/engine-handoff/unity-runtime/Runtime/Resources/HeadsetReactions.json`.
+Each track alternates seconds and values. Gaze is local eye yaw in
+degrees. Yaw, pitch and roll drive the head in YXZ order. Strength,
+blink and speech are fractions. The speech track drives the A vowel
+as a fraction of expression strength. It is a silent timing example.
+
+Within each segment a quintic easing curve starts and ends at rest.
+The eyes lead the turn. An asymmetric blink closes quickly and opens
+more slowly. The player crossfades the open and closed expression while
+keeping their sum constant, then adds a neutral blink for the remaining
+weight. All tracks return to neutral before the loop repeats. Motion
+is provided by the player or Unity component. The VRM alone stores the
+rig and expression targets.
+
+With the render dependencies installed, use a fresh HTML destination
+and a new frame folder. The viewer embeds its assets, starts paused for
+reduced motion, and pauses on seek or tab hiding. The optional movie
+export uses Chrome and FFmpeg. It renders each clip from its own angle.
+
+```sh
+node tools/face-bridge/render/view-demo.mjs Portable/Model/Portrait.vrm Live.html --motion
+node tools/face-bridge/render/test-reaction.mjs
+node tools/face-bridge/render/reaction-frames.mjs Live.html frames
+ffmpeg -n -framerate 30 -i frames/%04d.png -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart Headset24.mp4
+```
+
+For the [Unity comparison](engine-handoff.md#headset-reactions), keep
+the camera at 10° yaw and 3° pitch in the browser. Compare equivalent
+poses and timing. Lighting and framing vary by renderer.
+
 ## Headset smile motion
 
 Stage 23 accepts the two verified [stage 22](#headset-smile) portraits.

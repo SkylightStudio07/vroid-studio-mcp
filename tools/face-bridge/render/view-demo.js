@@ -1,4 +1,5 @@
 import { pose, paired } from './lift-pose.mjs';
+import { reactionPlayer } from './reaction-player.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -48,7 +49,7 @@ async function midface(vrm,parser,geometry) {
   });
   const head=vrm.humanoid.getRawBoneNode('head');
   return (camera,sun)=>{
-    const active=el('sculpt').checked;
+    const active=el('sculpt')?.checked??true;
     el('nose').disabled=!active && !geometry;
     for(const toggle of switches) toggle(active);
     const inverse=head.getWorldQuaternion(new T.Quaternion()).invert();
@@ -59,6 +60,7 @@ async function midface(vrm,parser,geometry) {
   };
 }
 async function comparison(vrm,parser) {
+  if (el('motionData')) return midface(vrm,parser,false);
   if (!el('sculpt')) return ()=>{};
   const geometry=el('midface')?.dataset.geometry==='true';
   const skin=el('midface')?await midface(vrm,parser,geometry):null;
@@ -117,17 +119,21 @@ async function start() {
   orbit.minPolarAngle=.28;
   orbit.maxPolarAngle=Math.PI-.28;
   orbit.target.set(0,1.487,.042);
+  const player=el('motionData')?reactionPlayer(vrm,render):null;
   function render(){
     if(el('lamp')) sun.position.x=Number(el('lamp').value)/100;
-    compare(camera,sun);
     vrm.expressionManager.resetValues();
-    const weight=el('intensity')?Number(el('intensity').value)/100:1;
-    const name=el('face').value, slider=el('closure');
-    if(slider) slider.disabled=!el('sculpt').checked || !paired.includes(name);
-    const blink=slider && !slider.disabled ? Number(slider.value)/100 : 0;
-    if(name) pose(vrm.expressionManager,name,weight,blink,name==='TalkWarm' ? .48 : 0);
+    if(player) player.apply();
+    else {
+      const weight=el('intensity')?Number(el('intensity').value)/100:1;
+      const name=el('face').value, slider=el('closure');
+      if(slider) slider.disabled=!el('sculpt').checked || !paired.includes(name);
+      const blink=slider && !slider.disabled ? Number(slider.value)/100 : 0;
+      if(name) pose(vrm.expressionManager,name,weight,blink,name==='TalkWarm' ? .48 : 0);
+    }
+    compare(camera,sun);
     vrm.expressionManager.update();
-    if (vrm.lookAt) {
+    if (!player && vrm.lookAt) {
       vrm.lookAt.yaw=Number(el('gaze').value);
       vrm.lookAt.update(0);
     }
@@ -158,17 +164,19 @@ async function start() {
     el('face').value='Signature';
     el('closure').oninput=render;
     place(16,4);
-  } else place(34,0);
+  } else if(player) place(10,3);
+  else place(34,0);
   resize();
   new ResizeObserver(resize).observe(el('canvas'));
   orbit.addEventListener('change',render);
   for (const e of document.querySelectorAll('button[data-angle]'))
     e.onclick=()=>place(...e.dataset.angle.split(',').map(Number));
-  for(const id of ['gaze','active','face']) el(id).oninput=render;
+  for(const id of ['gaze','active','face']) if(el(id)) el(id).oninput=render;
   if(el('sculpt')) el('sculpt').oninput=render;
   if(el('intensity')) el('intensity').oninput=render;
   if(el('nose')) el('nose').oninput=el('lamp').oninput=render;
   el('loading').remove();
   el('controls').disabled=false;
+  player?.start();
 }
 start().catch(e=>{el('loading').textContent='WebGL · '+e.message; console.error(e)});
