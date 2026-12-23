@@ -136,6 +136,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   The [Ivory lash and fringe pass](docs/face-bridge.md#ivory-lash-and-fringe-fit)
   adds moving inner corners, lash wings and eyelid folds. The Unity component
   projects the bangs onto the skin. Other players retain a faint fixed shadow.
+  The [Ivory skin and hair pass](docs/face-bridge.md#ivory-skin-and-silk) bakes
+  skin tones and strand highlights into a VRM copy. Unity Built-in adds
+  directional skin lighting and view-dependent hair gloss.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

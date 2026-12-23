@@ -6,13 +6,14 @@ const root = process.argv[2];
 const lineGroups = ['portrait','contour','strands','neck'];
 const sharedGroups = ['irisInk','skinInk','hairInk','fabricInk','armorInk'];
 const eyeGroups = ['eyeIris','eyeWhite','eyeLiner','lidSkin','lidLine','fringeSkin','fringeLine'];
+const silkGroups = ['silkSkin','silkCrown','silkLength','silkPlait'];
 const fragment = readFileSync(new URL('./finish.frag', import.meta.url), 'utf8');
 const {jobs, controls} = JSON.parse(readFileSync(join(root,'jobs.json'),'utf8'));
 const browser = await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});
 try {
   const page = await browser.newPage();
   for (const job of jobs) {
-    if (![...eyeGroups,...sharedGroups,...lineGroups,'silk','crown','tail','top','denim','sleeve','cuff','matcap','transfer','reflection','glints','palette','cloth','ponytail','face','body'].includes(job.group))
+    if (![...silkGroups,...eyeGroups,...sharedGroups,...lineGroups,'silk','crown','tail','top','denim','sleeve','cuff','matcap','transfer','reflection','glints','palette','cloth','ponytail','face','body'].includes(job.group))
       throw Error('Unsupported group');
     const id = job.indices[0];
     const source = id < 0 ? null : readFileSync(join(root,id+'.png')).toString('base64');
@@ -105,7 +106,9 @@ try {
       const png=output.toDataURL().split(',')[1];
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       return png;
-    },{job,controls,source,clean,fragment: job.group.startsWith('fringe')
+    },{job,controls,source,clean,fragment: silkGroups.includes(job.group)
+      ?readFileSync(new URL('./silk.frag', import.meta.url),'utf8')
+      :job.group.startsWith('fringe')
       ?readFileSync(new URL('./fringe.frag', import.meta.url),'utf8')
       :job.group.startsWith('lid')
       ?readFileSync(new URL('./lids.frag', import.meta.url),'utf8')

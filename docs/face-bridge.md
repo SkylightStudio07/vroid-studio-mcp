@@ -301,6 +301,31 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Ivory skin and silk
+
+Use a reviewed [fringe build](#ivory-lash-and-fringe-fit) with the same
+offline dependencies and a fresh output directory for each variant.
+
+```sh
+python tools/face-bridge/silk_fit.py fringe/Fringe.vrm tools/face-bridge/render/ivory-silk.json silk
+python -c "import shutil; shutil.copyfile('fringe/Fringe.vrm', 'silk/Before.vrm')"
+node tools/face-bridge/render/render.mjs tools/face-bridge/render/ivory-lid-camera.json silk/Before.vrm silk/Silk.vrm
+```
+
+The profile pins the Open, Ivory and Stage source hashes. Its unit-range
+`rose`, `lip` and `sheen` controls tune the skin tint, mouth and light hair.
+The WebGL pass locates cheek, ear and nose regions on the face surface and
+anchors the lip to UV0. It breaks up the crown band and adds finer highlights
+to the lengths and braid. The graphite streak and eye materials stay intact.
+The builder checks the new texture references and original binary data after
+reopening. Keep the original files and the generated `silk.json` together.
+
+After collecting the [Unity captures](engine-handoff.md#ivory-skin-and-strand-lighting),
+run `python tools/face-bridge/review_silk.py silk`. The report checks paired
+eye masks across 20 views, five closures and separate pixel responses for
+the skin and hair. The rear view may show no skin. Review the color frames
+for lip drift, visible strand seams and excess blush before selecting a model.
+
 ## Ivory lash and fringe fit
 
 Use one of the three hash-pinned [Ivory portraits](#ivory-lid-fit) and the same

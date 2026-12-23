@@ -10,12 +10,12 @@ using Object = UnityEngine.Object;
 
 public static class PortraitCheck
 {
-    static void Check(bool ok, string why)
+    internal static void Check(bool ok, string why)
     {
         if (!ok) throw new InvalidOperationException("Failed check " + why);
     }
 
-    static byte[] Read(RenderTexture rt)
+    internal static byte[] Read(RenderTexture rt)
     {
         var old = RenderTexture.active;
         var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false);
@@ -29,7 +29,7 @@ public static class PortraitCheck
         finally { RenderTexture.active = old; Object.DestroyImmediate(tex); }
     }
 
-    static byte[] Stable(Camera camera)
+    internal static byte[] Stable(Camera camera)
     {
         int count = 0;
         byte[] previous = null;
@@ -233,7 +233,9 @@ public static class PortraitCheck
         finally { Object.DestroyImmediate(avatar); }
     }
 
-    public static void Run()
+    public static void Run() => Batch(Each,"PORTRAIT");
+
+    internal static void Batch(Action<string,Camera> test,string label)
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         ShaderUtil.allowAsyncCompilation = false;
@@ -260,10 +262,10 @@ public static class PortraitCheck
         camera.targetTexture = new RenderTexture(2200, 1640, 24) { filterMode=FilterMode.Bilinear };
         var files=Directory.GetFiles("Assets/EyeQA","*.vrm");
         Check(files.Length==3,"three eye variants");
-        foreach (var file in files) Each(file,camera);
+        foreach (var file in files) test(file,camera);
         var rt=camera.targetTexture;
         camera.targetTexture=null;
         Object.DestroyImmediate(rt);
-        Debug.Log("PORTRAIT_SUCCESS");
+        Debug.Log(label+"_SUCCESS");
     }
 }

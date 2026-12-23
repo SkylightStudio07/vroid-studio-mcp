@@ -16,6 +16,8 @@ namespace Skylight.VroidRuntime
         [Range(0,1)] public float chinShade = .82f;
         [Range(0,1)] public float fringeStrength = .72f;
         [Range(.2f,3f)] public float fringeSoftnessMm = 1.15f;
+        [Range(0,1)] public float skinLight = .78f;
+        [Range(0,1)] public float earTransmission = .82f;
         public RenderTexture FaceTexture => face?.target;
         public RenderTexture NeckTexture => neck?.target;
 
@@ -205,6 +207,7 @@ namespace Skylight.VroidRuntime
                 }
                 SetAxes(skinPass);
                 SetAxes(neckPass);
+                skinPass.SetVector("_Skin",new Vector4(skinLight,earTransmission,0,0));
                 commands.Clear();
                 ProjectFringe(origin,light,scale);
                 face.Draw(commands,skinPass,new Vector4(faceShade,noseShade,0,0));

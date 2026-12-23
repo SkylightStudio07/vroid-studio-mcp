@@ -79,6 +79,38 @@ through thirteen positions, and checks pixel-exact restoration. Look for
 `IRIS_SUCCESS` and `IrisResults/`. Tested with Unity 6000.3.27f1, the built-in
 render pipeline, D3D11 and UniVRM 0.131.5.
 
+### Ivory skin and strand lighting
+
+Import [Silk.vrm](face-bridge.md#ivory-skin-and-silk) and follow the
+[portrait setup](#ivory-portrait-lighting). Add `VertexSilkLighting` to
+the same root. Give the iris and hair components the same camera and all
+three components the same directional light. Defaults use the main camera
+and scene sun. Use a single Built-in forward camera with opaque depth.
+The dynamic strand pass does not support SRPs. Mobile is untested.
+
+`VertexPortraitLighting.skinLight` controls cheek warmth and highlights on
+the cheek, nose and lip. `earTransmission` adds a stylized backlight tint
+on the ears, often hidden by hair. Set both to zero to restore the prior
+lighting on older portraits. The baked color remains in the VRM.
+
+`VertexSilkLighting` selects 14 Ivory hair slots and draws a depth-equal
+RGB overlay after forward opaque rendering. The shader derives strand
+direction from UV gradients projected onto the smooth shading plane and
+compares it with the half-vector between camera and key. Adjust `gloss`,
+`width` and `secondary` for strength, band width and cool reflection.
+Disable the component to remove its camera command buffer. Shared materials
+stay intact. The pass assumes the original UV layout and depth-writing hair.
+
+For a graphics-enabled Unity batch check, copy both `PortraitCheck.cs` and
+`SilkCheck.cs` from `tools/engine-handoff/unity-check` to `Assets/Editor`.
+Put the three candidates under `Assets/EyeQA` as `Ivory.vrm`, `Open.vrm`
+and `Stage.vrm` and run `-executeMethod SilkCheck.Run` with graphics enabled.
+Check for `SILK_SUCCESS`. Copy each variant's PNGs from `SilkResults` to
+its own `silk/Unity` directory, removing the variant prefix. The 48 files
+cover 13 key directions and three camera angles with the new lights off,
+skin alone and both enabled. The check also isolates ear tint in the atlas,
+varies the hair light independently and verifies restoration after release.
+
 ### Ivory portrait lighting
 
 Import a [Portrait.vrm build](face-bridge.md#ivory-lid-fit) with UniVRM and
