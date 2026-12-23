@@ -3,12 +3,37 @@ from pathlib import Path
 
 import numpy as np
 from headset_fit import LIMITS, controls, orientation, validate_smile
-from headset_surface import field, transform
+from headset_surface import field, low_jaw, transform
 from review_headset import lip_marks, reference_offsets
 from style import load
 
 
 class HeadsetFitTests(unittest.TestCase):
+    def test_mandible_profile(self):
+        cfg = load(Path(__file__).with_name("render") / "headset-jaw-25.json")
+        for key in ("jawTaper", "underLift", "lowDegrees"):
+            for value in (0, 12, np.nan):
+                with self.assertRaises(ValueError):
+                    controls({**cfg, key: value})
+        with self.assertRaises(ValueError):
+            controls({**cfg, "chinDrop": 1.5})
+        params = controls(cfg)
+        fixed = np.array(
+            [[0, 1415, 19.9], [29, 1429, 3.8], [16, 1440, 65], [42, 1484, 45]]
+        )
+        np.testing.assert_array_equal(field(fixed, params), 0)
+        np.testing.assert_array_equal(low_jaw(fixed, params["lowDegrees"]), 0)
+        samples = np.array([[-49, 1443, 32], [49, 1443, 32], [0, 1408, 54]])
+        left, right, tip = field(samples, params)
+        np.testing.assert_allclose(left, right * [-1, 1, 1])
+        self.assertLess(right[0], -2)
+        self.assertGreater(tip[2], 1)
+        self.assertLess(abs(tip[1]), 0.5)
+        left, right, tip = low_jaw(samples, params["lowDegrees"])
+        np.testing.assert_allclose(left, right * [-1, 1, 1])
+        self.assertLess(tip[1], -4)
+        self.assertLess(tip[2], 0)
+
     def test_smile_profile(self):
         cfg = load(Path(__file__).with_name("render") / "headset-smile-22.json")
         for key in ("lipShift", "cornerTilt", "centerLift"):

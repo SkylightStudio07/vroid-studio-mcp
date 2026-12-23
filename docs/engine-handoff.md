@@ -154,6 +154,16 @@ skinning. Tested in the built-in pipeline on D3D11 with Unity 6000.3.27f1
 and UniVRM 0.131.5. Recheck spring collider references after reimport if
 UniVRM reports duplicate subasset identifiers.
 
+### Headset jaw
+
+Use the [stage 25 Unity portrait](face-bridge.md#headset-jaw) with
+VertexViewFit and the reaction setup below. Keep the camera reference
+current. The extra jaw motion uses the existing VertexViewLow slot.
+MotionCheck.Run also saves eight stable neutral captures in MotionResults
+from front, both obliques, profile, above, two lower views and a low oblique.
+If a cold UniVRM import fails while shaders are compiling, reimport the
+portrait after the runtime and shaders have loaded and require MOTION_SUCCESS.
+
 ### Headset reactions
 
 Install the runtime package and attach `VertexExpressionMotion` to the

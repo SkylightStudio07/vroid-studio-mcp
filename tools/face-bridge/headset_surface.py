@@ -73,7 +73,49 @@ def smile(p, shift, lift, tilt):
     return np.stack([dx, dy, dz], axis=1) * weight[:, None]
 
 
+def mandible(p, taper, tuck):
+    """Narrow the jaw behind the smile and lift the underside toward the neck."""
+    x, y, z = p.T
+    r = abs(x)
+    rim = np.maximum(-12, 20.7 - 0.015 * r * r)
+    weight = (
+        ease((z - rim) / 16)
+        * ease((74 - r) / 18)
+        * ease((1481 - y) / 32)
+        * (1 - ease((y - 1426) / 10) * ease((41 - r) / 15))
+    )
+    flank = ease((r - 12) / 42) * ease((65 - z) / 27)
+    under = bell((z - 29) / 17) * ease((1449 - y) / 24)
+    tip = bell(x / 7) * ease((1428 - y) / 16) * ease((z - 32) / 16)
+    dx = -np.sign(x) * taper * flank
+    dy = tuck * under * 0.25 + 0.65 * tip - 0.65 * bell(x / 24) * ease((1430 - y) / 16)
+    dz = 1.6 * bell(x / 22) * ease((1431 - y) / 17) * ease((z - 36) / 19) - 1.1 * flank
+    return np.column_stack([dx, dy, dz]) * weight[:, None]
+
+
+def low_jaw(p, degrees):
+    """Counter-rotate the visible chin about the neck for the low camera."""
+    x, y, z = p.T
+    r = abs(x)
+    depth = np.maximum(0, z - np.maximum(-10, 20.7 - 0.010 * r * r))
+    lateral = ease((r - 18) / 26)
+    mask = (
+        ease(depth / 16)
+        * ease((75 - r) / 23)
+        * ease((1437 + 38 * lateral - y) / (21 + 10 * lateral))
+    )
+    angle = np.deg2rad(degrees)
+    reach = depth * (1 - 0.88 * ease(r / 55))
+    rise = y - 1415 - 0.45 * r
+    dx = -0.047 * x * ease(r / 36) * ease((depth - 6) / 20)
+    dy = (np.cos(angle) - 1) * rise - np.sin(angle) * reach
+    dz = np.sin(angle) * np.minimum(0, rise) + (np.cos(angle) - 1) * reach
+    return np.column_stack([dx, dy, dz]) * mask[:, None]
+
+
 def field(p, cfg):
+    if "jawTaper" in cfg:
+        return mandible(p, cfg["jawTaper"], cfg["underLift"])
     if "lipShift" in cfg:
         return smile(p, cfg["lipShift"], cfg["centerLift"], cfg["cornerTilt"])
     if "cheekTrim" in cfg:
@@ -126,6 +168,8 @@ def transform(p, n, cfg):
     if np.min(np.linalg.det(jac)) < 0.35:
         raise ValueError("Collapsed deformation")
     normal = np.linalg.solve(jac, n[..., None])[..., 0]
+    if "jawTaper" in cfg:
+        normal = 0.75 * n + 0.25 * normal
     if "cheekTrim" in cfg:
         # Retain the painted cheek plane, leaving the new silhouette normals at the rim.
         keep = (ease((p[:, 2] - 19) / 17) * ease((p[:, 1] - 1435) / 21))[:, None]

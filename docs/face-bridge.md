@@ -301,6 +301,34 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Headset jaw
+
+Stage 25 takes either verified stage 23 portrait used in stage 24. The
+original artwork controls identity. The generated eight-view sheet is
+secondary guidance for the lower contour, especially at negative pitch.
+The neutral sculpt narrows the lower cheeks and rounds the tip. The
+existing VertexViewLow target counter-rotates the chin around the neck
+as the camera drops. Keep the view driver enabled for this second change.
+All other target streams, textures and the face boundary are preserved.
+
+Run from the repository root with fresh output paths. Repeat the first
+command on the Unity portrait for the Unity project.
+
+```sh
+python tools/face-bridge/headset_fit.py Portable/Before.vrm tools/face-bridge/render/headset-jaw-25.json Portable/Model --blender blender
+node tools/face-bridge/render/view-demo.mjs Portable/Model/Portrait.vrm Live.html --motion Portable/Before.vrm
+node tools/face-bridge/render/check-jaw.mjs Live.html .
+```
+
+The viewer starts paused at the front. Toggle the jaw while keeping
+the same pose. The render test captures eight angles and four motion
+samples, requires three matching frames per state, and checks restoration.
+The Blender round trip retains 79 keys. The builder checks face orientation
+for each target and sweeps the low correction at four strengths with
+each non-view target. These checks do not certify arbitrary combinations.
+Large negative pitches can still show a broad underside and a thin rim
+at the neck. Stronger rotations and a painted shadow produced extra edges.
+
 ## Headset reactions
 
 Stage 24 plays three short reactions on the unchanged [stage 23

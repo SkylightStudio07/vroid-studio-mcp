@@ -60,7 +60,7 @@ async function midface(vrm,parser,geometry) {
   };
 }
 async function comparison(vrm,parser) {
-  if (el('motionData')) return midface(vrm,parser,false);
+  if (el('motionData') && !el('sculpt')) return midface(vrm,parser,false);
   if (!el('sculpt')) return ()=>{};
   const geometry=el('midface')?.dataset.geometry==='true';
   const skin=el('midface')?await midface(vrm,parser,geometry):null;
@@ -164,7 +164,8 @@ async function start() {
     el('face').value='Signature';
     el('closure').oninput=render;
     place(16,4);
-  } else if(player) place(10,3);
+  } else if(player && el('sculpt')) place(0,0);
+  else if(player) place(10,3);
   else place(34,0);
   resize();
   new ResizeObserver(resize).observe(el('canvas'));

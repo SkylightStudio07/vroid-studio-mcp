@@ -17,7 +17,8 @@ cfg = meta["controls"]
 preposed = cfg.get("preposed", False)
 contour = "cheekTrim" in cfg
 smile = "lipShift" in cfg
-jaw = "jawFill" in cfg or contour or smile
+mandible = "jawTaper" in cfg
+jaw = "jawFill" in cfg or contour or smile or mandible
 bpy.ops.wm.read_factory_settings(use_empty=True)
 mesh = bpy.data.meshes.new("Headset portrait")
 
@@ -33,7 +34,9 @@ base = base * 0.001
 mesh.from_pydata(blender(base).tolist(), [], data["tri"].tolist())
 mesh.update()
 stage = (
-    "Lift 23"
+    "Mandible 25"
+    if mandible
+    else "Lift 23"
     if preposed
     else "Smile 22"
     if smile
@@ -79,10 +82,12 @@ for i, name in enumerate(meta["names"]):
     # Apply one bind-space offset across expressions to preserve lip motion.
     target, shading = (
         ((xyz + dp[i]) * 1000, normal + deltas[i])
-        if preposed
+        if preposed or mandible
         else transform((xyz if jaw else xyz + dp[i]) * 1000, normal + deltas[i], cfg)
     )
-    if jaw:
+    if mandible:
+        target = base * 1000 + dp[i].astype(float) * 1000
+    elif jaw:
         target += dp[i].astype(float) * 1000
     dn.append(shading - ns)
     key = obj.shape_key_add(name=name, from_mix=False)
@@ -114,5 +119,5 @@ np.savez(
     xyz=points,
     normal=ns.astype("f"),
     dp=motion,
-    dn=deltas if preposed else np.array(dn, dtype="f"),
+    dn=deltas if preposed or mandible else np.array(dn, dtype="f"),
 )

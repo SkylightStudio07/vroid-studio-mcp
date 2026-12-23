@@ -96,6 +96,18 @@ public static class MotionCheck
             fit.Release();
             Check(head.localRotation==h0 && l.localRotation==l0 && r.localRotation==r0,"restore rotations");
             Check(start.SequenceEqual(Capture()),"restore face");
+            var views=new (float yaw,float pitch)[] {
+                (0,0),(-32,0),(32,0),(85,0),(0,23),(0,-15),(0,-30),(32,-25)
+            };
+            for(int i=0;i<views.Length;i++) {
+                var (yaw,pitch)=views[i];
+                var direction=Quaternion.Euler(-pitch,-yaw,0)*avatar.transform.forward;
+                camera.transform.position=(l.position+r.position)*.5f+direction-Vector3.up*.021f;
+                camera.transform.rotation=Quaternion.LookRotation(-direction,Vector3.up);
+                var pixels=Capture();
+                Check(pixels.SequenceEqual(Capture()) && pixels.SequenceEqual(Capture()),"angle "+i);
+                File.WriteAllBytes($"MotionResults/Angle-{i+1}.png",pixels);
+            }
             face.SetBlendShapeWeight(Index("Signature"),22);
             motion.Apply(Reaction.Smirk,1);
             motion.Release();

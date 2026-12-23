@@ -2,7 +2,7 @@ import { buildSync } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { readFileSync,writeFileSync,readdirSync } from 'node:fs';
-const [model,destination,baseline]=process.argv.slice(2);
+const [model,destination,baseline,parent]=process.argv.slice(2);
 const local=path=>fileURLToPath(new URL(path,import.meta.url));
 const code=buildSync({entryPoints:[local('view-demo.js')],bundle:true,write:false,minify:true}).outputFiles[0].text;
 const packages=['three',...readdirSync(local('node_modules/@pixiv'),{withFileTypes:true})
@@ -20,6 +20,35 @@ if (baseline==='--motion') {
   html=readFileSync(local('motion.html'),'utf8')
     .replace('<!--clips-->',resource('HeadsetReactions.json'))
     .replace('</main>',`<script type="text/plain" id="midface" data-prior="${texture}">${shader}</script></main>`);
+  if(parent) {
+    const old=readFileSync(parent);
+    const len=old.readUInt32LE(12);
+    const previous=JSON.parse(old.subarray(20,20+len).toString());
+    const source=old.subarray(28+len);
+    const prior=previous.meshes[0].primitives[0];
+    const current=face.meshes[0].primitives[0];
+    const low=previous.meshes[0].extras.targetNames.indexOf('VertexViewLow');
+    const start=28+bytes.readUInt32LE(12);
+    const hash=createHash('sha256').update(old).digest('hex');
+    if(!['1246f156f177ace0b6f6a05b48fc93b602e99071955a9d99346465c1ec1b5fc5',
+         'a00fa2f36badf665280bb9b884242d2561630872a6217aad5d68536a328b8a26'].includes(hash)
+       || !bytes.subarray(start,start+source.length).equals(source)
+       || JSON.stringify(previous.meshes[0].extras)!==JSON.stringify(face.meshes[0].extras)
+       || current.targets.length!==prior.targets.length || low<0
+       || current.targets[low].POSITION===prior.targets[low].POSITION
+       || prior.targets.some((t,i)=>t.NORMAL!==current.targets[i].NORMAL ||
+          (i!==low && t.POSITION!==current.targets[i].POSITION)))
+      throw Error('Expected unchanged Headset 23 parent and expressions');
+    const indices=[prior.attributes,...prior.targets].map(v=>[v.POSITION,v.NORMAL??null]);
+    html=html.replace('HEADSET　 /　24','HEADSET　 /　25')
+      .replaceAll('표정 모션','턱선 비교')
+      .replace('id="midface"','id="midface" data-geometry="true"')
+      .replace('</main>',`<script type="application/json" id="parent">${JSON.stringify(indices)}</script></main>`)
+      .replace('<button data-angle="0,0">','<label><input type="checkbox" id="sculpt" checked>25차 턱선</label>$&')
+      .replace('<label><input type="checkbox" id="active"',
+        '<button data-angle="0,-15">아래 15°</button><button data-angle="0,-30">아래 30°</button><button data-angle="32,-25">아래 사선</button>$&')
+      .replace('드래그로','25차 턱선을 끄면 같은 각도에서 24차로 돌아갑니다. 드래그로');
+  }
 } else if (baseline) {
   const parts=path=>{
     const bytes=readFileSync(path), end=20+bytes.readUInt32LE(12);

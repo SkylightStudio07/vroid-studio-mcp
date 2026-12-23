@@ -10,6 +10,7 @@ from pathlib import Path
 import lines
 import numpy as np
 from fit_reference import Glb
+from headset_surface import low_jaw
 from jaw import boundary, crosses
 from lines import raw
 from style import RENDER, load
@@ -32,9 +33,22 @@ SMILE_SOURCES = {
     "97284e8fec13a26dc0f0afdf35c68dee1bff9b14245164c8f23336b539832ea3",
     "585131c12cfd87fc1367649fe96b2dc456fd89ded095b3077b266624c5f90087",
 }
+MANDIBLE_SOURCES = {
+    "1246f156f177ace0b6f6a05b48fc93b602e99071955a9d99346465c1ec1b5fc5",
+    "a00fa2f36badf665280bb9b884242d2561630872a6217aad5d68536a328b8a26",
+}
 
 
 def controls(cfg):
+    if cfg["version"] == 5:
+        if (
+            set(cfg) != {"version", "jawTaper", "underLift", "lowDegrees"}
+            or not 2 <= cfg["jawTaper"] <= 4
+            or not 1 <= cfg["underLift"] <= 4
+            or not 8 <= cfg["lowDegrees"] <= 11
+        ):
+            raise ValueError("Invalid mandible profile")
+        return {k: cfg[k] for k in ("jawTaper", "underLift", "lowDegrees")}
     if cfg["version"] == 4:
         if (
             set(cfg) != {"version", "lipShift", "centerLift", "cornerTilt"}
@@ -134,11 +148,17 @@ def validate(a, b, tri, skin):
     }
 
 
-def apply(m, data):
+def apply(m, data, low=None):
     def push(v, bounds):
         return m.accessor(v, "VEC3", 5126, bounds, 34962)
 
     attrs = {"POSITION": push(data["xyz"], True), "NORMAL": push(data["normal"], False)}
+    if low is not None:
+        target = push(data["dp"][low], True)
+        for p in m.json["meshes"][0]["primitives"]:
+            p["attributes"].update(attrs)
+            p["targets"][low]["POSITION"] = target
+        return
     targets = [
         {"POSITION": push(p, True), "NORMAL": push(n, False)}
         for p, n in zip(data["dp"], data["dn"], strict=True)
@@ -229,6 +249,8 @@ def build(source, profile, out, blender):
         else (SOURCES, "19")
     )
     smile = "lipShift" in settings
+    if "jawTaper" in settings:
+        parents, stage, jaw = MANDIBLE_SOURCES, "23", True
     if smile:
         parents, stage = SMILE_SOURCES, "21"
     if sha not in parents:
@@ -258,7 +280,16 @@ def fit(source, profile, out, blender, settings, sha, extra, jaw, smile):
                 raw(m, mat["pbrMetallicRoughness"]["baseColorTexture"]["index"])
             )
         tri = np.concatenate(triangles)
-        np.savez(root / "source.npz", **before, tri=tri, uv=m.view(attrs["TEXCOORD_0"]))
+        prepared = before.copy()
+        low = None
+        if "jawTaper" in settings:
+            low = names.index("VertexViewLow")
+            delta = low_jaw(before["xyz"].astype(float) * 1000, settings["lowDegrees"])
+            if np.any(delta[boundary(triangles[2])]):
+                raise ValueError("Low camera moved neck seam")
+            prepared["dp"] = before["dp"].copy()
+            prepared["dp"][low] += delta * 0.001
+        np.savez(root / "source.npz", **prepared, tri=tri, uv=m.view(attrs["TEXCOORD_0"]))
         write(
             root / "input.json",
             {"names": names, "parts": parts, "controls": settings},
@@ -292,16 +323,33 @@ def fit(source, profile, out, blender, settings, sha, extra, jaw, smile):
                     else triangles[:2] + triangles[3:]
                 )
             )
-            if not np.array_equal(before["dp"], data["dp"]) or any(
+            if not np.array_equal(prepared["dp"], data["dp"]) or any(
                 not np.array_equal(
                     before[k][..., protected, :], data[k][..., protected, :]
                 )
-                for k in ("xyz", "normal", "dn")
+                for k in ("xyz", "normal", "dn", "dp")
             ):
                 raise ValueError("Unexpected expression, mouth or eye change")
         # Source NumPy views still pin the imported buffer.
         output = Glb(source)
-        apply(output, data)
+        if low is not None:
+            rim = boundary(triangles[2])
+            if not np.array_equal(before["dn"], data["dn"]) or not np.array_equal(
+                before["xyz"][rim], data["xyz"][rim]
+            ):
+                raise ValueError("Changed jaw boundary or morph normals")
+            checks["maxLowCorrectionMm"] = float(np.linalg.norm(delta, axis=1).max())
+            checks["minLowAreaRatio"] = min(
+                orientation(
+                    (before["xyz"] + weight * before["dp"][low] + pose).astype(float) * 1000,
+                    (data["xyz"] + weight * data["dp"][low] + pose).astype(float) * 1000,
+                    triangles[2],
+                )
+                for weight in (0.25, 0.5, 0.75, 1)
+                for name, pose in zip(names, before["dp"], strict=True)
+                if not name.startswith("VertexView")
+            )
+        apply(output, data, low)
         result = root / "Portrait.vrm"
         output.save(result)
         verify(m, Glb(result), data)
