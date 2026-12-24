@@ -5,6 +5,20 @@ Shader "Hidden/Skylight/VertexFringe"
         Cull Off ZWrite Off ZTest Always
         CGINCLUDE
         #include "UnityCG.cginc"
+        #include "VertexFaceSdf.cginc"
+        float4 _SdfKey;
+        float _SdfStrength;
+        float3 shadePigment(float2 uv, float3 original) {
+            float3 pigment = original;
+            #ifndef UNITY_COLORSPACE_GAMMA
+            pigment = LinearToGammaSpace(pigment);
+            #endif
+            pigment = portraitSdf(float2(uv.x,1.-uv.y),pigment,_SdfKey);
+            #ifndef UNITY_COLORSPACE_GAMMA
+            pigment = GammaToLinearSpace(pigment);
+            #endif
+            return lerp(original,pigment,_SdfStrength);
+        }
         float4 _AxisX, _AxisY, _AxisZ, _Origin, _HeadUp, _HeadRight;
         float _Density, _FaceShade;
         sampler2D _HairDepth;
@@ -99,7 +113,22 @@ Shader "Hidden/Skylight/VertexFringe"
                 #ifndef UNITY_COLORSPACE_GAMMA
                 delta*=1.73;
                 #endif
-                return float4(saturate(skin+delta),mask*_Nose.w);
+                float3 result = saturate(skin+delta);
+                if (_SdfStrength>0) result = shadePigment(i.uv,result);
+                return float4(result,mask*_Nose.w);
+            }
+            ENDCG
+        }
+        Pass
+        {
+            CGPROGRAM
+            #pragma target 3.5
+            #pragma vertex vert_img
+            #pragma fragment sdfFragment
+            sampler2D _SkinSource;
+            float4 sdfFragment(v2f_img i) : SV_Target {
+                float4 original = tex2D(_SkinSource,i.uv);
+                return float4(shadePigment(i.uv,original.rgb),original.a);
             }
             ENDCG
         }

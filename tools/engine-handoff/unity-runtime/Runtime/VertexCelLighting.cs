@@ -15,6 +15,8 @@ namespace Skylight.VroidRuntime
         [Range(0, 1)] public float fringeStrength = .74f;
         [Range(0, .5f)] public float faceShade = .12f;
         [Range(0, 1)] public float rimStrength = .52f;
+        [Range(0, 1)] public float sdfStrength;
+        [Range(.005f, .08f)] public float sdfSoftness = .021f;
         public RenderTexture FaceTexture => skin;
 
         sealed class Slot
@@ -26,6 +28,8 @@ namespace Skylight.VroidRuntime
 
         readonly List<Slot> hair = new();
         Slot face;
+        MaterialPropertyBlock sdfBlock;
+        Color shade, lit;
         Transform head, leftEye, rightEye;
         Material projector;
         Texture main;
@@ -86,6 +90,13 @@ namespace Skylight.VroidRuntime
                         throw new InvalidOperationException("Expected one 1024px Vertex MToon face");
                     face = Capture(mesh, i);
                     main = m.mainTexture;
+                    if (mesh.sharedMesh && mesh.sharedMesh.GetBlendShapeIndex("SignatureClosed") >= 0 &&
+                        m.HasProperty("_ShadeColor") && m.HasProperty("_Color")) {
+                        sdfBlock = new MaterialPropertyBlock();
+                        mesh.GetPropertyBlock(sdfBlock, i);
+                        shade = sdfBlock.HasColor("_ShadeColor") ? sdfBlock.GetColor("_ShadeColor") : m.GetColor("_ShadeColor");
+                        lit = sdfBlock.HasColor("_Color") ? sdfBlock.GetColor("_Color") : m.GetColor("_Color");
+                    }
                 }
             }
             if (face == null || hair.Count != 4) throw new InvalidOperationException("Expected Rose or Headset UnityBase");
@@ -139,8 +150,9 @@ namespace Skylight.VroidRuntime
             projector.SetVector("_AxisZ", z / (.48f * scale));
             projector.SetVector("_HeadUp", vertical / scale);
             projector.SetVector("_HeadRight", new Vector4(right.x/scale, right.y/scale, right.z/scale, -Vector3.Dot(right, z)));
-            projector.SetFloat("_Density", fringeStrength);
-            projector.SetFloat("_FaceShade", faceShade);
+            float sdf = sdfBlock == null ? 0 : Mathf.Clamp01(sdfStrength);
+            projector.SetFloat("_Density", fringeStrength * (1 - .57f * sdf));
+            projector.SetFloat("_FaceShade", faceShade * (1 - sdf));
             projector.SetTexture("_HairDepth", depth);
             commands.Clear();
             commands.SetRenderTarget(depth);
@@ -155,7 +167,18 @@ namespace Skylight.VroidRuntime
                 h.current.SetFloat("_RimLightingMix", .65f);
                 h.mesh.SetPropertyBlock(h.current, h.index);
             }
-            commands.Blit(main, skin);
+            var block = face.current;
+            projector.SetFloat("_SdfStrength", sdf);
+            if (sdf > 0) {
+                var local = head.InverseTransformDirection(z);
+                projector.SetVector("_SdfKey", new Vector4(-local.x, local.y, local.z, Mathf.Clamp(sdfSoftness,.005f,.08f)));
+                projector.SetTexture("_SkinSource", main);
+                commands.Blit(main, skin, projector, 3);
+                block = sdfBlock;
+                var white = new Color(1, 1, 1, lit.a);
+                block.SetColor("_Color", Color.Lerp(lit, white, sdf));
+                block.SetColor("_ShadeColor", Color.Lerp(shade, white, sdf));
+            } else commands.Blit(main, skin);
             commands.SetRenderTarget(skin);
             commands.DrawRenderer(face.mesh, projector, face.index, 1);
             if (camera && noseStrength>0) {
@@ -172,9 +195,9 @@ namespace Skylight.VroidRuntime
             var previous = RenderTexture.active;
             try { Graphics.ExecuteCommandBuffer(commands); }
             finally { RenderTexture.active = previous; }
-            face.current.SetTexture("_MainTex", skin);
-            face.current.SetTexture("_ShadeTex", skin);
-            face.mesh.SetPropertyBlock(face.current, face.index);
+            block.SetTexture("_MainTex", skin);
+            block.SetTexture("_ShadeTex", skin);
+            face.mesh.SetPropertyBlock(block, face.index);
         }
 
         static void DisposeObject(UnityEngine.Object o)
@@ -204,6 +227,7 @@ namespace Skylight.VroidRuntime
             projector = null;
             main = null;
             face = null;
+            sdfBlock = null;
         }
 
         void OnDisable() => Release();

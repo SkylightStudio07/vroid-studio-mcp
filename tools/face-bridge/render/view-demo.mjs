@@ -9,7 +9,7 @@ const packages=['three',...readdirSync(local('node_modules/@pixiv'),{withFileTyp
   .filter(d=>d.isDirectory()&&d.name.startsWith('three-vrm')).map(d=>'@pixiv/'+d.name)];
 const notices=packages.map(name=>name+'\n'+readFileSync(local('node_modules/'+name+'/LICENSE'),'utf8')).join('\n');
 let html=readFileSync(local('view-demo.html'),'utf8');
-if (baseline==='--motion' || baseline==='--outline') {
+if (['--motion','--outline','--sdf'].includes(baseline)) {
   const bytes=readFileSync(model);
   const face=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
   if(face.meshes[0].extras.targetNames.slice(76).join()!=='SignatureClosed,SmirkClosed,TalkWarmClosed')
@@ -20,7 +20,7 @@ if (baseline==='--motion' || baseline==='--outline') {
   html=readFileSync(local('motion.html'),'utf8')
     .replace('<!--clips-->',resource('HeadsetReactions.json'))
     .replace('</main>',`<script type="text/plain" id="midface" data-prior="${texture}">${shader}</script></main>`);
-  if(baseline==='--outline') {
+  if(baseline==='--outline' || baseline==='--sdf') {
     if(parent || !['dbae4adc63ef214d2cbb997eeb15be8437d5c29accbd477bd9894fc2d990366a',
                    '5723d300b54f29d392a3c18af863cc3e36afc0e5d3c2f9282d7eb8eaeb0c5113']
       .includes(createHash('sha256').update(bytes).digest('hex'))) throw Error('Expected a single Headset 25e VRM');
@@ -45,6 +45,23 @@ if (baseline==='--motion' || baseline==='--outline') {
         ${controls}<button id="resetEdge">초기화</button></fieldset>
         <script type="text/plain" id="edgeShader">${lib}</script>
         <p>14°에서 볼 안쪽을 비교하세요. 코와 입술은 측면이나 입을 벌렸을 때 드러나는 경계만 조절합니다.</p><p>드래그로`);
+    if(baseline==='--sdf') {
+      const sdf=resource('VertexFaceSdf.cginc').replace(/float([234])/g,'vec$1').replaceAll('lerp(','mix(');
+      html=html.replaceAll('얼굴 외곽선</','얼굴 음영</').replace('HEADSET　 /　26','HEADSET　 /　27')
+        .replace('<label>조명<input type="range" min="-100" max="100" value="45" id="lamp"></label>','')
+        .replace('<fieldset id="lineControls">',`<fieldset id="shadeControls">
+          <label><input type="checkbox" checked id="sdf">27 · 얼굴 음영</label>
+          <label>광원<input type="range" id="lamp" min="-180" max="180" value="24"><output id="degrees"></output></label>
+          <button data-key="-78">왼쪽</button><button data-key="0">정면</button><button data-key="78">오른쪽</button><button data-key="140">역광</button>
+          <label>강도<input type="range" id="strength" min="0" max="100" value="100"></label>
+          <label>경계 흐림<input type="range" id="soft" min="5" max="80" value="21"></label>
+          <button id="resetShade">음영 초기화</button></fieldset>
+          <script type="text/plain" id="sdfShader">${sdf}</script>
+          <fieldset id="lineControls">`)
+        .replace('14°에서 볼 안쪽을 비교하세요.','얼굴 음영을 끄면 같은 조명의 26차와 비교할 수 있어요.')
+        .replace('</style>',`#shadeControls{margin-top:12px}#shadeControls input[type=range]{width:86px}
+          #degrees{min-width:5ch}canvas{height:clamp(300px,calc(100dvh - 425px),850px)}</style>`);
+    }
   } else if(parent) {
     const old=readFileSync(parent);
     const len=old.readUInt32LE(12);

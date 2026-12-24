@@ -396,6 +396,45 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset face SDF
+
+Stage 27 uses the same two Headset 25e files and [stage 26 silhouette](#headset-face-outline).
+The shader in `VertexFaceSdf.cginc` measures signed distance to a moving disk in
+scaled cheek UV coordinates. The light direction relative to the head moves the
+disk and changes its radius. Near vertical light the horizontal sweep fades out.
+Backlight blends into an even shade with a narrow rim. The color adjustments
+use sRGB and retain the existing painted features and view-dependent nose.
+This field is tuned by hand for the Headset face atlas. It does not infer the
+artist's lighting from one illustration. Neither VRM nor the selected model changes.
+
+Use the stage 26 dependencies and a fresh review directory. Run from the repository root.
+
+```sh
+node tools/face-bridge/render/view-demo.mjs Portable/Portrait.vrm review/Live.html --sdf
+node tools/face-bridge/render/check-sdf.mjs review/Live.html review
+```
+
+The web preview blends from MToon to the shaded skin texture before the
+silhouette stroke. The initial key matches the previous viewer (about 24°).
+Toggle the effect at fixed lighting to compare. The Chrome check captures the
+reference view, two expression poses and a light sweep. It verifies three
+stable frames, opposite cheek response, penumbra adjustment, reset and zero strength.
+
+In Unity, use the [stage 26 setup](#unity-preview) with `VertexCelLighting`,
+the same camera and directional light. Set `noseStrength` and `sdfStrength` to 1.
+The latter defaults to 0 for existing scenes. Set `sdfSoftness` between 0.005
+and 0.08 (default 0.021 in UV units). The runtime checks for the Headset
+expression layout before applying the effect. It shades the skin composite,
+reduces fringe casting and neutralizes the MToon color factors as strength
+increases. Scene lighting remains active in Unity. The renderers share the
+field but their final colors can differ.
+
+Add `ShadeCheck.cs` beside `PortraitCheck.cs` in the dedicated QA project.
+Run Unity with `-batchmode -force-d3d11 -quit -executeMethod ShadeCheck.Run`.
+Inspect `ShadeResults` and check for `SHADE_SUCCESS`. The test compares four
+camera angles under four lights and checks material restoration. This covers
+the built-in Forward editor path only. Review likeness independently.
+
 ## Headset face outline
 
 Stage 26 uses the user's chosen Headset 25e VRM. The web builder accepts the

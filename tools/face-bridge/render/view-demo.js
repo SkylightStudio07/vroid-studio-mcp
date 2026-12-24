@@ -16,6 +16,8 @@ async function midface(vrm,parser,geometry) {
   previous.colorSpace=materials[0].map.colorSpace;
   previous.needsUpdate=true;
   const control={value:new T.Vector4()};
+  const sdf=el('sdfShader');
+  const key={value:new T.Vector4()},strength={value:0};
   const inject=`
     uniform vec4 noseControl;
     ${source.textContent}
@@ -41,6 +43,24 @@ async function midface(vrm,parser,geometry) {
       program.fragmentShader=inject+'\n'+program.fragmentShader
         .replace(lit,'sampledDiffuseColor.rgb=midfaceColor(map,mapUv,sampledDiffuseColor.rgb); '+lit)
         .replace(dark,'midfaceColor(shadeMultiplyTexture,shadeMultiplyTextureUv,'+dark+')');
+      if(sdf && !m.isOutline) {
+        const hook='gl_FragColor = vec4( col, diffuseColor.a );';
+        const i=program.fragmentShader.lastIndexOf(hook);
+        if(i<0) throw Error('Unexpected MToon face output');
+        program.uniforms.sdfKey=key;
+        program.uniforms.sdfStrength=strength;
+        program.fragmentShader=`
+          uniform vec4 sdfKey;
+          uniform float sdfStrength;
+          ${sdf.textContent}
+        `+program.fragmentShader.slice(0,i)+`
+          if(sdfStrength>0.) {
+            vec3 basePigment=sRGBTransferOETF(sampledDiffuseColor).rgb;
+            vec3 tone=portraitSdf(mapUv,basePigment,sdfKey);
+            col=mix(col,sRGBTransferEOTF(vec4(tone,1.)).rgb,sdfStrength);
+          }
+        `+program.fragmentShader.slice(i);
+      }
     };
     m.customProgramCacheKey=()=>'headset21-'+m.uuid;
     return enabled=>{
@@ -56,6 +76,10 @@ async function midface(vrm,parser,geometry) {
     const inverse=head.getWorldQuaternion(new T.Quaternion()).invert();
     const view=camera.getWorldDirection(new T.Vector3()).negate().applyQuaternion(inverse);
     const light=sun.position.clone().normalize().applyQuaternion(inverse);
+    if(sdf) {
+      key.value.set(light.x,light.y,light.z,el('soft').valueAsNumber/1000);
+      strength.value=el('sdf').checked?el('strength').valueAsNumber/100:0;
+    }
     const amount=!el('nose').disabled && el('nose').checked?T.MathUtils.smoothstep(view.z,.16,.60):0;
     control.value.set(-view.x,-light.x,light.y,amount);
   };
@@ -177,7 +201,13 @@ async function start() {
       view.position.setFromSphericalCoords(2,(90-pitch)*Math.PI/180,yaw*Math.PI/180).add(target);
       view.lookAt(target);view.rotateZ(-roll*Math.PI/180);
     }
-    if(el('lamp')) sun.position.x=Number(el('lamp').value)/100;
+    if(el('sdf')) {
+      const angle=el('lamp').valueAsNumber;
+      el('degrees').textContent=angle+'°';
+      // Keep the original key at the default setting for pixel comparisons.
+      sun.position.set(.45,1,1).applyAxisAngle(new T.Vector3(0,1,0),
+        angle===24?0:T.MathUtils.degToRad(angle)-Math.atan(.45));
+    } else if(el('lamp')) sun.position.x=Number(el('lamp').value)/100;
     vrm.expressionManager.resetValues();
     if(player) player.apply();
     else {
@@ -236,6 +266,17 @@ async function start() {
   if(el('sculpt')) el('sculpt').oninput=render;
   if(el('intensity')) el('intensity').oninput=render;
   if(el('nose')) el('nose').oninput=el('lamp').oninput=render;
+  if(el('sdf')) {
+    el('lamp').oninput=null;
+    el('shadeControls').oninput=render;
+    for(const button of document.querySelectorAll('[data-key]'))
+      button.onclick=()=>{el('lamp').value=button.dataset.key;render()};
+    el('resetShade').onclick=()=>{
+      for(const input of el('shadeControls').querySelectorAll('input')) input.value=input.defaultValue;
+      el('sdf').checked=true;
+      render();
+    };
+  }
   el('loading').remove();
   el('controls').disabled=false;
   player?.start();
