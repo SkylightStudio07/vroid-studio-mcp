@@ -67,6 +67,20 @@ window.loadFace = async ({ size, focus, omitForTest=[], viewFit=false }) => {
     });
     return labels;
   };
+  window.isolateCheek = () => {
+    renderer.setClearColor(0x1c2331);
+    let found = false;
+    vrm.scene.traverse(obj => {
+      if (!obj.isMesh) return;
+      const flat = m => {
+        const face = m.name.includes('_Face_00_SKIN') && !m.name.includes('Outline');
+        found ||= face;
+        return new T.MeshBasicMaterial({color:0xffeadc,visible:face});
+      };
+      obj.material = Array.isArray(obj.material) ? obj.material.map(flat) : flat(obj.material);
+    });
+    if (!found) throw Error('Missing Headset face material');
+  };
   let posed = false;
   window.capture = ([yaw, pitch, expression, weight, scale, cx, cy, gaze, roll, pose, anchors={}, eyePitch=0, key=[.45,1,1], close=0, speech=0]) => {
     if (!Array.isArray(key) || key.length!==3 || !key.every(Number.isFinite) ||

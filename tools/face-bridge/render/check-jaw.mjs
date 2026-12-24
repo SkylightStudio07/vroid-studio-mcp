@@ -17,7 +17,7 @@ try {
   assert.equal(await p.locator('#angle').textContent(),'0°  /  0°');
   const cheek=await p.locator('#parent').getAttribute('data-body')!==null;
   const stage=(await p.locator('header strong').textContent()).split('/').pop().trim();
-  const base={'25':'24','25b':'25','25c':'25b','25d':'25c','25e':'25d'}[stage];
+  const base={'25':'24','25b':'25','25c':'25b','25d':'25c','25e':'25d','25f':'25e'}[stage];
   assert.ok(base && cheek===(stage!=='25'));
   const groups={
     ...(cheek?{Cheek:[[0,0],[-10,0],[10,0],[0,0,0,1250]]}:{}),

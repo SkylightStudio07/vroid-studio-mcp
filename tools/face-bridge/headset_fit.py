@@ -10,7 +10,7 @@ from pathlib import Path
 import lines
 import numpy as np
 from fit_reference import Glb
-from headset_surface import low_jaw, neon_face, rear_cheek, round_cheek, sculpt_edge
+from headset_surface import low_jaw, neon_face, rear_cheek, round_cheek, sculpt_edge, upper_cheek
 from jaw import boundary, crosses
 from lines import raw
 from style import RENDER, load
@@ -63,9 +63,16 @@ NEON_SOURCES = {
 }
 
 
+UPPER_SOURCES = {
+    "dbae4adc63ef214d2cbb997eeb15be8437d5c29accbd477bd9894fc2d990366a",
+    "5723d300b54f29d392a3c18af863cc3e36afc0e5d3c2f9282d7eb8eaeb0c5113",
+}
+
+
 def controls(cfg):
-    if cfg["version"] in (8, 9):
-        key = "neonStrength" if cfg["version"] == 9 else "edgeStrength"
+    strengths = {8: "edgeStrength", 9: "neonStrength", 10: "upperStrength"}
+    if cfg["version"] in strengths:
+        key = strengths[cfg["version"]]
         if (
             set(cfg) != {"version", key}
             or type(cfg[key]) not in (int, float)
@@ -250,6 +257,8 @@ def verify(old, new, data, body=None):
 
 
 def shape_cheek(points, settings):
+    if "upperStrength" in settings:
+        return upper_cheek(points, settings["upperStrength"])
     if "neonStrength" in settings:
         return neon_face(points, settings["neonStrength"])
     if "edgeStrength" in settings:
@@ -355,6 +364,8 @@ def build(source, profile, out, blender):
         parents, stage, jaw = EDGE_SOURCES, "25c", True
     if "neonStrength" in settings:
         parents, stage, jaw = NEON_SOURCES, "25d", True
+    if "upperStrength" in settings:
+        parents, stage, jaw = UPPER_SOURCES, "25e", True
     if smile:
         parents, stage = SMILE_SOURCES, "21"
     if sha not in parents:
@@ -385,7 +396,9 @@ def fit(source, profile, out, blender, settings, sha, extra, jaw, smile):
             )
         tri = np.concatenate(triangles)
         prepared = before.copy()
-        check_low = bool({"roundness", "edgeStrength", "neonStrength"} & settings.keys())
+        check_low = bool(
+            {"roundness", "edgeStrength", "neonStrength", "upperStrength"} & settings.keys()
+        )
         cheek = "rearPull" in settings or check_low
         if cheek:
             points = shape_cheek(before["xyz"].astype(float) * 1000, settings)
@@ -426,6 +439,10 @@ def fit(source, profile, out, blender, settings, sha, extra, jaw, smile):
             if any(not np.array_equal(data[k], v) for k, v in prepared.items()):
                 raise ValueError("Cheek changed during Blender round trip")
             body, checks = join_cheek(m, before, data, triangles, settings)
+            if "upperStrength" in settings:
+                fixed = before["xyz"][:, 1] <= 1.44
+                if not np.array_equal(data["xyz"][fixed], before["xyz"][fixed]):
+                    raise ValueError("Changed the 25e lower jaw")
         else:
             checks = validate(before, data, tri, triangles[2])
         if smile:

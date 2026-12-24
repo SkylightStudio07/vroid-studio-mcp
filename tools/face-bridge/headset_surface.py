@@ -161,6 +161,55 @@ def neon_face(points, strength=1.0):
     return points + d * strength
 
 
+def upper_cheek(points, strength):
+    p = points.astype(float, copy=True)
+    if strength == 0:
+        return p
+    x, y, z = points.T
+    ax = np.abs(x)
+    sx = np.sign(x)
+
+    m_x = ease((ax - 38.0) / 10.0)
+    m_y_lo = ease((y - 1440.0) / 18.0)
+    m_y_hi = ease((1508.0 - y) / 18.0)
+    m_z_lo = ease((z + 38.0) / 24.0)
+    base = m_x * m_y_lo * m_y_hi * m_z_lo
+
+    m_lat_z = ease((35.0 - z) / 16.0)
+    w_lat = base * m_lat_z * bell((y - 1471.0) / 14.0) * bell((z - 10.0) / 28.0)
+
+    m_obl_y = ease((1482.0 - y) / 10.0)
+    m_obl_z = ease((50.0 - z) / 8.0)
+    w_obl = base * m_obl_y * m_obl_z * bell((y - 1472.0) / 13.0) * bell((z - 35.0) / 16.0)
+
+    m_hiz_x = ease((ax - 40.0) / 8.0)
+    m_hiz_lo = ease((z - 45.0) / 7.0)
+    m_hiz_hi = ease((68.0 - z) / 10.0)
+    w_hi_z = base * m_obl_y * m_hiz_x * m_hiz_lo * m_hiz_hi * bell((y - 1463.0) / 17.0)
+
+    w_x = 1.15 * w_lat + 0.95 * w_obl * (1.0 - 0.35 * w_lat) - 0.45 * w_hi_z
+    w_z = 0.25 * w_lat + 0.40 * w_obl * (1.0 - 0.25 * w_lat) - 0.45 * w_hi_z
+
+    p[:, 0] = x + sx * strength * w_x
+    p[:, 2] = z + strength * w_z
+    # Residual offsets in mm fitted to the 25e silhouette at 13 yaw angles.
+    mask = m_x * ease((y - 1440) / 12) * m_y_hi * m_z_lo
+    mask *= 1 - ease((z - 22) / 13) * ease((y - 1471) / 11)
+    heights = np.array([bell((y - h) / 12) for h in (1452, 1465, 1478, 1490)])
+    for center, span, depth, offsets in (
+        (7, 22, 0.1, [0.62, -2.34, -0.81, 0.67]),
+        (33, 15, 0.4, [0.10, -0.14, -1.33, -0.17]),
+        (51, 14, 0.9, [-0.25, -0.20, 0.65, 0.23]),
+    ):
+        shift = strength * mask * bell((z - center) / span) * (offsets @ heights)
+        p[:, 0] += sx * shift
+        p[:, 2] += depth * shift
+    p[:, 0] += strength * sx * mask * bell((y - 1475) / 15) * (
+        1.35 * bell((z - 26) / 7) - 0.67 * bell((z - 37) / 8)
+    )
+    return p
+
+
 def mandible(p, taper, tuck):
     """Narrow the jaw behind the smile and lift the underside toward the neck."""
     x, y, z = p.T

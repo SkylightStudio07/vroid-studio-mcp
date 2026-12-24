@@ -171,6 +171,8 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   and reshapes the cheeks for the original oblique view.
   [Headset 25e](docs/face-bridge.md#headset-neon) adds an alternative sculpt by Neon
   and a viewer slider to blend it with 25d.
+  [Headset 25f](docs/face-bridge.md#headset-upper-cheek) preserves the 25e jaw
+  and compares the shaded cheek against the unlit face mesh at five angles.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

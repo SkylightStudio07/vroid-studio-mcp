@@ -3,12 +3,32 @@ from pathlib import Path
 
 import numpy as np
 from headset_fit import LIMITS, controls, orientation, validate_smile
-from headset_surface import field, low_jaw, neon_face, rear_cheek, round_cheek, sculpt_edge, transform
+from headset_surface import field, low_jaw, neon_face, rear_cheek, round_cheek, sculpt_edge, transform, upper_cheek
 from review_headset import lip_marks, reference_offsets
 from style import load
 
 
 class HeadsetFitTests(unittest.TestCase):
+    def test_upper_cheek(self):
+        cfg = load(Path(__file__).with_name("render") / "headset-upper-25f.json")
+        strength = controls(cfg)["upperStrength"]
+        for value in (0, 1.01, np.nan, True, "1"):
+            with self.assertRaises(ValueError):
+                controls({**cfg, "upperStrength": value})
+        with self.assertRaises(ValueError):
+            controls({**cfg, "neonStrength": 1})
+        fixed = np.array([
+            [0., 1409, 56], [52, 1440, 15], [16, 1442, 66],
+            [62, 1483, 37], [62, 1509, 10], [58, 1464, -40],
+        ])
+        np.testing.assert_array_equal(upper_cheek(fixed, strength), fixed)
+        p = np.array([[60., 1452, 12], [68, 1468, 8], [50, 1475, 56]])
+        q = upper_cheek(p.copy(), strength)
+        self.assertGreater(np.linalg.norm(q - p, axis=1).max(), 0.1)
+        mirror = [-1, 1, 1]
+        np.testing.assert_allclose(upper_cheek(p * mirror, strength), q * mirror)
+        np.testing.assert_allclose(upper_cheek(p, 0.75), 0.75 * q + 0.25 * p)
+
     def test_neon(self):
         cfg = load(Path(__file__).with_name("render") / "headset-neon-25e.json")
         strength = controls(cfg)["neonStrength"]

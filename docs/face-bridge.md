@@ -396,6 +396,33 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset upper cheek
+
+Stage 25f takes the matching 25e VRM as its source. The upper cheek
+adjustment is independent of the earlier chin sculpt. The builder
+compares the lower face at and below 1440 mm against the source and
+rejects changes to non-skin face primitives, expression deltas or clothing.
+Use separate output paths for the two variants.
+
+```sh
+python tools/face-bridge/headset_fit.py Portable/Before.vrm tools/face-bridge/render/headset-upper-25f.json Portable/Model --blender blender
+node tools/face-bridge/render/view-demo.mjs Portable/Model/Portrait.vrm Live.html --motion Portable/Before.vrm
+node tools/face-bridge/render/check-jaw.mjs Live.html .
+node tools/face-bridge/render/render.mjs tools/face-bridge/render/headset-upper-views.json Portable/Before.vrm Portable/Model/Portrait.vrm
+```
+
+The last command writes a .cheek.png sheet alongside each model. Read
+the columns as 0, 10, 22, 32 and 45 degrees of yaw. The upper row uses
+the original materials. The lower row isolates the skinned face with a
+flat material. The dark eye openings are intentional. Both passes keep
+the same camera and view correctives. A bend visible in both rows is
+a geometric issue. Check the full render separately for hair overlap
+or an extra line from the outline material.
+
+The slider blends both head and body positions from 25e to 25f.
+The saved VRM uses the full adjustment. The preview slider does not
+write back to disk.
+
 ## Headset jaw
 
 Stage 25 takes either verified stage 23 portrait used in stage 24. The

@@ -30,13 +30,15 @@ if (baseline==='--motion') {
     const low=previous.meshes[0].extras.targetNames.indexOf('VertexViewLow');
     const start=28+bytes.readUInt32LE(12);
     const hash=createHash('sha256').update(old).digest('hex');
+    const upper=['dbae4adc63ef214d2cbb997eeb15be8437d5c29accbd477bd9894fc2d990366a',
+                 '5723d300b54f29d392a3c18af863cc3e36afc0e5d3c2f9282d7eb8eaeb0c5113'].includes(hash);
     const neon=['e4b438bb41394496a7653293e2fb758e82ada81865b055604111abb5a38dcc12',
                 'caa0e580e42fe5eb5344a1c7e015dfacfdc5a489ceb36cffb4249cc5f49b9517'].includes(hash);
     const edge=['7d313837ce55a4e1719776d7c3e88ca0429127fe529b60bbfb1e52801d8f028e',
                 'e670e3e3fdc3444a941fc55a480b852224739dfc50e37b84a2ad2b0fd0b816d6'].includes(hash);
     const curve=['fb86b590b25e0cb1957fc5adc8feec6a3a6415b9c74a71571194dd19fcbe6285',
                  'f302601a0cbe3db33afd86f099e80f762d23627eae14360af7408a1a73a40891'].includes(hash);
-    const cheek=neon || edge || curve || ['69c0318a0809231fa651eb2616f8542167c2f402b07ae9628c7b7ec44d976771',
+    const cheek=upper || neon || edge || curve || ['69c0318a0809231fa651eb2616f8542167c2f402b07ae9628c7b7ec44d976771',
                  '5d6a66169e2263bb3294f52a9340e9a04d24714f62ce9c98555d030f9c8db972'].includes(hash);
     const jaw=['1246f156f177ace0b6f6a05b48fc93b602e99071955a9d99346465c1ec1b5fc5',
                'a00fa2f36badf665280bb9b884242d2561630872a6217aad5d68536a328b8a26'].includes(hash);
@@ -61,9 +63,12 @@ if (baseline==='--motion') {
     if(cheek) {
       const [before,after]=[previous,face].map(doc=>doc.meshes[1].primitives[0].attributes.POSITION);
       if(before===after) throw Error('Missing cheek seam update');
-      if(neon) html=html.replace('<button data-angle="0,0">',
+      if(upper || neon) html=html.replace('<button data-angle="0,0">',
         '<label>네온 강도<input id="blend" type="range" min="0" max="100" value="100"><output id="mix">100%</output></label>$&');
-      const [stage,label,base]=neon?['25e','25e 네온 턱선','25d']:
+      if(upper) html=html.replace('네온 강도','윗볼 강도')
+        .replace('<button data-angle="86,0">','<button data-angle="32,0">32°</button><button data-angle="45,0">45°</button>$&');
+      const [stage,label,base]=upper?['25f','25f 윗볼','25e']:
+        neon?['25e','25e 네온 턱선','25d']:
         edge?['25d','25d 턱선','25c']:
         curve?['25c','25c 둥근 턱선','25b']:['25b','25b 볼 윤곽','25차'];
       html=html.replace('id="parent"',`id="parent" data-body="${before},${after}"`)

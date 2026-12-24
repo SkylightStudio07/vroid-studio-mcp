@@ -31,7 +31,8 @@ try {
     await page.goto('http://face.invalid/');
     await page.addScriptTag({ content: code });
     const count = await page.evaluate(opts => window.loadFace(opts), settings);
-    for (const [name, view] of Object.entries(settings.views)) {
+    const captures = settings.cheekSheet ? {} : settings.views;
+    for (const [name, view] of Object.entries(captures)) {
       if (!/^[a-z0-9_-]+$/i.test(name)) throw Error('Invalid view name');
       const png = await page.evaluate(opts => window.capture(opts), view);
       if (view[9] && typeof view[9] === 'object') {
@@ -39,6 +40,27 @@ try {
         writeFileSync(model + '.' + name + '.bones.json', JSON.stringify(marks), {flag:'wx'});
       }
       writeFileSync(model + '.' + name + '.png', Buffer.from(png.split(',')[1], 'base64'), {flag:'wx'});
+    }
+    if (settings.cheekSheet) {
+      if (settings.labelViews || settings.exerciseHair || settings.size.join() !== '890,520')
+        throw Error('Use a separate 890 x 520 cheek pass');
+      const sheet = await page.evaluate(async views => {
+        const canvas = document.createElement('canvas');
+        canvas.width = views.length * 320;
+        canvas.height = 840;
+        const ctx = canvas.getContext('2d');
+        for (const row of [0, 1]) {
+          if (row) window.isolateCheek();
+          for (const [i, view] of views.entries()) {
+            const frame = new Image();
+            frame.src = window.capture(view);
+            await frame.decode();
+            ctx.drawImage(frame, 0, 0, 396, 520, i * 320, row * 420, 320, 420);
+          }
+        }
+        return canvas.toDataURL().split(',')[1];
+      }, Object.values(settings.views));
+      writeFileSync(model + '.cheek.png', Buffer.from(sheet, 'base64'), {flag:'wx'});
     }
     if (settings.labelViews) {
       const labels = await page.evaluate(() => window.startLabels());
