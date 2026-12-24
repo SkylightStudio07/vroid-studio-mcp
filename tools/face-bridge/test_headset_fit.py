@@ -3,12 +3,31 @@ from pathlib import Path
 
 import numpy as np
 from headset_fit import LIMITS, controls, orientation, validate_smile
-from headset_surface import field, low_jaw, rear_cheek, round_cheek, transform
+from headset_surface import field, low_jaw, rear_cheek, round_cheek, sculpt_edge, transform
 from review_headset import lip_marks, reference_offsets
 from style import load
 
 
 class HeadsetFitTests(unittest.TestCase):
+    def test_edge(self):
+        cfg = load(Path(__file__).with_name("render") / "headset-edge-25d.json")
+        strength = controls(cfg)["edgeStrength"]
+        for value in (0, 1.01, np.nan, True, "1"):
+            with self.assertRaises(ValueError):
+                controls({**cfg, "edgeStrength": value})
+        with self.assertRaises(ValueError):
+            controls({**cfg, "roundness": 1})
+        pinned = np.array([[15., 1440, 68], [63, 1483, 37], [39, 1412, -40]])
+        np.testing.assert_array_equal(sculpt_edge(pinned, strength), pinned)
+        p = np.array([[0., 1411, 56], [35, 1425, 25], [66, 1470, 17], [66, 1470, -21]])
+        q = sculpt_edge(p, strength)
+        self.assertAlmostEqual(p[0, 1] - q[0, 1], 3.92)
+        self.assertGreater(q[1, 1], p[1, 1])
+        self.assertLess(q[2, 0], p[2, 0])
+        self.assertLess(q[3, 0], q[2, 0])
+        mirror = [-1, 1, 1]
+        np.testing.assert_allclose(sculpt_edge(p * mirror, strength), q * mirror)
+
     def test_round_cheek(self):
         cfg = load(Path(__file__).with_name("render") / "headset-curve-25c.json")
         strength = controls(cfg)["roundness"]

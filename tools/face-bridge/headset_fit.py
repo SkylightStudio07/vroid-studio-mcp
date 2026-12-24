@@ -10,7 +10,7 @@ from pathlib import Path
 import lines
 import numpy as np
 from fit_reference import Glb
-from headset_surface import low_jaw, rear_cheek, round_cheek
+from headset_surface import low_jaw, rear_cheek, round_cheek, sculpt_edge
 from jaw import boundary, crosses
 from lines import raw
 from style import RENDER, load
@@ -51,7 +51,21 @@ ROUND_SOURCES = {
 }
 
 
+EDGE_SOURCES = {
+    "7d313837ce55a4e1719776d7c3e88ca0429127fe529b60bbfb1e52801d8f028e",
+    "e670e3e3fdc3444a941fc55a480b852224739dfc50e37b84a2ad2b0fd0b816d6",
+}
+
+
 def controls(cfg):
+    if cfg["version"] == 8:
+        if (
+            set(cfg) != {"version", "edgeStrength"}
+            or type(cfg["edgeStrength"]) not in (int, float)
+            or not 0.65 <= cfg["edgeStrength"] <= 1
+        ):
+            raise ValueError("Invalid jaw edge profile")
+        return {"edgeStrength": cfg["edgeStrength"], "preposed": True}
     if cfg["version"] == 7:
         if (
             set(cfg) != {"version", "roundness"}
@@ -229,6 +243,8 @@ def verify(old, new, data, body=None):
 
 
 def shape_cheek(points, settings):
+    if "edgeStrength" in settings:
+        return sculpt_edge(points, settings["edgeStrength"])
     if "roundness" in settings:
         return round_cheek(points, settings["roundness"])
     return rear_cheek(points, settings["rearPull"])
@@ -326,6 +342,8 @@ def build(source, profile, out, blender):
         parents, stage, jaw = CHEEK_SOURCES, "25", True
     if "roundness" in settings:
         parents, stage, jaw = ROUND_SOURCES, "25b", True
+    if "edgeStrength" in settings:
+        parents, stage, jaw = EDGE_SOURCES, "25c", True
     if smile:
         parents, stage = SMILE_SOURCES, "21"
     if sha not in parents:
@@ -356,7 +374,7 @@ def fit(source, profile, out, blender, settings, sha, extra, jaw, smile):
             )
         tri = np.concatenate(triangles)
         prepared = before.copy()
-        cheek = "rearPull" in settings or "roundness" in settings
+        cheek = bool({"rearPull", "roundness", "edgeStrength"} & settings.keys())
         if cheek:
             points = shape_cheek(before["xyz"].astype(float) * 1000, settings)
             prepared["xyz"] = (points * 0.001).astype("f")
@@ -424,7 +442,7 @@ def fit(source, profile, out, blender, settings, sha, extra, jaw, smile):
             ):
                 raise ValueError("Changed jaw boundary or morph normals")
             checks["maxLowCorrectionMm"] = float(np.linalg.norm(delta, axis=1).max())
-        if low is not None or "roundness" in settings:
+        if low is not None or "roundness" in settings or "edgeStrength" in settings:
             low_index = names.index("VertexViewLow")
             checks["minLowAreaRatio"] = min(
                 orientation(

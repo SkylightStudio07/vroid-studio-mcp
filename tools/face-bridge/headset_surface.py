@@ -90,7 +90,7 @@ def rear_cheek(points, pull):
     return new
 
 
-def round_cheek(points, strength):
+def _cheek_masks(points):
     x, y, z = points.T
     r = abs(x)
     rim = np.maximum(-12, 18 - 0.016 * r * r)
@@ -99,10 +99,43 @@ def round_cheek(points, strength):
     # Keep the lip corners fixed even for a wide mouth viewed from below.
     side *= np.maximum(ease((r - 20) / 14), ease((1439 - y) / 15))
     side *= 1 - ease((z - 36) / 20) * ease((y - 1417) / 21)
+    return front, side
+
+
+def round_cheek(points, strength):
+    x = points[:, 0]
+    r = abs(x)
+    front, side = _cheek_masks(points)
     blend = (1 - bell(x / 22)) * bell((r - 33) / 28) * side
     dy = 2 * bell(x / 17) * front - 2.65 * blend
     dx = 0.029 * x * side * ease((r - 6) / 20) * ease((71 - r) / 26)
     return points + strength * np.column_stack([dx, dy, np.zeros_like(x)])
+
+
+def sculpt_edge(points, strength):
+    """Keep the corner by the mouth while tapering the underside toward the tip."""
+    x, y, z = points.T
+    r = abs(x)
+    front, side = _cheek_masks(points)
+    tip = -(3.04 * bell(x / 21) + 0.88 * bell(x / 6)) * front
+    under = ease((43 - z) / 14) * ease(r / 12)
+    cut = side * (
+        2.0 * bell((r - 40) / 20) * ease(r / 20)
+        + under * (1.79 * bell((r - 16) / 7) + 1.85 * bell((r - 40) / 15))
+    )
+    # Roll the upper falloff behind the eye so the far cheek stays smooth in profile.
+    inset = (
+        ease((y - 1420) / 46) * ease((1499 - y) / 29)
+        * ease((r - 42) / 16) * ease((z + 63) / 43) * ease((66 - z) / 22)
+        * (1 - ease((z - 25) / 11) * ease((y - 1471) / 11))
+    )
+    rear = 0.14 * inset * ease((10 - z) / 25)
+    corner = bell((r - 53) / 10) * side
+    taper = 0.25 * ease(r / 22) * side * bell((r - 25) / 14)
+    cheek = inset * (0.5 + 1.6 * ease((z - 21) / 29))
+    dx = -np.sign(x) * (cheek + rear + taper - 0.14 * corner)
+    dy = tip + cut + 0.94 * corner
+    return points + strength * np.column_stack([dx, dy, -0.37 * inset * ease((z + 5) / 30)])
 
 
 def mandible(p, taper, tuck):

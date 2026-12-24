@@ -353,6 +353,28 @@ with VertexViewLow at four weights. A rounder front view may place the chin
 higher than the drawing at the fixed 16° reference camera. Keep the source
 available for comparison.
 
+## Headset edge
+
+Stage 25d takes a verified 25c portrait. It lowers the tip, trims the
+underside and carries the upper cheek adjustment across the rear seam.
+The same field applies to both meshes. The profile accepts edgeStrength
+from 0.65 to 1. The default of 1 gives the full adjustment.
+
+```sh
+python tools/face-bridge/headset_fit.py Portable/Before.vrm tools/face-bridge/render/headset-edge-25d.json Portable/Model --blender blender
+node tools/face-bridge/render/view-demo.mjs Portable/Model/Portrait.vrm Live.html --motion Portable/Before.vrm
+node tools/face-bridge/render/check-jaw.mjs Live.html .
+node tools/face-bridge/render/render.mjs tools/face-bridge/render/headset-reference-20c.json Portable/Model/Portrait.vrm
+```
+
+Use a new output folder per variant. Compare the skin boundary in the
+16° label pass with the original using review_headset.reference_offsets.
+Check Cheek.png independently at 0° and ±10°. A good fit to the tilted
+drawing can still leave a second contour behind the cheek at small yaw.
+Look for an abrupt change in slope near the mouth and check Below.png
+for the continuity of the chin and neck. Preserve the prior selection
+until the front view and the original angle have both been reviewed.
+
 ## Headset jaw
 
 Stage 25 takes either verified stage 23 portrait used in stage 24. The

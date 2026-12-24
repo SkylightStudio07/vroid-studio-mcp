@@ -167,6 +167,8 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   outline near the neck and adds comparisons at ±10°.
   [Headset 25c](docs/face-bridge.md#headset-curve) rounds the lower cheeks
   and shortens the chin while keeping all expression deltas.
+  [Headset 25d](docs/face-bridge.md#headset-edge) restores a sharper chin
+  and reshapes the cheeks for the original oblique view.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared
