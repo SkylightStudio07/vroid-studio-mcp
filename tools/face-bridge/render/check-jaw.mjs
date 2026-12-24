@@ -16,6 +16,7 @@ try {
   assert.equal(await p.locator('#seek').inputValue(),'0');
   assert.equal(await p.locator('#angle').textContent(),'0°  /  0°');
   const cheek=await p.locator('#parent').getAttribute('data-body')!==null;
+  const curve=(await p.locator('header strong').textContent()).includes('25c');
   const groups={
     ...(cheek?{Cheek:[[0,0],[-10,0],[10,0],[0,0,0,1250]]}:{}),
     Front:[[0,0],[-32,0],[32,0],[85,0]],
@@ -23,7 +24,7 @@ try {
     Motion:[[0,0,0,1600],[0,-20,1,1700],[32,-25,2,1900],[0,0,2,2100]]
   };
   for(const [name,views] of Object.entries(groups)) {
-    const sheet=await p.evaluate(({views,cheek})=>{
+    const sheet=await p.evaluate(({views,cheek,curve})=>{
       const el=id=>document.getElementById(id),button=document.querySelector('button[data-angle]');
       const table=document.createElement('canvas');
       table.width=1760; table.height=884;
@@ -53,12 +54,12 @@ try {
           if((frame===after)!==Boolean(row))throw Error('Failed A/B restore');
           const x=i*440,y=row*442;
           ctx.drawImage(el('canvas'),180,215,440,403,x,y,440,403);
-          const label=cheek?(row?'25b':'25'):(row?'25':'24');
+          const label=curve?(row?'25c':'25b'):cheek?(row?'25b':'25'):(row?'25':'24');
           ctx.fillText(label+'    /    yaw '+yaw+'°    pitch '+pitch+'°'+(ms?'    '+ms+' ms':''),x+12,y+429);
         }
       }
       return table.toDataURL().split(',')[1];
-    },{views,cheek});
+    },{views,cheek,curve});
     writeFileSync(out+'/'+name+'.png',Buffer.from(sheet,'base64'),{flag:'wx'});
     console.log(name,'passed');
   }

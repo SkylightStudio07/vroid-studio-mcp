@@ -10,7 +10,7 @@ from pathlib import Path
 import lines
 import numpy as np
 from fit_reference import Glb
-from headset_surface import low_jaw, rear_cheek
+from headset_surface import low_jaw, rear_cheek, round_cheek
 from jaw import boundary, crosses
 from lines import raw
 from style import RENDER, load
@@ -45,7 +45,21 @@ CHEEK_SOURCES = {
 }
 
 
+ROUND_SOURCES = {
+    "fb86b590b25e0cb1957fc5adc8feec6a3a6415b9c74a71571194dd19fcbe6285",
+    "f302601a0cbe3db33afd86f099e80f762d23627eae14360af7408a1a73a40891",
+}
+
+
 def controls(cfg):
+    if cfg["version"] == 7:
+        if (
+            set(cfg) != {"version", "roundness"}
+            or type(cfg["roundness"]) not in (int, float)
+            or not 0.9 <= cfg["roundness"] <= 1.35
+        ):
+            raise ValueError("Invalid cheek curve profile")
+        return {"roundness": cfg["roundness"], "preposed": True}
     if cfg["version"] == 6:
         if set(cfg) != {"version", "rearPull"} or not 0.9 <= cfg["rearPull"] <= 1.05:
             raise ValueError("Invalid rear cheek profile")
@@ -214,13 +228,19 @@ def verify(old, new, data, body=None):
         raise ValueError("Unexpected edit beyond the face streams")
 
 
-def join_cheek(model, before, after, triangles, pull):
+def shape_cheek(points, settings):
+    if "roundness" in settings:
+        return round_cheek(points, settings["roundness"])
+    return rear_cheek(points, settings["rearPull"])
+
+
+def join_cheek(model, before, after, triangles, settings):
     from scipy.spatial import cKDTree
 
     parts = model.json["meshes"][1]["primitives"]
     (pos,) = {p["attributes"]["POSITION"] for p in parts}
     body = model.view(pos).astype(float) * 1000
-    fitted = rear_cheek(body, pull)
+    fitted = shape_cheek(body, settings)
     faces = [model.view(p["indices"]).reshape(-1, 3) for p in parts]
     clothing = np.concatenate([faces[1], faces[3]])
     if not np.array_equal(body[clothing], fitted[clothing]):
@@ -228,7 +248,7 @@ def join_cheek(model, before, after, triangles, pull):
     old, new = [item["xyz"].astype(float) * 1000 for item in (before, after)]
     seam = boundary(triangles[2])
     dist, match = cKDTree(body).query(old[seam])
-    joined = (dist < 0.1) & (np.abs(new[seam, 0] - old[seam, 0]) > 0.01)
+    joined = (dist < 0.1) & (np.linalg.norm(new[seam] - old[seam], axis=1) > 0.01)
     gaps = np.linalg.norm(new[seam[joined]] - fitted[match[joined]], axis=1)
     if not len(gaps) or gaps.max() > 0.1:
         raise ValueError("Broken cheek seam")
@@ -304,6 +324,8 @@ def build(source, profile, out, blender):
         parents, stage, jaw = MANDIBLE_SOURCES, "23", True
     if "rearPull" in settings:
         parents, stage, jaw = CHEEK_SOURCES, "25", True
+    if "roundness" in settings:
+        parents, stage, jaw = ROUND_SOURCES, "25b", True
     if smile:
         parents, stage = SMILE_SOURCES, "21"
     if sha not in parents:
@@ -334,8 +356,9 @@ def fit(source, profile, out, blender, settings, sha, extra, jaw, smile):
             )
         tri = np.concatenate(triangles)
         prepared = before.copy()
-        if "rearPull" in settings:
-            points = rear_cheek(before["xyz"].astype(float) * 1000, settings["rearPull"])
+        cheek = "rearPull" in settings or "roundness" in settings
+        if cheek:
+            points = shape_cheek(before["xyz"].astype(float) * 1000, settings)
             prepared["xyz"] = (points * 0.001).astype("f")
         low = None
         if "jawTaper" in settings:
@@ -369,10 +392,10 @@ def fit(source, profile, out, blender, settings, sha, extra, jaw, smile):
         with np.load(root / "fitted.npz") as z:
             data = dict(z)
         body = None
-        if "rearPull" in settings:
+        if cheek:
             if any(not np.array_equal(data[k], v) for k, v in prepared.items()):
                 raise ValueError("Cheek changed during Blender round trip")
-            body, checks = join_cheek(m, before, data, triangles, settings["rearPull"])
+            body, checks = join_cheek(m, before, data, triangles, settings)
         else:
             checks = validate(before, data, tri, triangles[2])
         if smile:
@@ -401,10 +424,12 @@ def fit(source, profile, out, blender, settings, sha, extra, jaw, smile):
             ):
                 raise ValueError("Changed jaw boundary or morph normals")
             checks["maxLowCorrectionMm"] = float(np.linalg.norm(delta, axis=1).max())
+        if low is not None or "roundness" in settings:
+            low_index = names.index("VertexViewLow")
             checks["minLowAreaRatio"] = min(
                 orientation(
-                    (before["xyz"] + weight * before["dp"][low] + pose).astype(float) * 1000,
-                    (data["xyz"] + weight * data["dp"][low] + pose).astype(float) * 1000,
+                    (before["xyz"] + weight * before["dp"][low_index] + pose).astype(float) * 1000,
+                    (data["xyz"] + weight * data["dp"][low_index] + pose).astype(float) * 1000,
                     triangles[2],
                 )
                 for weight in (0.25, 0.5, 0.75, 1)

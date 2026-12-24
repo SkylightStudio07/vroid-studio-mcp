@@ -3,12 +3,30 @@ from pathlib import Path
 
 import numpy as np
 from headset_fit import LIMITS, controls, orientation, validate_smile
-from headset_surface import field, low_jaw, rear_cheek, transform
+from headset_surface import field, low_jaw, rear_cheek, round_cheek, transform
 from review_headset import lip_marks, reference_offsets
 from style import load
 
 
 class HeadsetFitTests(unittest.TestCase):
+    def test_round_cheek(self):
+        cfg = load(Path(__file__).with_name("render") / "headset-curve-25c.json")
+        strength = controls(cfg)["roundness"]
+        for value in (0, 1.36, np.nan, True, "1"):
+            with self.assertRaises(ValueError):
+                controls({**cfg, "roundness": value})
+        with self.assertRaises(ValueError):
+            controls({**cfg, "rearPull": 1})
+        fixed = np.array([[32., 1445, 62], [47, 1480, 37], [39, 1412, -40]])
+        np.testing.assert_array_equal(round_cheek(fixed, strength), fixed)
+        p = np.array([[0., 1408, 56], [30, 1424, 29], [43, 1434, 16]])
+        q = round_cheek(p, strength)
+        self.assertAlmostEqual(q[0, 1] - p[0, 1], 2.4)
+        self.assertTrue((q[1:, 1] < p[1:, 1]).all())
+        self.assertTrue((q[1:, 0] > p[1:, 0]).all())
+        mirror = [-1, 1, 1]
+        np.testing.assert_allclose(round_cheek(p * mirror, strength), q * mirror)
+
     def test_rear_cheek(self):
         cfg = load(Path(__file__).with_name("render") / "headset-cheek-25b.json")
         pull = controls(cfg)["rearPull"]

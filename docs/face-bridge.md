@@ -330,6 +330,29 @@ the front view, ±10° and the tilted smile. Check the full views and
 low angles for side effects. The measurements cover rest geometry and
 individual poses. They do not establish clearance for every head turn.
 
+## Headset curve
+
+Stage 25c takes a verified 25b portrait. In the front view, the lower cheek
+ran at nearly constant slope towards the chin. A broad downward arc under
+each cheek and a small central lift round this transition. The default raises
+the chin by 2.4 mm. The profile accepts roundness from 0.9 to 1.35.
+The same field moves both sides of the neck seam. It fades before the
+mouth corners to avoid folding triangles during a wide vowel from below.
+
+Use a fresh destination for each 25b variant.
+
+```sh
+python tools/face-bridge/headset_fit.py Portable/Before.vrm tools/face-bridge/render/headset-curve-25c.json Portable/Model --blender blender
+node tools/face-bridge/render/view-demo.mjs Portable/Model/Portrait.vrm Live.html --motion Portable/Before.vrm
+node tools/face-bridge/render/check-jaw.mjs Live.html .
+```
+
+Inspect Cheek.png at rest, then Below.png and Motion.png. The viewer
+toggles both meshes together. The builder also checks each non-view pose
+with VertexViewLow at four weights. A rounder front view may place the chin
+higher than the drawing at the fixed 16° reference camera. Keep the source
+available for comparison.
+
 ## Headset jaw
 
 Stage 25 takes either verified stage 23 portrait used in stage 24. The

@@ -90,6 +90,21 @@ def rear_cheek(points, pull):
     return new
 
 
+def round_cheek(points, strength):
+    x, y, z = points.T
+    r = abs(x)
+    rim = np.maximum(-12, 18 - 0.016 * r * r)
+    front = ease((z - rim) / 15) * ease((y - 1384) / 19) * ease((1438 - y) / 17)
+    side = ease((y - 1408) / 12) * ease((1472 - y) / 29) * ease((z + 38) / 38)
+    # Keep the lip corners fixed even for a wide mouth viewed from below.
+    side *= np.maximum(ease((r - 20) / 14), ease((1439 - y) / 15))
+    side *= 1 - ease((z - 36) / 20) * ease((y - 1417) / 21)
+    blend = (1 - bell(x / 22)) * bell((r - 33) / 28) * side
+    dy = 2 * bell(x / 17) * front - 2.65 * blend
+    dx = 0.029 * x * side * ease((r - 6) / 20) * ease((71 - r) / 26)
+    return points + strength * np.column_stack([dx, dy, np.zeros_like(x)])
+
+
 def mandible(p, taper, tuck):
     """Narrow the jaw behind the smile and lift the underside toward the neck."""
     x, y, z = p.T

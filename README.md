@@ -165,6 +165,8 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   the viewer or VertexViewFit in Unity.
   [Headset 25b](docs/face-bridge.md#headset-cheek) smooths the cheek
   outline near the neck and adds comparisons at ±10°.
+  [Headset 25c](docs/face-bridge.md#headset-curve) rounds the lower cheeks
+  and shortens the chin while keeping all expression deltas.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared
