@@ -3,12 +3,29 @@ from pathlib import Path
 
 import numpy as np
 from headset_fit import LIMITS, controls, orientation, validate_smile
-from headset_surface import field, low_jaw, rear_cheek, round_cheek, sculpt_edge, transform
+from headset_surface import field, low_jaw, neon_face, rear_cheek, round_cheek, sculpt_edge, transform
 from review_headset import lip_marks, reference_offsets
 from style import load
 
 
 class HeadsetFitTests(unittest.TestCase):
+    def test_neon(self):
+        cfg = load(Path(__file__).with_name("render") / "headset-neon-25e.json")
+        strength = controls(cfg)["neonStrength"]
+        for value in (0, 1.01, np.nan, True, "1"):
+            with self.assertRaises(ValueError):
+                controls({**cfg, "neonStrength": value})
+        with self.assertRaises(ValueError):
+            controls({**cfg, "edgeStrength": 1})
+        fixed = np.array([[15., 1440, 68], [63, 1483, 37], [39, 1358, 55]])
+        np.testing.assert_array_equal(neon_face(fixed, strength), fixed)
+        p = np.array([[0., 1407, 56], [30, 1423, 28], [60, 1460, 8]])
+        q = neon_face(p.copy(), strength)
+        self.assertGreater(np.linalg.norm(q - p, axis=1).max(), 1)
+        mirror = [-1, 1, 1]
+        np.testing.assert_allclose(neon_face(p * mirror, strength), q * mirror)
+        np.testing.assert_allclose(neon_face(p, 0.75), 0.75 * q + 0.25 * p)
+
     def test_edge(self):
         cfg = load(Path(__file__).with_name("render") / "headset-edge-25d.json")
         strength = controls(cfg)["edgeStrength"]

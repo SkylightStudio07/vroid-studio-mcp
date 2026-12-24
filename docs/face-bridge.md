@@ -375,6 +375,27 @@ Look for an abrupt change in slope near the mouth and check Below.png
 for the continuity of the chin and neck. Preserve the prior selection
 until the front view and the original angle have both been reviewed.
 
+## Headset Neon
+
+Stage 25e is a separate interpretation of the Headset lower face designed
+by Gemini Neon. It uses the verified 25d VRMs as parents. The function
+in headset_surface.py is local and deterministic. Reproduction requires
+no model service or credentials. Use separate output folders for each
+variant and compare against its matching parent.
+
+```sh
+python tools/face-bridge/headset_fit.py Portable/Before.vrm tools/face-bridge/render/headset-neon-25e.json Portable/Model --blender blender
+node tools/face-bridge/render/view-demo.mjs Portable/Model/Portrait.vrm Live.html --motion Portable/Before.vrm
+node tools/face-bridge/render/check-jaw.mjs Live.html .
+```
+
+The viewer interpolates the face and adjoining body positions together.
+Zero shows 25d and 100 shows the exported candidate. The checkbox
+temporarily restores the parent and keeps the slider setting. The slider
+only changes the preview. The builder accepts neonStrength from 0.65 to
+1.0. Review the original oblique view and the frontal silhouette separately.
+Check the underside in motion and inspect the cheek seam at small yaw.
+
 ## Headset jaw
 
 Stage 25 takes either verified stage 23 portrait used in stage 24. The

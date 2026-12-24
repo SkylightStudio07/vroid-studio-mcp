@@ -17,7 +17,7 @@ try {
   assert.equal(await p.locator('#angle').textContent(),'0°  /  0°');
   const cheek=await p.locator('#parent').getAttribute('data-body')!==null;
   const stage=(await p.locator('header strong').textContent()).split('/').pop().trim();
-  const base={'25':'24','25b':'25','25c':'25b','25d':'25c'}[stage];
+  const base={'25':'24','25b':'25','25c':'25b','25d':'25c','25e':'25d'}[stage];
   assert.ok(base && cheek===(stage!=='25'));
   const groups={
     ...(cheek?{Cheek:[[0,0],[-10,0],[10,0],[0,0,0,1250]]}:{}),
@@ -50,6 +50,18 @@ try {
           return last;
         };
         const after=stable();
+        if(el('blend') && !i) {
+          const mix=value=>{
+            el('blend').value=value;
+            el('blend').dispatchEvent(new Event('input'));
+            return stable();
+          };
+          const parent=mix(0),half=mix(50);
+          el('sculpt').click();
+          if(stable()!==parent || half===parent || half===after) throw Error('Blend mismatch');
+          el('sculpt').click();
+          if(mix(100)!==after) throw Error('Failed blend restore');
+        }
         for(const row of [0,1]) {
           el('sculpt').click();
           const frame=stable();

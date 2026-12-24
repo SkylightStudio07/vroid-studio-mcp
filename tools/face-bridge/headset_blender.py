@@ -34,7 +34,9 @@ base = base * 0.001
 mesh.from_pydata(blender(base).tolist(), [], data["tri"].tolist())
 mesh.update()
 stage = (
-    "Edge 25d"
+    "Neon 25e"
+    if "neonStrength" in cfg
+    else "Edge 25d"
     if "edgeStrength" in cfg
     else "Curve 25c"
     if "roundness" in cfg

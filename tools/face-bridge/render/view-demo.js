@@ -100,9 +100,34 @@ async function comparison(vrm,parser) {
     pairs.push({obj,current,prior});
   });
   if (!pairs.length || (body && !foundBody)) throw Error('Missing comparison geometry');
+  const blend=el('blend');
+  const streams=new Map();
+  if(blend) for(const {current,prior} of pairs) {
+    const attr=current.attributes.position;
+    if(streams.has(attr)) continue;
+    const old=prior.attributes.position;
+    if(attr.isInterleavedBufferAttribute || old.isInterleavedBufferAttribute || attr.count!==old.count)
+      throw Error('Unsupported blend layout');
+    streams.set(attr,{a:old.array,b:attr.array.slice()});
+  }
+  let last=1;
   return (camera,sun)=>{
     skin?.(camera,sun);
-    for (const {obj,current,prior} of pairs) obj.geometry=el('sculpt').checked?current:prior;
+    const on=el('sculpt').checked;
+    if(blend) {
+      blend.disabled=!on;
+      const t=blend.valueAsNumber/100;
+      el('mix').value=on?blend.value+'%':'0%';
+      if(on && t!==last) {
+        for(const [attr,{a,b}] of streams) {
+          if(t===0 || t===1) attr.array.set(t===0?a:b);
+          else for(let i=0;i<b.length;i++) attr.array[i]=a[i]+(b[i]-a[i])*t;
+          attr.needsUpdate=true;
+        }
+        last=t;
+      }
+    }
+    for (const {obj,current,prior} of pairs) obj.geometry=on?current:prior;
   };
 }
 async function start() {
@@ -185,7 +210,7 @@ async function start() {
   orbit.addEventListener('change',render);
   for (const e of document.querySelectorAll('button[data-angle]'))
     e.onclick=()=>place(...e.dataset.angle.split(',').map(Number));
-  for(const id of ['gaze','active','face']) if(el(id)) el(id).oninput=render;
+  for(const id of ['gaze','active','face','blend']) if(el(id)) el(id).oninput=render;
   if(el('sculpt')) el('sculpt').oninput=render;
   if(el('intensity')) el('intensity').oninput=render;
   if(el('nose')) el('nose').oninput=el('lamp').oninput=render;

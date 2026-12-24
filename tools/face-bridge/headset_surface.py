@@ -138,6 +138,29 @@ def sculpt_edge(points, strength):
     return points + strength * np.column_stack([dx, dy, -0.37 * inset * ease((z + 5) / 30)])
 
 
+def neon_face(points, strength=1.0):
+    p = np.array(points, dtype=float, copy=True)
+    x, y, z = p[:, 0], p[:, 1], p[:, 2]
+    ax, sx = np.abs(x), np.sign(x)
+    mouth_k = 1.0 - (1.0 - ease((ax - 22.0) / 8.0)) * ease((y - 1430.0) / 8.0)
+    eye_k = 1.0 - ease((y - 1472.0) / 10.0)
+    cloth_k = ease((y - 1370.0) / 24.0)
+    # Keep the collar fixed and protect wide vowels in low views.
+    cloth_k *= np.maximum(ease((y - 1414.0) / 8.0), ease((z - 23.0) / 8.0))
+    corner_k = 1.0 - ease((z - 36.0) / 20.0) * ease((y - 1417.0) / 21.0)
+    mask = corner_k * mouth_k * eye_k * cloth_k * ease((z + 15.0) / 18.0)
+    chin_lift = bell(ax / 54.0) * bell((y - 1411.0) / 22.0)
+    tip = bell(ax / 15.0) * bell((y - 1410.0) / 15.0) * ease((z - 22.0) / 22.0)
+    cheek = bell((ax - 54.0) / 28.0) * bell((y - 1448.0) / 26.0) * ease((ax - 16.0) / 28.0)
+    dx = (2.6 * cheek - 0.7 * tip * ease(ax / 5.0)) * sx
+    dy = 2.8 * chin_lift
+    dz = 0.9 * tip + 1.4 * cheek
+    d = np.stack((dx, dy, dz), axis=1) * mask[:, None]
+    mag = np.linalg.norm(d, axis=1, keepdims=True)
+    d *= np.minimum(1.0, 5.0 / np.maximum(mag, 1e-6))
+    return points + d * strength
+
+
 def mandible(p, taper, tuck):
     """Narrow the jaw behind the smile and lift the underside toward the neck."""
     x, y, z = p.T
