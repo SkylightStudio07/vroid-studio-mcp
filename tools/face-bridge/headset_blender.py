@@ -34,7 +34,9 @@ base = base * 0.001
 mesh.from_pydata(blender(base).tolist(), [], data["tri"].tolist())
 mesh.update()
 stage = (
-    "Mandible 25"
+    "Cheek 25b"
+    if "rearPull" in cfg
+    else "Mandible 25"
     if mandible
     else "Lift 23"
     if preposed

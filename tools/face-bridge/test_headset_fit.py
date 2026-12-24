@@ -3,12 +3,30 @@ from pathlib import Path
 
 import numpy as np
 from headset_fit import LIMITS, controls, orientation, validate_smile
-from headset_surface import field, low_jaw, transform
+from headset_surface import field, low_jaw, rear_cheek, transform
 from review_headset import lip_marks, reference_offsets
 from style import load
 
 
 class HeadsetFitTests(unittest.TestCase):
+    def test_rear_cheek(self):
+        cfg = load(Path(__file__).with_name("render") / "headset-cheek-25b.json")
+        pull = controls(cfg)["rearPull"]
+        for value in (0, 1.1, np.nan):
+            with self.assertRaises(ValueError):
+                controls({**cfg, "rearPull": value})
+        with self.assertRaises(ValueError):
+            controls({**cfg, "jawTaper": 2.9})
+        fixed = np.array([
+            [0., 1408, 54], [35, 1408, -15], [34, 1488, 55], [38, 1445, 48]
+        ])
+        np.testing.assert_array_equal(rear_cheek(fixed, pull), fixed)
+        side = np.array([[68.5, 1458, -10], [63.8, 1458, 0], [60.7, 1458, 10]])
+        changed = rear_cheek(side, pull)
+        np.testing.assert_array_equal(changed[:, 1:], side[:, 1:])
+        np.testing.assert_allclose(rear_cheek(side * [-1, 1, 1], pull), changed * [-1, 1, 1])
+        self.assertTrue((np.diff(changed[:, 0]) > 0).all())
+
     def test_mandible_profile(self):
         cfg = load(Path(__file__).with_name("render") / "headset-jaw-25.json")
         for key in ("jawTaper", "underLift", "lowDegrees"):

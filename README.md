@@ -163,6 +163,8 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   [Headset 25](docs/face-bridge.md#headset-jaw) compares the jaw against
   stage 24 from the front and below. The low-angle correction requires
   the viewer or VertexViewFit in Unity.
+  [Headset 25b](docs/face-bridge.md#headset-cheek) smooths the cheek
+  outline near the neck and adds comparisons at ±10°.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

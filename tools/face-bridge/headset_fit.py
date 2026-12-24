@@ -10,7 +10,7 @@ from pathlib import Path
 import lines
 import numpy as np
 from fit_reference import Glb
-from headset_surface import low_jaw
+from headset_surface import low_jaw, rear_cheek
 from jaw import boundary, crosses
 from lines import raw
 from style import RENDER, load
@@ -39,7 +39,17 @@ MANDIBLE_SOURCES = {
 }
 
 
+CHEEK_SOURCES = {
+    "69c0318a0809231fa651eb2616f8542167c2f402b07ae9628c7b7ec44d976771",
+    "5d6a66169e2263bb3294f52a9340e9a04d24714f62ce9c98555d030f9c8db972",
+}
+
+
 def controls(cfg):
+    if cfg["version"] == 6:
+        if set(cfg) != {"version", "rearPull"} or not 0.9 <= cfg["rearPull"] <= 1.05:
+            raise ValueError("Invalid rear cheek profile")
+        return {"rearPull": cfg["rearPull"], "preposed": True}
     if cfg["version"] == 5:
         if (
             set(cfg) != {"version", "jawTaper", "underLift", "lowDegrees"}
@@ -128,6 +138,12 @@ def validate(a, b, tri, skin):
         or delta[old[:, 2] <= -12].max() > 1e-4
     ):
         raise ValueError("Neck or back moved")
+    return check_poses(a, b, tri)
+
+
+def check_poses(a, b, tri):
+    old, new = [v["xyz"].astype(float) * 1000 for v in (a, b)]
+    delta = np.linalg.norm(new - old, axis=1)
     if not np.allclose(np.linalg.norm(b["normal"], axis=1), 1, atol=1e-5):
         raise ValueError("Bad normals")
     ratios = [orientation(old, new, tri)]
@@ -168,10 +184,20 @@ def apply(m, data, low=None):
         p["targets"] = targets
 
 
-def verify(old, new, data):
+def verify(old, new, data, body=None):
     if not new.bin.startswith(old.bin):
         raise ValueError("Changed source buffer")
     doc = copy.deepcopy(new.json)
+    if body is not None:
+        for i, points in enumerate([data["xyz"], body]):
+            for p, q in zip(
+                doc["meshes"][i]["primitives"], old.json["meshes"][i]["primitives"], strict=True
+            ):
+                if not np.array_equal(new.view(p["attributes"]["POSITION"]), points):
+                    raise ValueError("Reloaded cheek position mismatch")
+                p["attributes"]["POSITION"] = q["attributes"]["POSITION"]
+                if p != q:
+                    raise ValueError("Unexpected edit outside cheek positions")
     for k, v in arrays(new).items():
         if not np.array_equal(data[k], v):
             raise ValueError("Reloaded geometry mismatch")
@@ -186,6 +212,31 @@ def verify(old, new, data):
     doc["buffers"] = old.json["buffers"]
     if doc != old.json:
         raise ValueError("Unexpected edit beyond the face streams")
+
+
+def join_cheek(model, before, after, triangles, pull):
+    from scipy.spatial import cKDTree
+
+    parts = model.json["meshes"][1]["primitives"]
+    (pos,) = {p["attributes"]["POSITION"] for p in parts}
+    body = model.view(pos).astype(float) * 1000
+    fitted = rear_cheek(body, pull)
+    faces = [model.view(p["indices"]).reshape(-1, 3) for p in parts]
+    clothing = np.concatenate([faces[1], faces[3]])
+    if not np.array_equal(body[clothing], fitted[clothing]):
+        raise ValueError("Outfit moved")
+    old, new = [item["xyz"].astype(float) * 1000 for item in (before, after)]
+    seam = boundary(triangles[2])
+    dist, match = cKDTree(body).query(old[seam])
+    joined = (dist < 0.1) & (np.abs(new[seam, 0] - old[seam, 0]) > 0.01)
+    gaps = np.linalg.norm(new[seam[joined]] - fitted[match[joined]], axis=1)
+    if not len(gaps) or gaps.max() > 0.1:
+        raise ValueError("Broken cheek seam")
+    checks = check_poses(before, after, np.concatenate(triangles))
+    checks["minBodyRatio"] = min(orientation(body, fitted, t) for t in faces)
+    checks["seamPairs"] = len(gaps)
+    checks["maxSeamGapMm"] = float(gaps.max())
+    return (fitted * 0.001).astype("f"), checks
 
 
 def validate_smile(before, after, tri, names):
@@ -251,6 +302,8 @@ def build(source, profile, out, blender):
     smile = "lipShift" in settings
     if "jawTaper" in settings:
         parents, stage, jaw = MANDIBLE_SOURCES, "23", True
+    if "rearPull" in settings:
+        parents, stage, jaw = CHEEK_SOURCES, "25", True
     if smile:
         parents, stage = SMILE_SOURCES, "21"
     if sha not in parents:
@@ -281,6 +334,9 @@ def fit(source, profile, out, blender, settings, sha, extra, jaw, smile):
             )
         tri = np.concatenate(triangles)
         prepared = before.copy()
+        if "rearPull" in settings:
+            points = rear_cheek(before["xyz"].astype(float) * 1000, settings["rearPull"])
+            prepared["xyz"] = (points * 0.001).astype("f")
         low = None
         if "jawTaper" in settings:
             low = names.index("VertexViewLow")
@@ -312,7 +368,13 @@ def fit(source, profile, out, blender, settings, sha, extra, jaw, smile):
         )
         with np.load(root / "fitted.npz") as z:
             data = dict(z)
-        checks = validate(before, data, tri, triangles[2])
+        body = None
+        if "rearPull" in settings:
+            if any(not np.array_equal(data[k], v) for k, v in prepared.items()):
+                raise ValueError("Cheek changed during Blender round trip")
+            body, checks = join_cheek(m, before, data, triangles, settings["rearPull"])
+        else:
+            checks = validate(before, data, tri, triangles[2])
         if smile:
             checks["lipSweep"] = validate_smile(before, data, tri, names)
         if jaw or smile:
@@ -349,10 +411,16 @@ def fit(source, profile, out, blender, settings, sha, extra, jaw, smile):
                 for name, pose in zip(names, before["dp"], strict=True)
                 if not name.startswith("VertexView")
             )
-        apply(output, data, low)
+        if body is None:
+            apply(output, data, low)
+        else:
+            for i, points in enumerate([data["xyz"], body]):
+                pos = output.accessor(points, "VEC3", 5126, True, 34962)
+                for part in output.json["meshes"][i]["primitives"]:
+                    part["attributes"]["POSITION"] = pos
         result = root / "Portrait.vrm"
         output.save(result)
-        verify(m, Glb(result), data)
+        verify(m, Glb(result), data, body)
         out.mkdir(parents=True)
         for f in (result, root / "Portrait.blend"):
             shutil.copyfile(f, out / f.name)

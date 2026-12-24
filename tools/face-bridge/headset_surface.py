@@ -73,6 +73,23 @@ def smile(p, shift, lift, tilt):
     return np.stack([dx, dy, dz], axis=1) * weight[:, None]
 
 
+def rear_cheek(points, pull):
+    """Fit both sides of the face/body join with the same lateral offset in mm."""
+    x, y, z = points.T
+    r = abs(x)
+    mask = (
+        ease((r - 30) / 31) * ease((93 - r) / 16)
+        * ease((y - 1416) / 28) * ease((1504 - y) / 43)
+        * ease((z + 60) / 36) * ease((29 - z) / 11)
+    )
+    # Tuck the ridge behind the ear, supporting the hollow just ahead of it.
+    ridge = (6.0 + 2.25 * bell((y - 1455) / 14)) * ease((8 - z) / 19)
+    hollow = 1.4 * bell((z - 6) / 13) * bell((y - 1453) / 16)
+    new = points.copy()
+    new[:, 0] -= np.sign(x) * (ridge + 1.2 * ease((14 - z) / 21) - hollow) * mask * pull
+    return new
+
+
 def mandible(p, taper, tuck):
     """Narrow the jaw behind the smile and lift the underside toward the neck."""
     x, y, z = p.T

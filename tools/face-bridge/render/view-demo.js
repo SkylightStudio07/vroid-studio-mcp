@@ -68,10 +68,23 @@ async function comparison(vrm,parser) {
   const indices=JSON.parse(el('parent').textContent);
   const attributes=await Promise.all(indices.map(pair=>Promise.all(pair.map(i=>
     i===null?null:parser.getDependency('accessor',i)))));
+  const body=el('parent').dataset.body;
+  const [oldBody,newBody]=body?await Promise.all(body.split(',').map(i=>
+    parser.getDependency('accessor',Number(i)))):[];
+  let foundBody=false;
   const pairs=[];
   vrm.scene.traverse(obj=>{
-    if (!obj.isMesh || obj.morphTargetDictionary?.VertexViewOrbitPlus===undefined) return;
+    if (!obj.isMesh) return;
     const current=obj.geometry;
+    if(newBody && current.attributes.position===newBody) {
+      const prior=current.clone();
+      prior.setAttribute('position',oldBody);
+      prior.computeBoundingSphere();
+      pairs.push({obj,current,prior});
+      foundBody=true;
+      return;
+    }
+    if (obj.morphTargetDictionary?.VertexViewOrbitPlus===undefined) return;
     const prior=current.clone();
     for (const [i,key] of ['position','normal'].entries()) {
       if (current.attributes[key].count!==attributes[0][i].count) throw Error('Face layout mismatch');
@@ -86,7 +99,7 @@ async function comparison(vrm,parser) {
     prior.computeBoundingSphere();
     pairs.push({obj,current,prior});
   });
-  if (!pairs.length) throw Error('Missing comparison geometry');
+  if (!pairs.length || (body && !foundBody)) throw Error('Missing comparison geometry');
   return (camera,sun)=>{
     skin?.(camera,sun);
     for (const {obj,current,prior} of pairs) obj.geometry=el('sculpt').checked?current:prior;

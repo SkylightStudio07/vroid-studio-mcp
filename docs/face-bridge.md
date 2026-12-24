@@ -301,6 +301,35 @@ review calls via a signed-in `agy` CLI using Gemini Neon. Each sends the art, ba
 view and three candidate views to the service. Only bounded numeric steps on known controls
 are accepted. Every trial starts from the same checkpoint. Read `summary.json` for results.
 
+## Headset cheek
+
+In stage 25, narrowing the front of the jaw exposed a second curve of
+skin just behind each cheek. Check slight turns in both directions.
+Separating the face and neck by material showed the protrusion belonged
+to the rear of the face mesh. Keeping the whole back edge fixed would
+leave a step where that surface joins the body.
+
+Stage 25b applies one lateral deformation to the side of the head,
+the adjoining upper neck and the underlying scalp. It reuses all 79
+target streams and the painted normals. The builder checks matching
+seam pairs in bind pose, triangle orientation, unchanged clothing and
+the Blender face round trip. The editable Blender file contains just
+the face. Use the complete VRM to inspect its fit to the neck.
+
+Use the corresponding stage 25 parent for each variant and new output
+paths. Repeat the build with the Unity source for Unity.
+
+```sh
+python tools/face-bridge/headset_fit.py Portable/Before.vrm tools/face-bridge/render/headset-cheek-25b.json Portable/Model --blender blender
+node tools/face-bridge/render/view-demo.mjs Portable/Model/Portrait.vrm Live.html --motion Portable/Before.vrm
+node tools/face-bridge/render/check-jaw.mjs Live.html .
+```
+
+The switch restores both face and body geometry. Inspect Cheek.png for
+the front view, ±10° and the tilted smile. Check the full views and
+low angles for side effects. The measurements cover rest geometry and
+individual poses. They do not establish clearance for every head turn.
+
 ## Headset jaw
 
 Stage 25 takes either verified stage 23 portrait used in stage 24. The
