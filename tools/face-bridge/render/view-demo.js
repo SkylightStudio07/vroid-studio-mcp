@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin } from '@pixiv/three-vrm';
 import { bindViewFit } from './view-fit.mjs';
+import { bindEdge } from './face-edge.js';
 
 const el=id=>document.getElementById(id);
 async function midface(vrm,parser,geometry) {
@@ -158,7 +159,24 @@ async function start() {
   orbit.maxPolarAngle=Math.PI-.28;
   orbit.target.set(0,1.487,.042);
   const player=el('motionData')?reactionPlayer(vrm,render):null;
+  const edge=el('edge')?bindEdge(vrm,scene,renderer,render):null;
+  const referenceData=edge && JSON.parse(el('art').dataset.view);
+  const artCamera=edge && camera.clone();
+  let reference=false;
   function render(){
+    let view=camera;
+    if(reference) {
+      const [focus,[yaw,pitch,,,scale,cx,cy,,roll],[w,h]]=referenceData;
+      const ratio=camera.right/camera.top,half=Math.max(h,w/ratio)*.5;
+      const x=w*.5-cx,y=cy-h*.5;
+      view=artCamera;
+      view.left=(x-half*ratio)/scale;view.right=(x+half*ratio)/scale;
+      view.top=(y+half)/scale;view.bottom=(y-half)/scale;
+      view.updateProjectionMatrix();
+      const target=new T.Vector3(...focus);
+      view.position.setFromSphericalCoords(2,(90-pitch)*Math.PI/180,yaw*Math.PI/180).add(target);
+      view.lookAt(target);view.rotateZ(-roll*Math.PI/180);
+    }
     if(el('lamp')) sun.position.x=Number(el('lamp').value)/100;
     vrm.expressionManager.resetValues();
     if(player) player.apply();
@@ -169,20 +187,22 @@ async function start() {
       const blink=slider && !slider.disabled ? Number(slider.value)/100 : 0;
       if(name) pose(vrm.expressionManager,name,weight,blink,name==='TalkWarm' ? .48 : 0);
     }
-    compare(camera,sun);
+    compare(view,sun);
     vrm.expressionManager.update();
     if (!player && vrm.lookAt) {
       vrm.lookAt.yaw=Number(el('gaze').value);
       vrm.lookAt.update(0);
     }
     vrm.scene.updateMatrixWorld(true);
-    if(el('active').checked) fit.update(camera);
+    if(el('active').checked) fit.update(view);
     else fit.release();
-    el('angle').textContent=Math.round(orbit.getAzimuthalAngle()*180/Math.PI)+'°  /  '+
+    el('angle').textContent=reference?'원화 구도 · 16°':Math.round(orbit.getAzimuthalAngle()*180/Math.PI)+'°  /  '+
       Math.round(90-orbit.getPolarAngle()*180/Math.PI)+'°';
-    renderer.render(scene,camera);
+    edge?.(view);
+    renderer.render(scene,view);
   }
   function place(yaw,pitch){
+    reference=false;
     camera.position.setFromSphericalCoords(2,(90-pitch)*Math.PI/180,yaw*Math.PI/180).add(orbit.target);
     camera.zoom=1;
     camera.updateProjectionMatrix();
@@ -202,12 +222,14 @@ async function start() {
     el('face').value='Signature';
     el('closure').oninput=render;
     place(16,4);
-  } else if(player && el('sculpt')) place(0,0);
+  } else if(edge) place(14,0);
+  else if(player && el('sculpt')) place(0,0);
   else if(player) place(10,3);
   else place(34,0);
   resize();
   new ResizeObserver(resize).observe(el('canvas'));
-  orbit.addEventListener('change',render);
+  orbit.addEventListener('change',()=>{reference=false;render()});
+  if(edge) el('art').onclick=()=>{reference=true;render()};
   for (const e of document.querySelectorAll('button[data-angle]'))
     e.onclick=()=>place(...e.dataset.angle.split(',').map(Number));
   for(const id of ['gaze','active','face','blend']) if(el(id)) el(id).oninput=render;

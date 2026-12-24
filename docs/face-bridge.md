@@ -396,6 +396,58 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset face outline
+
+Stage 26 uses the user's chosen Headset 25e VRM. The web builder accepts the
+two known 25e hashes. Keep the VRM unchanged. Other viewers still see MToon.
+
+Install the render dependencies with `npm ci --prefix tools/face-bridge/render`.
+Use an empty review directory, put the 1024 × 1536 Headset artwork there as
+`Original.png` and run these commands from the repository root.
+
+```sh
+node tools/face-bridge/render/view-demo.mjs Portable/Portrait.vrm review/Live.html --outline
+node tools/face-bridge/render/check-outline.mjs review/Live.html review
+python tools/face-bridge/review_outline.py review
+```
+
+The comparison switches the face between MToon, no hull and a stroke drawn
+inside the projected skin boundary. The shader samples eight directions in a
+face-only coverage mask. Excluding accessories from the mask prevents a new
+line along every strand of hair crossing the face. The skin pass respects
+depth occlusion. The shader uses Headset UVs to protect the eye openings and
+separate cheek, chin, nose and lip widths and colors. Nose and lip widths
+default to zero. They affect exposed edges in profile or around an open mouth.
+The original painted marks remain. Jaw pressure controls the weight along
+the lower jaw with a taper at the tip. The controls only affect the preview.
+
+The browser test requires Chrome. It compares three stable frames per
+state, tests independent controls and restoration, checks for split contours
+at ±14° and renders the original 16° camera. The Python report estimates
+apparent stroke width at 18 columns on the right jaw in source pixels. It
+counts samples darker than both neighboring skin regions by 30 red levels
+and corrects for the local slope and 5× render scale. The numbers depend on
+lighting, color and antialiasing. Judge likeness and motion separately.
+
+### Unity preview
+
+Use the [runtime package](engine-handoff.md) with the Unity 25e model and
+`VertexViewFit`. On `VertexContourLighting`, assign the view camera and
+directional key light. Select `FaceMode.Silhouette` to enable the new pass.
+`MToon` remains the component default. `Bare` disables the face stroke.
+Both experimental modes also suppress the bright MToon grazing rim on the
+face. The four width fields use the same 800-pixel portrait scale as the web
+viewer. Set `jawPressure` from 0 to 1. The shared math lives in
+`VertexFaceEdge.cginc`. Lighting and antialiasing differ between renderers.
+
+The silhouette pass targets one full-frame, non-XR, built-in Forward camera
+and uses a temporary multisampled coverage target. URP and HDRP are unsupported.
+Use a dedicated QA project with a single Unity 25e `Assets/MotionQA/Portrait.vrm`.
+Copy `PortraitCheck.cs` and `OutlineCheck.cs` from `tools/engine-handoff/unity-check`
+to `Assets/Editor`. Run Unity with `-batchmode -force-d3d11 -quit -executeMethod OutlineCheck.Run`.
+Check for `OUTLINE_SUCCESS` and inspect `EdgeResults`. This validates the imported
+model and the runtime component in the editor. Player builds require separate review.
+
 ## Headset upper cheek
 
 Stage 25f takes the matching 25e VRM as its source. The upper cheek

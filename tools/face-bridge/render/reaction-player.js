@@ -62,6 +62,6 @@ export function reactionPlayer(vrm,render) {
     document.addEventListener('visibilitychange',()=>{if(document.hidden) pause()});
     el('player').disabled=false;
     select(0);pause();
-    if(!el('sculpt') && !matchMedia('(prefers-reduced-motion: reduce)').matches) resume();
+    if(!el('sculpt') && !el('edge') && !matchMedia('(prefers-reduced-motion: reduce)').matches) resume();
   }};
 }

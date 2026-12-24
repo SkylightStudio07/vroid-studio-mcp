@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UniVRM10;
 
 namespace Skylight.VroidRuntime
@@ -14,6 +15,16 @@ namespace Skylight.VroidRuntime
         [Range(0,1)] public float backlight=.8f;
         [Range(0,1)] public float distanceCompensation=.78f;
         [Range(0,1)] public float lashInk=.6f;
+        public enum FaceMode { MToon, Bare, Silhouette }
+        public FaceMode faceMode;
+        [Range(0,1)] public float jawPressure=.2f;
+        [Range(0,3)] public float cheekWidth=1.05f, chinWidth=.95f, noseWidth, lipWidth;
+        public Color cheekColor=new Color32(83,50,57,255), chinColor=new Color32(96,59,57,255);
+        public Color noseColor=new Color32(152,85,82,255), lipColor=new Color32(136,68,69,255);
+        const CameraEvent EdgeEvent=CameraEvent.AfterForwardOpaque;
+        Camera edgeCamera;
+        CommandBuffer commands;
+        Material edge;
 
         enum Kind { Skip, Face, Lash, Hair, Ear, Frame, Wire }
         sealed class Slot
@@ -24,6 +35,7 @@ namespace Skylight.VroidRuntime
             public float width;
             public Color color;
             public Material source, live;
+            public bool outline;
         }
         readonly List<Slot> slots=new();
         Transform head;
@@ -71,6 +83,7 @@ namespace Skylight.VroidRuntime
                     }
                     if (kind==Kind.Lash) lashes++;
                     slots.Add(new Slot { mesh=mesh,index=i,kind=kind,source=m,width=m.GetFloat("_OutlineWidth"),
+                        outline=m.GetShaderPassEnabled("FORWARD_BASE_OUTLINE"),
                         color=m.GetColor(kind==Kind.Lash?"_Color":"_OutlineColor") });
                 }
             }
@@ -89,6 +102,48 @@ namespace Skylight.VroidRuntime
                 materials[s.index]=s.live;
                 s.mesh.sharedMaterials=materials;
             }
+        }
+
+        void Detach()
+        {
+            if (edgeCamera && commands!=null) edgeCamera.RemoveCommandBuffer(EdgeEvent,commands);
+            commands?.Release();
+            commands=null;
+            edgeCamera=null;
+        }
+
+        void DrawEdge(Camera camera,Slot slot,float density)
+        {
+            if (GraphicsSettings.currentRenderPipeline || camera.rect!=new Rect(0,0,1,1) ||
+                camera.stereoEnabled || camera.actualRenderingPath!=RenderingPath.Forward)
+                throw new NotSupportedException("Face silhouette requires full-frame built-in forward rendering");
+            if (!edge) {
+                var shader=Resources.Load<Shader>("VertexFaceEdge");
+                if (!shader || !shader.isSupported) throw new InvalidOperationException("Face edge shader unavailable");
+                edge=new Material(shader) { hideFlags=HideFlags.DontSave };
+            }
+            float scale=Mathf.Clamp(Mathf.Sqrt(density*.336f/800),.65f,2.5f);
+            edge.SetVector("_EdgeWidths",new Vector4(cheekWidth,chinWidth,noseWidth,lipWidth)*scale);
+            edge.SetFloat("_JawPressure",Mathf.Clamp01(jawPressure));
+            Color Ink(Color c)=>QualitySettings.activeColorSpace==ColorSpace.Linear?c.linear:c;
+            edge.SetVector("_Cheek",Ink(cheekColor));
+            edge.SetVector("_Chin",Ink(chinColor));
+            edge.SetVector("_NoseEdge",Ink(noseColor));
+            edge.SetVector("_Lip",Ink(lipColor));
+            if (edgeCamera==camera) return;
+            Detach();
+            edgeCamera=camera;
+            commands=new CommandBuffer { name="Headset face silhouette" };
+            int coverage=Shader.PropertyToID("_VertexFaceCoverage");
+            commands.GetTemporaryRT(coverage,-1,-1,0,FilterMode.Bilinear,RenderTextureFormat.ARGB32,
+                RenderTextureReadWrite.Linear,4);
+            commands.SetRenderTarget(coverage);
+            commands.ClearRenderTarget(false,true,Color.clear);
+            commands.DrawRenderer(slot.mesh,edge,slot.index,0);
+            commands.SetRenderTarget(BuiltinRenderTextureType.CameraTarget);
+            commands.DrawRenderer(slot.mesh,edge,slot.index,1);
+            commands.ReleaseTemporaryRT(coverage);
+            camera.AddCommandBuffer(EdgeEvent,commands);
         }
 
         public void Apply(Camera camera,Vector3 toLight)
@@ -123,7 +178,18 @@ namespace Skylight.VroidRuntime
                         float gain=Mathf.Min(scale,s.kind==Kind.Wire?1.07f:frame?1.24f:2);
                         s.live.SetFloat("_OutlineWidth",s.width*gain*(1-.24f*weight));
                         s.live.SetColor("_OutlineColor",Color.Lerp(s.color,rim,weight));
-                        if (face) s.live.SetTexture("_OutlineWidthTex",mask);
+                        if (face) {
+                            s.live.SetTexture("_OutlineWidthTex",mask);
+                            // The stock grazing rim can leave a white band under the new stroke.
+                            s.live.SetColor("_RimColor",faceMode==FaceMode.MToon?s.source.GetColor("_RimColor"):Color.black);
+                            s.live.SetFloat("_RimLift",faceMode==FaceMode.MToon?s.source.GetFloat("_RimLift"):0);
+                            s.live.SetShaderPassEnabled("FORWARD_BASE_OUTLINE",faceMode==FaceMode.MToon && s.outline);
+                            if (faceMode!=FaceMode.MToon) s.live.SetFloat("_OutlineWidth",0);
+                            if (faceMode==FaceMode.Silhouette && s.mesh.enabled && s.mesh.gameObject.activeInHierarchy &&
+                                (camera.cullingMask & (1<<s.mesh.gameObject.layer))!=0)
+                                DrawEdge(camera,s,pixelsPerMeter);
+                            else Detach();
+                        }
                     }
                 }
             }
@@ -144,6 +210,12 @@ namespace Skylight.VroidRuntime
 
         public void Release()
         {
+            Detach();
+            if (edge) {
+                if (Application.isPlaying) Destroy(edge);
+                else DestroyImmediate(edge);
+                edge=null;
+            }
             foreach (var s in slots) {
                 if (!s.live) continue;
                 if (s.mesh) {

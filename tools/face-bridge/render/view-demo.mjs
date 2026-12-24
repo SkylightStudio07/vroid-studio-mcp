@@ -9,7 +9,7 @@ const packages=['three',...readdirSync(local('node_modules/@pixiv'),{withFileTyp
   .filter(d=>d.isDirectory()&&d.name.startsWith('three-vrm')).map(d=>'@pixiv/'+d.name)];
 const notices=packages.map(name=>name+'\n'+readFileSync(local('node_modules/'+name+'/LICENSE'),'utf8')).join('\n');
 let html=readFileSync(local('view-demo.html'),'utf8');
-if (baseline==='--motion') {
+if (baseline==='--motion' || baseline==='--outline') {
   const bytes=readFileSync(model);
   const face=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
   if(face.meshes[0].extras.targetNames.slice(76).join()!=='SignatureClosed,SmirkClosed,TalkWarmClosed')
@@ -20,7 +20,32 @@ if (baseline==='--motion') {
   html=readFileSync(local('motion.html'),'utf8')
     .replace('<!--clips-->',resource('HeadsetReactions.json'))
     .replace('</main>',`<script type="text/plain" id="midface" data-prior="${texture}">${shader}</script></main>`);
-  if(parent) {
+  if(baseline==='--outline') {
+    if(parent || !['dbae4adc63ef214d2cbb997eeb15be8437d5c29accbd477bd9894fc2d990366a',
+                   '5723d300b54f29d392a3c18af863cc3e36afc0e5d3c2f9282d7eb8eaeb0c5113']
+      .includes(createHash('sha256').update(bytes).digest('hex'))) throw Error('Expected a single Headset 25e VRM');
+    const lib=resource('VertexFaceEdge.cginc').replace(/float([234])/g,'vec$1');
+    const ref=JSON.parse(readFileSync(local('headset-reference-20c.json'),'utf8'));
+    const lines=[['cheek','볼과 턱선',1.05,'#533239'],['chin','턱끝',.95,'#603b39'],
+      ['bridge','코',0,'#985552'],['lip','입술',0,'#884445']];
+    const controls=lines.map(([id,label,width,color])=>
+      `<div><label>${label}<input type="range" id="${id}Width" min="0" max="3" step=".05" value="${width}"><output id="${id}Value"></output></label>
+       <input type="color" aria-label="${label} 색상" id="${id}Color" value="${color}"></div>`).join('');
+    html=html.replaceAll('표정 모션','얼굴 외곽선').replace('HEADSET　 /　24','HEADSET　 /　26')
+      .replace('<button data-angle="16,4">',[10,12,14,-14,32,45].map(a=>`<button data-angle="${a},0">${a}°</button>`).join('')+
+        `<button id="art" data-view='${JSON.stringify([ref.focus,ref.views.y16,ref.size])}'>원화 구도</button>$&`)
+      .replace('</style>',`#lineControls{margin-top:14px}#lineControls div{display:flex;align-items:center;gap:3px}
+        #lineControls input[type=range]{width:70px}#lineControls output{min-width:4ch}
+        input[type=color]{width:32px;height:35px;border:none;background:none;cursor:pointer}
+        canvas{height:clamp(300px,calc(100dvh - 365px),850px)}</style>`)
+      .replace('<p>드래그로',`<fieldset id="lineControls"><select id="edge" aria-label="얼굴 외곽선">
+        <option value="ink">26 · 경계선</option><option value="stock">25e · MToon</option>
+        <option value="bare">얼굴 외곽선 끔</option></select>
+        <label>턱 선압<input type="range" id="pressure" min="0" max="100" value="20"><output id="pressureValue"></output></label>
+        ${controls}<button id="resetEdge">초기화</button></fieldset>
+        <script type="text/plain" id="edgeShader">${lib}</script>
+        <p>14°에서 볼 안쪽을 비교하세요. 코와 입술은 측면이나 입을 벌렸을 때 드러나는 경계만 조절합니다.</p><p>드래그로`);
+  } else if(parent) {
     const old=readFileSync(parent);
     const len=old.readUInt32LE(12);
     const previous=JSON.parse(old.subarray(20,20+len).toString());
