@@ -2,13 +2,46 @@ import { buildSync } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { readFileSync,writeFileSync,readdirSync } from 'node:fs';
-const [model,destination,baseline,parent]=process.argv.slice(2);
+const [model,destination,mode,parent]=process.argv.slice(2);
+const tilt=mode==='--tilt';
+const baseline=tilt?'--hair':mode;
 const local=path=>fileURLToPath(new URL(path,import.meta.url));
 const code=buildSync({entryPoints:[local('view-demo.js')],bundle:true,write:false,minify:true}).outputFiles[0].text;
 const packages=['three',...readdirSync(local('node_modules/@pixiv'),{withFileTypes:true})
   .filter(d=>d.isDirectory()&&d.name.startsWith('three-vrm')).map(d=>'@pixiv/'+d.name)];
 const notices=packages.map(name=>name+'\n'+readFileSync(local('node_modules/'+name+'/LICENSE'),'utf8')).join('\n');
 let html=readFileSync(local('view-demo.html'),'utf8');
+function tiltComparison(bytes,face) {
+  if(!parent) throw Error('Expected the Headset 29 source VRM');
+  const old=readFileSync(parent);
+  const hash=createHash('sha256').update(old).digest('hex');
+  if(!['004759c3535e0c14b64c3591005e42992141c00b1f505811c46ed0a2b75b77f8',
+       'ccb30690e7d71726239203151c552db403221d9fda46cde5eaab857b077b36be'].includes(hash))
+    throw Error('Expected Headset 29');
+  const size=old.readUInt32LE(12);
+  const prior=JSON.parse(old.subarray(20,20+size).toString());
+  const offset=bytes.readUInt32LE(12)+28;
+  if(!bytes.subarray(offset,offset+old.length-size-28).equals(old.subarray(size+28)))
+    throw Error('Tilt comparison requires the matching original buffer');
+  const restored=structuredClone(face);
+  const count=prior.accessors.length;
+  if(restored.accessors.length!==count+4 || restored.bufferViews.length!==prior.bufferViews.length+4)
+    throw Error('Expected two updated vertical morphs');
+  restored.accessors.length=count;
+  restored.bufferViews.length=prior.bufferViews.length;
+  restored.buffers=prior.buffers;
+  const skin=prior.meshes[0].primitives[0];
+  for(const p of restored.meshes[0].primitives) {
+    for(const [index,n] of [[74,count],[75,count+2]]) {
+      if(p.targets[index].POSITION!==n || p.targets[index].NORMAL!==n+1)
+        throw Error('Unexpected tilt streams');
+      p.targets[index]=skin.targets[index];
+    }
+  }
+  if(JSON.stringify(restored)!==JSON.stringify(prior)) throw Error('Unexpected edit outside view morphs');
+  return [skin.attributes,...skin.targets].map(v=>[v.POSITION,v.NORMAL??null]);
+}
+
 if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
   const bytes=readFileSync(model);
   const face=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
@@ -21,7 +54,8 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
     .replace('<!--clips-->',resource('HeadsetReactions.json'))
     .replace('</main>',`<script type="text/plain" id="midface" data-prior="${texture}">${shader}</script></main>`);
   if(baseline!=='--motion') {
-    if((parent && baseline!=='--hair') || !['dbae4adc63ef214d2cbb997eeb15be8437d5c29accbd477bd9894fc2d990366a',
+    const tiltParent=tilt?tiltComparison(bytes,face):null;
+    if((parent && baseline!=='--hair') || !tilt && !['dbae4adc63ef214d2cbb997eeb15be8437d5c29accbd477bd9894fc2d990366a',
                    '5723d300b54f29d392a3c18af863cc3e36afc0e5d3c2f9282d7eb8eaeb0c5113']
       .includes(createHash('sha256').update(bytes).digest('hex'))) throw Error('Expected a single Headset 25e VRM');
     const lib=resource('VertexFaceEdge.cginc').replace(/float([234])/g,'vec$1');
@@ -80,7 +114,21 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
           #bandValue{min-width:7ch}#controls{gap:6px}#controls button{padding:7px 9px}
           #jawControls{margin-top:12px}#jawControls small{color:#b7b9c9}
           canvas{height:clamp(300px,calc(100dvh - 475px),850px)}</style>`);
-      if(parent) {
+      if(tilt) {
+        html=html.replace('HEADSET　 /　28','HEADSET　 /　30')
+          .replace('헤어 셰이더</title>','위아래 턱선</title>').replace('헤어 셰이더</h1>','위아래 턱선</h1>')
+          .replace('id="midface"','id="midface" data-geometry="true"')
+          .replace('<hr><fieldset id="controls"',`<script type="application/json" id="parent">${JSON.stringify(tiltParent)}</script>
+            <fieldset id="tiltControls">
+            <label><input id="sculpt" type="checkbox" checked>30 · 턱선 보정</label>
+            <button data-angle="0,23">위 23°</button><button data-angle="32,23">위 사선</button>
+            <button data-angle="0,-15">아래 15°</button><button data-angle="0,-25">아래 25°</button>
+            <button data-angle="0,-30">아래 30°</button><button data-angle="32,-25">아래 사선</button>
+            <button data-angle="0,-35">아래 35°</button></fieldset>$&`)
+          .replace('헤어 셰이더를 끄면 같은 조명의 27차와 비교할 수 있어요.',
+            '시점 보정을 켜고 턱선 보정을 끄면 29차와 비교할 수 있어요. 정면에서는 두 버전이 같습니다.')
+          .replace('</style>',`#tiltControls{margin-top:12px}#tiltControls label{color:#ffda99}</style>`);
+      } else if(parent) {
         const jaw=JSON.parse(readFileSync(parent,'utf8'));
         const count=face.accessors[face.meshes[0].primitives[2].attributes.POSITION].count;
         const valid=rows=>Array.isArray(rows) && rows.length>0 && rows.length<=count &&

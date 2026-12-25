@@ -307,7 +307,8 @@ async function start() {
     el('face').value='Signature';
     el('closure').oninput=render;
     place(16,4);
-  } else if(edge) place(14,0);
+  } else if(el('tiltControls')) place(0,-30);
+  else if(edge) place(14,0);
   else if(player && el('sculpt')) place(0,0);
   else if(player) place(10,3);
   else place(34,0);

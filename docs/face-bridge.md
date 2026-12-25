@@ -396,6 +396,41 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset vertical view correction
+
+Stage 30 changes the position and normal deltas of `VertexViewHigh` and
+`VertexViewLow` on a separate copy of [Headset 29](#headset-multiview-fit).
+Start with either stage 29 output and an empty review directory.
+
+```sh
+python tools/face-bridge/headset_tilt.py Portable/Before.vrm review/Portrait.vrm review/Tilt.json
+node tools/face-bridge/render/view-demo.mjs review/Portrait.vrm review/Live.html --tilt Portable/Before.vrm
+node tools/face-bridge/render/check-tilt.mjs review/Live.html review
+```
+
+The high view lifts the tip locally and eases its transitions to either side.
+The low view fills two depressions in the projected jaw by moving the strip
+next to the fixed neck boundary. Both operations use the posed mesh. The
+builder rotates the corresponding shading normals and checks the reloaded
+streams, 80 isolated poses and 150 additional view and expression combinations.
+`tipAbove6mm` measures how far the tip projects beyond a point 6 mm to each
+side. `reboundMm` measures the largest secondary bump along the projected
+edge within 32 mm of the center. These are orthographic mesh measurements.
+
+The web page opens at −30°. Toggle the chin correction to switch between
+the two sets of morphs. Keep view correction enabled. At level pitch both
+weights are zero. The original illustration camera is just above the 4°
+activation threshold, so small differences are possible. Very low angles
+can still reveal a flatter section of the jaw.
+
+For Unity, build the second pair from the Unity 29 source and use the
+[stage 28 components](#headset-hair-shader), including `VertexViewFit`.
+Other viewers need a driver for the camera-dependent weights. In a dedicated
+QA project, put the two Unity files in `Assets/TiltQA` as `Before.vrm` and
+`Portrait.vrm`. Add `TiltCheck.cs` alongside `PortraitCheck.cs`. Run
+`-batchmode -force-d3d11 -quit -executeMethod TiltCheck.Run` and inspect
+`TILT_SUCCESS` and the eight pairs in `TiltResults`.
+
 ## Headset multiview fit
 
 Stage 29 fits the visible cheek and lower jaw of Headset 25e. Use either
