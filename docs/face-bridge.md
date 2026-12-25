@@ -396,6 +396,47 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset multiview fit
+
+Stage 29 fits the visible cheek and lower jaw of Headset 25e. Use either
+verified 25e VRM, the original 1024 × 1536 Headset illustration and a new
+review directory. Both inputs are pinned by SHA-256. Install NumPy, SciPy
+and Pillow and use the [web setup for stage 28](#headset-hair-shader).
+
+```sh
+python tools/face-bridge/headset_multiview.py Portable/Before.vrm Original.png review/Portrait.vrm review/Fit.json
+node tools/face-bridge/render/view-demo.mjs Portable/Before.vrm review/Live.html --hair review/Fit.json
+node tools/face-bridge/render/check-multiview.mjs review/Live.html review
+node tools/face-bridge/render/jaw-form.mjs Portable/Before.vrm review/Fit.json review/Form
+```
+
+Repeat the Python step with the Unity 25e source and separate output paths.
+Use that new VRM for the Unity editor checks. The web comparison takes the
+unchanged input VRM and its matching JSON. It opens on 29 at full strength.
+Switch to 25e or the stage 28 preview without changing the lighting, pose
+or camera. The slider blends the selected variant with 25e. Chrome checks
+three consecutive identical frames per capture and verifies restoration.
+
+The fit uses 21 horizontal and 70 vertical scanlines on **one** illustration.
+The 13°, 16° and 20° registrations are alternative camera estimates for that
+image. The 23° estimate is excluded from optimization. The eight additional
+views in `GUARDS` penalize drift from the smoothed baseline using the existing
+view morphs. Unseen angles remain estimates. No generated images supply targets.
+
+Six symmetric regions provide 18 displacement controls. The regularized solve
+uses the derivative of each projected edge intersection. It pins the skin
+boundary, including the neck seam. The output appends only rest positions
+and rotated shading normals. The builder checks triangle orientation in
+neutral, each morph and the eight view combinations, then reopens the file
+and verifies the original buffer and unchanged morph references.
+
+`sourcePixels` averages absolute scanline offsets projected onto approximate
+reference normals in source pixels. It excludes shader strokes and assumes
+the registered camera. `neutralTurnRmsDeg` measures local changes in direction
+as defined [below](#optional-jaw-comparison). Each yaw groups left and right
+values by version. Review the chin from above and the underside at −30°.
+Lower errors alone cannot establish likeness or authorize replacing 25e.
+
 ## Headset hair shader
 
 Stage 28 adds hair controls to the [stage 27 setup](#headset-face-sdf). The shared

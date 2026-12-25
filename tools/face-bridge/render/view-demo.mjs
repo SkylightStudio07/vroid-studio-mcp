@@ -83,17 +83,41 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
       if(parent) {
         const jaw=JSON.parse(readFileSync(parent,'utf8'));
         const count=face.accessors[face.meshes[0].primitives[2].attributes.POSITION].count;
-        if(jaw.sha256!==createHash('sha256').update(bytes).digest('hex') ||
-           !Array.isArray(jaw.positions) || !jaw.positions.length ||
-           jaw.positions.some(v=>!Array.isArray(v) || v.length!==4 || !v.every(Number.isFinite) ||
-             !Number.isInteger(v[0]) || v[0]<0 || v[0]>=count))
+        const valid=rows=>Array.isArray(rows) && rows.length>0 && rows.length<=count &&
+          rows.every(v=>Array.isArray(v) && v.length===4 && v.every(Number.isFinite) &&
+            Number.isInteger(v[0]) && v[0]>=0 && v[0]<count) &&
+          new Set(rows.map(v=>v[0])).size===rows.length;
+        const fit=jaw.stage===29;
+        if(jaw.sha256!==createHash('sha256').update(bytes).digest('hex') || !valid(jaw.positions) ||
+           (jaw.stage!==undefined && !fit) ||
+           (fit && (!valid(jaw.previous) || !valid(jaw.normals) || jaw.normals.length!==jaw.positions.length ||
+             jaw.normals.some(([id,x,y,z],i)=>id!==jaw.positions[i][0] || Math.abs(Math.hypot(x,y,z)-1)>.00001))))
           throw Error('Invalid jaw comparison or mismatched VRM');
-        html=html.replace('<fieldset id="shadeControls">',`<fieldset id="jawControls">
-          <label><input id="jaw" type="checkbox">볼·턱선 보정 시안</label>
-          <label>보정량<input id="jawAmount" type="range" min="0" max="100" value="100"><output id="jawValue"></output></label>
-          <small>기본은 25e 원본입니다. 45°에서 턱끝 양쪽을 비교해 보세요.</small></fieldset>
-          <script type="application/json" id="jawData">${JSON.stringify(jaw.positions)}</script>
-          <fieldset id="shadeControls">`);
+        if(fit) {
+          html=html.replace('HEADSET　 /　28','HEADSET　 /　29')
+            .replace('헤어 셰이더</title>','볼과 턱선</title>').replace('헤어 셰이더</h1>','볼과 턱선</h1>')
+            .replace('<button id="artHair">',`<button data-angle="-32,0">−32°</button>
+              <button data-angle="80,0">80°</button><button data-angle="0,23">위 23°</button>
+              <button data-angle="0,-15">아래 15°</button><button data-angle="0,-30">아래 30°</button>
+              <button data-angle="32,-25">아래 사선</button>$&`)
+            .replace('<hr><fieldset id="controls"',`<fieldset id="jawControls" aria-label="얼굴선 버전">
+              <label><input type="radio" name="fit" value="25e">25e 원본</label>
+              <label><input type="radio" name="fit" value="28">28 곡면 정리</label>
+              <label><input type="radio" name="fit" value="29" checked>29 원화 맞춤</label>
+              <label>보정량<input id="jawAmount" type="range" min="0" max="100" value="100"><output id="jawValue"></output></label>
+              </fieldset>
+              <script type="application/json" id="jawData">${JSON.stringify({positions:jaw.positions,previous:jaw.previous,normals:jaw.normals})}</script>
+              $&`)
+            .replace('</style>',`#jawControls{justify-content:center}#jawControls label:has(:checked){color:#ffda99}
+              #jawControls input{accent-color:#ffcf83}#jawValue{min-width:5ch}</style>`);
+        } else {
+          html=html.replace('<fieldset id="shadeControls">',`<fieldset id="jawControls">
+            <label><input id="jaw" type="checkbox">볼·턱선 보정 시안</label>
+            <label>보정량<input id="jawAmount" type="range" min="0" max="100" value="100"><output id="jawValue"></output></label>
+            <small>기본은 25e 원본입니다. 45°에서 턱끝 양쪽을 비교해 보세요.</small></fieldset>
+            <script type="application/json" id="jawData">${JSON.stringify(jaw.positions)}</script>
+            <fieldset id="shadeControls">`);
+        }
       }
     }
   } else if(parent) {

@@ -11,35 +11,49 @@ import { bindHeadsetHair } from './headset-hair.js';
 const el=id=>document.getElementById(id);
 function bindJawPreview(vrm,redraw) {
   const data=JSON.parse(el('jawData').textContent);
+  const fit=!Array.isArray(data);
   const streams=new Map();
+  function register(attr,current,previous,normal=false) {
+    if(streams.has(attr)) return;
+    if(attr.isInterleavedBufferAttribute || attr.itemSize!==3) throw Error('Unexpected face stream');
+    const original=attr.array.slice();
+    function patch(rows,limit) {
+      if(!rows) return original;
+      const target=original.slice();
+      for(const [i,x,y,z] of rows) {
+        if(i>=attr.count || Math.hypot(x-attr.getX(i),y-attr.getY(i),z-attr.getZ(i))>limit)
+          throw Error('Jaw preview exceeds displacement limit');
+        target.set([x,y,z],3*i);
+      }
+      return target;
+    }
+    streams.set(attr,{original,28:patch(previous,.001201),29:patch(current,normal?2:.0026)});
+  }
   vrm.scene.traverse(obj=>{
     if(obj.morphTargetDictionary?.VertexViewOrbitPlus===undefined) return;
-    const attr=obj.geometry.attributes.position;
-    if(streams.has(attr)) return;
-    if(attr.isInterleavedBufferAttribute || attr.itemSize!==3) throw Error('Unexpected face positions');
-    const original=attr.array.slice(),target=original.slice();
-    for(const [i,x,y,z] of data) {
-      if(i>=attr.count || Math.hypot(x-attr.getX(i),y-attr.getY(i),z-attr.getZ(i))>.001201)
-        throw Error('Jaw preview exceeds displacement limit');
-      target.set([x,y,z],3*i);
-    }
-    streams.set(attr,{original,target});
+    const {position,normal}=obj.geometry.attributes;
+    register(position,data.positions,fit?data.previous:data);
+    if(fit) register(normal,data.normals,undefined,true);
   });
   if(!streams.size) throw Error('Missing jaw preview streams');
-  let last=0;
+  let last;
   el('jawControls').oninput=redraw;
   return ()=>{
     const amount=el('jawAmount');
-    amount.disabled=!el('jaw').checked;
+    const version=fit?el('jawControls').querySelector('input:checked').value:el('jaw').checked?'28':'25e';
+    amount.disabled=version==='25e';
     const weight=amount.disabled?0:amount.valueAsNumber/100;
     el('jawValue').textContent=amount.disabled?'25e':amount.value+'%';
-    if(last===weight) return;
-    for(const [attr,{original,target}] of streams) {
-      if(!weight) attr.array.set(original);
+    const key=version+'/'+weight;
+    if(last===key) return;
+    for(const [attr,variants] of streams) {
+      const {original}=variants,target=variants[version];
+      if(!weight || target===original) attr.array.set(original);
+      else if(weight===1) attr.array.set(target);
       else for(let i=0;i<original.length;i++) attr.array[i]=original[i]+weight*(target[i]-original[i]);
       attr.needsUpdate=true;
     }
-    last=weight;
+    last=key;
   };
 }
 
@@ -220,7 +234,7 @@ async function start() {
   const player=el('motionData')?reactionPlayer(vrm,render):null;
   const edge=el('edge')?bindEdge(vrm,scene,renderer,render):null;
   const hair=el('hair')?bindHeadsetHair(vrm,render):null;
-  const jaw=el('jaw')?bindJawPreview(vrm,render):null;
+  const jaw=el('jawData')?bindJawPreview(vrm,render):null;
   const referenceData=edge && JSON.parse(el('art').dataset.view);
   const artCamera=edge && camera.clone();
   let reference=false;

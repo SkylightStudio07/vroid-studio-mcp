@@ -180,6 +180,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   [Headset 28](docs/face-bridge.md#headset-hair-shader) adds a moving fringe highlight
   and ponytail shading in both previews. The web viewer can also compare a local
   jaw adjustment. The geometry report shows 25 views with neutral shading, depth and normals.
+  [Headset 29](docs/face-bridge.md#headset-multiview-fit) fits the visible cheek and jaw to the
+  original illustration with eight views limiting shape changes. It saves a separate VRM
+  and lets you switch between 25e, 28 and 29 at the same camera angle.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared
