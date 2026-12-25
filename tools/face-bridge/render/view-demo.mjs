@@ -9,7 +9,7 @@ const packages=['three',...readdirSync(local('node_modules/@pixiv'),{withFileTyp
   .filter(d=>d.isDirectory()&&d.name.startsWith('three-vrm')).map(d=>'@pixiv/'+d.name)];
 const notices=packages.map(name=>name+'\n'+readFileSync(local('node_modules/'+name+'/LICENSE'),'utf8')).join('\n');
 let html=readFileSync(local('view-demo.html'),'utf8');
-if (['--motion','--outline','--sdf'].includes(baseline)) {
+if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
   const bytes=readFileSync(model);
   const face=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
   if(face.meshes[0].extras.targetNames.slice(76).join()!=='SignatureClosed,SmirkClosed,TalkWarmClosed')
@@ -20,8 +20,8 @@ if (['--motion','--outline','--sdf'].includes(baseline)) {
   html=readFileSync(local('motion.html'),'utf8')
     .replace('<!--clips-->',resource('HeadsetReactions.json'))
     .replace('</main>',`<script type="text/plain" id="midface" data-prior="${texture}">${shader}</script></main>`);
-  if(baseline==='--outline' || baseline==='--sdf') {
-    if(parent || !['dbae4adc63ef214d2cbb997eeb15be8437d5c29accbd477bd9894fc2d990366a',
+  if(baseline!=='--motion') {
+    if((parent && baseline!=='--hair') || !['dbae4adc63ef214d2cbb997eeb15be8437d5c29accbd477bd9894fc2d990366a',
                    '5723d300b54f29d392a3c18af863cc3e36afc0e5d3c2f9282d7eb8eaeb0c5113']
       .includes(createHash('sha256').update(bytes).digest('hex'))) throw Error('Expected a single Headset 25e VRM');
     const lib=resource('VertexFaceEdge.cginc').replace(/float([234])/g,'vec$1');
@@ -45,7 +45,7 @@ if (['--motion','--outline','--sdf'].includes(baseline)) {
         ${controls}<button id="resetEdge">초기화</button></fieldset>
         <script type="text/plain" id="edgeShader">${lib}</script>
         <p>14°에서 볼 안쪽을 비교하세요. 코와 입술은 측면이나 입을 벌렸을 때 드러나는 경계만 조절합니다.</p><p>드래그로`);
-    if(baseline==='--sdf') {
+    if(baseline==='--sdf' || baseline==='--hair') {
       const sdf=resource('VertexFaceSdf.cginc').replace(/float([234])/g,'vec$1').replaceAll('lerp(','mix(');
       html=html.replaceAll('얼굴 외곽선</','얼굴 음영</').replace('HEADSET　 /　26','HEADSET　 /　27')
         .replace('<label>조명<input type="range" min="-100" max="100" value="45" id="lamp"></label>','')
@@ -61,6 +61,40 @@ if (['--motion','--outline','--sdf'].includes(baseline)) {
         .replace('14°에서 볼 안쪽을 비교하세요.','얼굴 음영을 끄면 같은 조명의 26차와 비교할 수 있어요.')
         .replace('</style>',`#shadeControls{margin-top:12px}#shadeControls input[type=range]{width:86px}
           #degrees{min-width:5ch}canvas{height:clamp(300px,calc(100dvh - 425px),850px)}</style>`);
+    }
+    if(baseline==='--hair') {
+      const hair=resource('VertexHeadsetHair.cginc').replace(/float([234])/g,'vec$1').replaceAll('lerp(','mix(');
+      html=html.replace('얼굴 음영</title>','헤어 셰이더</title>').replace('얼굴 음영</h1>','헤어 셰이더</h1>')
+        .replace('HEADSET　 /　27','HEADSET　 /　28')
+        .replace('<fieldset id="shadeControls">',`<fieldset id="hairControls">
+          <label><input type="checkbox" checked id="hair">28 · 헤어 셰이더</label>
+          <label>적용량<input type="range" id="pigment" min="0" max="100" value="95"></label>
+          <label>빛띠 폭<input type="range" id="band" min="10" max="105" value="49"><output id="bandValue"></output></label>
+          <label>광택<input type="range" id="shine" min="0" max="100" value="94"></label>
+          <button id="resetHair">헤어 초기화</button></fieldset>
+          <script type="text/plain" id="hairShader">${hair}</script>
+          <fieldset id="shadeControls">`)
+        .replace('얼굴 음영을 끄면 같은 조명의 26차와 비교할 수 있어요.','헤어 셰이더를 끄면 같은 조명의 27차와 비교할 수 있어요.')
+        .replace('<button id="art"', '<button data-angle="145,0">포니테일</button><button data-angle="180,0">후면</button><button id="artHair">원화 헤어</button><button id="art"')
+        .replace('</style>',`#hairControls{margin-top:12px}#hairControls input{max-width:90px}
+          #bandValue{min-width:7ch}#controls{gap:6px}#controls button{padding:7px 9px}
+          #jawControls{margin-top:12px}#jawControls small{color:#b7b9c9}
+          canvas{height:clamp(300px,calc(100dvh - 475px),850px)}</style>`);
+      if(parent) {
+        const jaw=JSON.parse(readFileSync(parent,'utf8'));
+        const count=face.accessors[face.meshes[0].primitives[2].attributes.POSITION].count;
+        if(jaw.sha256!==createHash('sha256').update(bytes).digest('hex') ||
+           !Array.isArray(jaw.positions) || !jaw.positions.length ||
+           jaw.positions.some(v=>!Array.isArray(v) || v.length!==4 || !v.every(Number.isFinite) ||
+             !Number.isInteger(v[0]) || v[0]<0 || v[0]>=count))
+          throw Error('Invalid jaw comparison or mismatched VRM');
+        html=html.replace('<fieldset id="shadeControls">',`<fieldset id="jawControls">
+          <label><input id="jaw" type="checkbox">볼·턱선 보정 시안</label>
+          <label>보정량<input id="jawAmount" type="range" min="0" max="100" value="100"><output id="jawValue"></output></label>
+          <small>기본은 25e 원본입니다. 45°에서 턱끝 양쪽을 비교해 보세요.</small></fieldset>
+          <script type="application/json" id="jawData">${JSON.stringify(jaw.positions)}</script>
+          <fieldset id="shadeControls">`);
+      }
     }
   } else if(parent) {
     const old=readFileSync(parent);

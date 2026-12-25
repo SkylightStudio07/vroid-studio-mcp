@@ -177,6 +177,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   adjustable face outlines in the web viewer and Unity's built-in forward renderer.
   [Headset 27](docs/face-bridge.md#headset-face-sdf) adds directional face shading with
   adjustable strength and softness in both previews. The VRM stays unchanged.
+  [Headset 28](docs/face-bridge.md#headset-hair-shader) adds a moving fringe highlight
+  and ponytail shading in both previews. The web viewer can also compare a local
+  jaw adjustment. The geometry report shows 25 views with neutral shading, depth and normals.
 - **Experimental eye makeup** — explicit alpha replacement can change eyeliner opacity and
   silhouette, with exact RGBA backup/restore. Stock eyeliner, eyelash and FacePaint eyeshadow
   edits, visible render changes and save/reopen are verified. FacePaint assets can be prepared

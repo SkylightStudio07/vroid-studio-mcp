@@ -396,6 +396,66 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset hair shader
+
+Stage 28 adds hair controls to the [stage 27 setup](#headset-face-sdf). The shared
+`VertexHeadsetHair.cginc` computes a highlight arc relative to the eyes and head.
+Projection onto the view's horizontal axis shapes the arc across locks. The
+source UV strips break up the reflection within each lock. The effect fades
+toward the headphones. The ponytail uses a separate reflection along its UVs.
+Only the eleven matching fringe, crown and ponytail submeshes participate.
+Keep the 25e VRMs and the selected model unchanged.
+
+Use the [stage 26 dependencies](#headset-face-outline), Node 22 and a fresh
+review directory. Use the same model for every command.
+
+```sh
+python tools/face-bridge/headset_jaw_preview.py Portable/Portrait.vrm review/Jaw.json
+node tools/face-bridge/render/view-demo.mjs Portable/Portrait.vrm review/Live.html --hair review/Jaw.json
+node tools/face-bridge/render/check-hair.mjs review/Live.html review
+node tools/face-bridge/render/jaw-form.mjs Portable/Portrait.vrm review/Jaw.json review/Form
+```
+
+For hair alone, omit the first and last commands and the JSON argument to
+`--hair`. The Chrome check compares three identical frames per state, verifies
+the controls and restoration, and captures the full hairstyle and original crop.
+The wider reference window covers a 270 px square starting at (370, 40) in
+the original illustration. Zoom out to inspect the full length of the tail.
+
+For the Unity 25e model, add `VertexHeadsetHair` with the same single built-in
+Forward camera and directional light as the face components. Its defaults are
+0.95 strength, 4.9 mm half-width and 0.94 shine. The depth-equal pass uses
+the original opaque submeshes. A zero weight detaches its command buffer.
+Use the stage 26 QA project, copy `HairCheck.cs` alongside `PortraitCheck.cs`
+and run `-batchmode -force-d3d11 -quit -executeMethod HairCheck.Run`. Inspect
+`HAIR_SUCCESS` and 18 pairs in `HairResults`. This checks the editor path.
+URP, HDRP and XR are outside the supported setup.
+
+### Optional jaw comparison
+
+The web comparison starts with the original positions. The Python builder
+fits local quadratic patches on the skin in two passes, with a 1.2 mm total
+displacement cap. It checks triangle orientation in neutral and each individual
+morph. The preview only changes base positions in browser memory. It preserves
+the authored shading normals and morph deltas. The adjustment is absent from
+the Unity component and both VRMs. Check combinations of expressions and
+view corrections separately before considering a permanent sculpt.
+
+`neutralTurnRmsDeg` samples the projected neutral skin edge at 1 mm intervals
+and measures the RMS change of direction of 3 mm chords, omitting the ends.
+Each yaw lists the original pair of left and right values followed by the
+adjusted pair. This quantifies local turns, including intentional curvature.
+It does not measure likeness.
+
+`jaw-form.mjs` renders the neutral face skin in isolation from −90° to 90°
+in 7.5° steps. Each sheet shows the original above the candidate. The columns
+show gray diffuse lighting, camera depth (brighter is nearer, fixed −55 to
+110 mm range) and recomputed camera-space vertex normals encoded as RGB.
+The renders omit hair, face textures, view corrections and outline strokes.
+Use them to distinguish shape from ink and lighting, then inspect the same
+area with the production materials. Generated views of unseen surfaces are
+design hypotheses and should be kept separate from mesh measurements.
+
 ## Headset face SDF
 
 Stage 27 uses the same two Headset 25e files and [stage 26 silhouette](#headset-face-outline).

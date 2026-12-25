@@ -6,8 +6,43 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin } from '@pixiv/three-vrm';
 import { bindViewFit } from './view-fit.mjs';
 import { bindEdge } from './face-edge.js';
+import { bindHeadsetHair } from './headset-hair.js';
 
 const el=id=>document.getElementById(id);
+function bindJawPreview(vrm,redraw) {
+  const data=JSON.parse(el('jawData').textContent);
+  const streams=new Map();
+  vrm.scene.traverse(obj=>{
+    if(obj.morphTargetDictionary?.VertexViewOrbitPlus===undefined) return;
+    const attr=obj.geometry.attributes.position;
+    if(streams.has(attr)) return;
+    if(attr.isInterleavedBufferAttribute || attr.itemSize!==3) throw Error('Unexpected face positions');
+    const original=attr.array.slice(),target=original.slice();
+    for(const [i,x,y,z] of data) {
+      if(i>=attr.count || Math.hypot(x-attr.getX(i),y-attr.getY(i),z-attr.getZ(i))>.001201)
+        throw Error('Jaw preview exceeds displacement limit');
+      target.set([x,y,z],3*i);
+    }
+    streams.set(attr,{original,target});
+  });
+  if(!streams.size) throw Error('Missing jaw preview streams');
+  let last=0;
+  el('jawControls').oninput=redraw;
+  return ()=>{
+    const amount=el('jawAmount');
+    amount.disabled=!el('jaw').checked;
+    const weight=amount.disabled?0:amount.valueAsNumber/100;
+    el('jawValue').textContent=amount.disabled?'25e':amount.value+'%';
+    if(last===weight) return;
+    for(const [attr,{original,target}] of streams) {
+      if(!weight) attr.array.set(original);
+      else for(let i=0;i<original.length;i++) attr.array[i]=original[i]+weight*(target[i]-original[i]);
+      attr.needsUpdate=true;
+    }
+    last=weight;
+  };
+}
+
 async function midface(vrm,parser,geometry) {
   const source=el('midface');
   const previous=await parser.getDependency('texture',Number(source.dataset.prior));
@@ -184,13 +219,16 @@ async function start() {
   orbit.target.set(0,1.487,.042);
   const player=el('motionData')?reactionPlayer(vrm,render):null;
   const edge=el('edge')?bindEdge(vrm,scene,renderer,render):null;
+  const hair=el('hair')?bindHeadsetHair(vrm,render):null;
+  const jaw=el('jaw')?bindJawPreview(vrm,render):null;
   const referenceData=edge && JSON.parse(el('art').dataset.view);
   const artCamera=edge && camera.clone();
   let reference=false;
   function render(){
     let view=camera;
     if(reference) {
-      const [focus,[yaw,pitch,,,scale,cx,cy,,roll],[w,h]]=referenceData;
+      const [focus,[yaw,pitch,,,scale,fx,fy,,roll],size]=referenceData;
+      const [w,h,cx,cy]=reference==='hair'?[1350,1350,fx+200,fy+400]:[...size,fx,fy];
       const ratio=camera.right/camera.top,half=Math.max(h,w/ratio)*.5;
       const x=w*.5-cx,y=cy-h*.5;
       view=artCamera;
@@ -228,13 +266,16 @@ async function start() {
     else fit.release();
     el('angle').textContent=reference?'원화 구도 · 16°':Math.round(orbit.getAzimuthalAngle()*180/Math.PI)+'°  /  '+
       Math.round(90-orbit.getPolarAngle()*180/Math.PI)+'°';
+    jaw?.();
+    hair?.(view,sun);
     edge?.(view);
     renderer.render(scene,view);
   }
   function place(yaw,pitch){
     reference=false;
+    if(hair) orbit.target.y=yaw===145?1.22:yaw===180?1.43:1.526;
     camera.position.setFromSphericalCoords(2,(90-pitch)*Math.PI/180,yaw*Math.PI/180).add(orbit.target);
-    camera.zoom=1;
+    camera.zoom=hair?(yaw===145?.30:yaw===180?.49:.81):1;
     camera.updateProjectionMatrix();
     orbit.update();
     render();
@@ -260,6 +301,7 @@ async function start() {
   new ResizeObserver(resize).observe(el('canvas'));
   orbit.addEventListener('change',()=>{reference=false;render()});
   if(edge) el('art').onclick=()=>{reference=true;render()};
+  if(hair) el('artHair').onclick=()=>{reference='hair';render()};
   for (const e of document.querySelectorAll('button[data-angle]'))
     e.onclick=()=>place(...e.dataset.angle.split(',').map(Number));
   for(const id of ['gaze','active','face','blend']) if(el(id)) el(id).oninput=render;
