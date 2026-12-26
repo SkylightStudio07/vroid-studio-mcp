@@ -183,6 +183,8 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   [Headset 29](docs/face-bridge.md#headset-multiview-fit) fits the visible cheek and jaw to the
   original illustration with eight views limiting shape changes. It saves a separate VRM
   and lets you switch between 25e, 28 and 29 at the same camera angle.
+  [Headset 32](docs/face-bridge.md#headset-eyelid-shading) adds adjustable lid shadows,
+  sclera tint and lash detail to the web viewer and Unity. It keeps the stage 31 irises.
   [Headset 31](docs/face-bridge.md#headset-iris-lighting) adds gold irises with a dark rim
   and small moving reflections in the web viewer and Unity. The VRM retains the stage 30 eyes.
   [Headset 30](docs/face-bridge.md#headset-vertical-view-correction) softens the chin tip from

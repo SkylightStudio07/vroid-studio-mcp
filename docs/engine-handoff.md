@@ -55,6 +55,23 @@ pitch. The mixer writes inputs before UniVRM processes expressions. UniVRM's cli
 and binary rules still apply, and a clip can contain mouth or lid morphs. Avoid driving
 the same channels with another controller. Disabling restores previously owned inputs.
 
+### Headset eyelid shading
+
+For [Headset 32](face-bridge.md#headset-eyelid-shading), keep the stage 31
+setup below. Enable **Headset Lids** on the existing `VertexCelLighting`
+component. It composites the corner and lower lid tint onto its skin target.
+It also takes ownership of the sclera and eyeliner texture slots and reuses
+two render textures until their inputs change. Keep other property-block
+writers off those slots. The option defaults to off. Turn it off to return
+to the stage 31 setup. The separate iris component keeps control of gaze
+reflections. These UV functions are specific to the Headset portrait.
+
+Use the same QA project and files as stage 31. Run Unity with
+`-batchmode -force-d3d11 -quit -executeMethod HeadsetIrisCheck.RunLids`.
+Look for `HEADSETLIDS_SUCCESS` and 16 pairs in `LidResults`. The checks include
+eyeliner transparency, independent slider effects, reuse after blinking and
+exact restoration. Review the visible lines as well as the test results.
+
 ### Headset iris lighting
 
 For [Headset 31](face-bridge.md#headset-iris-lighting), keep the Unity stage 30

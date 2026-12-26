@@ -10,32 +10,39 @@ public static class HeadsetIrisCheck
     public static void Run()
     {
         Directory.CreateDirectory("IrisResults");
-        Batch(Compare,"HEADSETIRIS","Assets/MotionQA",1);
+        Batch((path,camera)=>Compare(path,camera,false),"HEADSETIRIS","Assets/MotionQA",1);
     }
 
-    static void Compare(string path, Camera camera)
+    public static void RunLids()
+    {
+        Directory.CreateDirectory("LidResults");
+        Batch((path,camera)=>Compare(path,camera,true),"HEADSETLIDS","Assets/MotionQA",1);
+    }
+
+    static void Compare(string path, Camera camera, bool lids)
     {
         path=path.Replace('\\','/');
         if (!AssetDatabase.LoadAssetAtPath<GameObject>(path))
             AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
-        Capture(path,camera,0,0,0,24,0,"Warmup");
-        Capture(path,camera,0,0,0,24,0,"Front");
-        Capture(path,camera,32,0,0,24,0,"Turn");
-        Capture(path,camera,0,23,0,24,0,"High");
-        Capture(path,camera,0,-30,0,24,0,"Low");
-        Capture(path,camera,0,0,-6,24,0,"Left");
-        Capture(path,camera,0,0,6,24,0,"Right");
-        Capture(path,camera,0,0,0,-78,0,"West");
-        Capture(path,camera,0,0,0,78,0,"East");
-        Capture(path,camera,0,0,0,140,0,"Backlit");
-        Capture(path,camera,0,0,0,24,52,"Half");
-        Capture(path,camera,0,0,0,24,100,"Closed");
-        Capture(path,camera,32,0,0,24,100,"ClosedTurn");
+        Capture(lids,path,camera,0,0,0,24,0,"Warmup");
+        Capture(lids,path,camera,0,0,0,24,0,"Front");
+        Capture(lids,path,camera,32,0,0,24,0,"Turn");
+        if (lids) Capture(true,path,camera,-32,0,0,24,0,"Other");
+        Capture(lids,path,camera,0,23,0,24,0,"High");
+        Capture(lids,path,camera,0,-30,0,24,0,"Low");
+        Capture(lids,path,camera,0,0,-6,24,0,"Left");
+        Capture(lids,path,camera,0,0,6,24,0,"Right");
+        Capture(lids,path,camera,0,0,0,-78,0,"West");
+        Capture(lids,path,camera,0,0,0,78,0,"East");
+        Capture(lids,path,camera,0,0,0,140,0,"Backlit");
+        Capture(lids,path,camera,0,0,0,24,52,"Half");
+        Capture(lids,path,camera,0,0,0,24,100,"Closed");
+        Capture(lids,path,camera,32,0,0,24,100,"ClosedTurn");
         foreach(var expression in new[]{"Signature","Smirk","TalkWarm"})
-            Capture(path,camera,0,0,6,24,100,expression+"Closed");
+            Capture(lids,path,camera,0,0,6,24,100,expression+"Closed");
     }
 
-    static void Capture(string path, Camera camera, int yaw, int pitch, int gaze, int angle, int blink, string label)
+    static void Capture(bool lids, string path, Camera camera, int yaw, int pitch, int gaze, int angle, int blink, string label)
     {
         // Avoid reusing a previous pose's skinning buffer in one editor tick.
         var avatar=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
@@ -73,13 +80,50 @@ public static class HeadsetIrisCheck
             ink.Apply(camera,key);
             hair.Apply(camera,key);
             camera.Render();
-            var before=Stable(camera);
+            var originalEyes=Stable(camera);
             iris.Apply(camera,key);
             var atlas=iris.IrisTexture;
             Check(atlas && atlas.width==2048 && atlas.height==1024,"Headset atlas");
+            var before=originalEyes;
+            if (lids) {
+                before=Stable(camera);
+                cel.headsetLids=true;
+                cel.Apply(key,camera);
+            }
             var after=Stable(camera);
             Check(before.SequenceEqual(after)==(blink==100),"iris visibility "+label);
-            if(label=="Front") {
+            if(lids && label=="Front") {
+                var slot=System.Array.FindIndex(face.sharedMaterials,m=>m.name.Contains("_FaceEyeline_"));
+                var block=new MaterialPropertyBlock();
+                face.GetPropertyBlock(block,slot);
+                var lines=(RenderTexture)block.GetTexture("_MainTex");
+                Check(lines && lines.width==2048 && lines.height==512,"line atlas");
+                var probe=new Texture2D(2048,512,TextureFormat.RGBA32,false);
+                try {
+                    probe.LoadImage(Read(lines));
+                    Check(probe.GetPixel(1420,512-77).a<.03f && probe.GetPixel(1420,512-168).a>.95f,
+                        "lash gap and band coverage");
+                } finally { Object.DestroyImmediate(probe); }
+                foreach(var control in new[]{"lidShadow","lashInk","innerTip","lidFold","scleraTint"}) {
+                    var field=typeof(VertexCelLighting).GetField(control);
+                    var value=field.GetValue(cel);
+                    field.SetValue(cel,0f);
+                    cel.Apply(key,camera);
+                    Check(!after.SequenceEqual(Stable(camera)),control);
+                    field.SetValue(cel,value);
+                }
+                cel.Apply(key,camera);
+                Check(after.SequenceEqual(Stable(camera)),"lid controls reset");
+                int index=face.sharedMesh.GetBlendShapeIndex("Fcl_EYE_Close");
+                face.SetBlendShapeWeight(index,100);
+                cel.Apply(key,camera);
+                face.GetPropertyBlock(block,slot);
+                Check(block.GetTexture("_MainTex")!=lines,"closed lid slot");
+                face.SetBlendShapeWeight(index,0);
+                cel.Apply(key,camera);
+                face.GetPropertyBlock(block,slot);
+                Check(block.GetTexture("_MainTex")==lines && after.SequenceEqual(Stable(camera)),"reopen");
+            } else if(label=="Front") {
                 iris.Apply(camera,key);
                 Check(atlas==iris.IrisTexture,"reuse");
                 iris.gloss=0;
@@ -90,11 +134,17 @@ public static class HeadsetIrisCheck
                 Check(after.SequenceEqual(Stable(camera)),"gloss reset");
             }
             if(label!="Warmup") {
-                File.WriteAllBytes($"IrisResults/Before{label}.png",before);
-                File.WriteAllBytes($"IrisResults/After{label}.png",after);
+                var folder=lids?"LidResults":"IrisResults";
+                File.WriteAllBytes($"{folder}/Before{label}.png",before);
+                File.WriteAllBytes($"{folder}/After{label}.png",after);
+            }
+            if (lids) {
+                cel.headsetLids=false;
+                cel.Apply(key,camera);
+                Check(before.SequenceEqual(Stable(camera)),"lid restore "+label);
             }
             iris.Release();
-            Check(!iris.IrisTexture && before.SequenceEqual(Stable(camera)),"iris restore "+label);
+            Check(!iris.IrisTexture && originalEyes.SequenceEqual(Stable(camera)),"iris restore "+label);
             hair.Release();
             ink.Release();
             fit.Release();

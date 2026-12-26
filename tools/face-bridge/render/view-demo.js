@@ -8,6 +8,7 @@ import { bindViewFit } from './view-fit.mjs';
 import { bindEdge } from './face-edge.js';
 import { bindHeadsetHair } from './headset-hair.js';
 import { bindHeadsetIris } from './headset-iris.js';
+import { bindHeadsetLids } from './headset-lids.js';
 
 const el=id=>document.getElementById(id);
 function bindJawPreview(vrm,redraw) {
@@ -235,7 +236,8 @@ async function start() {
   const player=el('motionData')?reactionPlayer(vrm,render):null;
   const edge=el('edge')?bindEdge(vrm,scene,renderer,render):null;
   const hair=el('hair')?bindHeadsetHair(vrm,render):null;
-  const iris=el('iris')?bindHeadsetIris(vrm,render):null;
+  const lids=el('lids')?bindHeadsetLids(vrm,render):null;
+  const iris=el('iris')?bindHeadsetIris(vrm,render,lids):null;
   const jaw=el('jawData')?bindJawPreview(vrm,render):null;
   const referenceData=edge && JSON.parse(el('art').dataset.view);
   const artCamera=edge && camera.clone();

@@ -396,6 +396,32 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset eyelid shading
+
+Stage 32 builds on [Headset 31](#headset-iris-lighting). Use the same verified
+stage 30 VRM and a new output directory. The viewer embeds the shader source
+and uses the existing skin, sclera and eyeliner UVs.
+
+```sh
+node tools/face-bridge/render/view-demo.mjs Portable/Portrait.vrm review/Live.html --lids
+node tools/face-bridge/render/check-headset-iris.mjs review/Live.html review --lids
+```
+
+The stage 32 switch compares against 31 with the same pose, light and gaze.
+The iris switch is independent. Tune the upper shadow, sclera tint, lash ink,
+fold and inner corner separately. The descending tip lives on the skin atlas.
+Its adjustment fades early in the blink to avoid smearing the tip. The crease
+and asymmetric lower lash follow the deforming eyeliner ribbon. The cast
+shadow is an approximation in sclera UV space driven by head-local key
+direction. It follows the moving surface without ray casting. Full closure
+restores the original colors. The aperture, iris shader, bone rotations and
+VRM files remain unchanged. A geometric gap or extreme gaze clipping still
+requires a separate mesh and pose review.
+
+The web check also captures both obliques and four blink weights. Inspect
+the tiny lash on screen right and the transition from the outer wing into
+the lower lid. See [Unity setup](engine-handoff.md#headset-eyelid-shading).
+
 ## Headset iris lighting
 
 Stage 31 adds a runtime iris shader to [Headset 30](#headset-vertical-view-correction).

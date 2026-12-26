@@ -1,7 +1,7 @@
 import * as T from 'three';
 
 const el=id=>document.getElementById(id);
-export function bindHeadsetIris(vrm,redraw) {
+export function bindHeadsetIris(vrm,redraw,updateLids) {
   const head=vrm.humanoid.getRawBoneNode('head');
   const eyes=['rightEye','leftEye'].map(k=>vrm.humanoid.getRawBoneNode(k));
   const [material,...extra]=vrm.materials.filter(m=>!m.isOutline && m.name.includes('_EyeIris_00_EYE'));
@@ -60,7 +60,7 @@ export function bindHeadsetIris(vrm,redraw) {
   };
   return (camera,sun)=>{
     active.value=el('iris').checked;
-    if(!active.value) return;
+    if(!active.value && !updateLids) return;
     const travel=el('glide').valueAsNumber/100;
     for(const [i,eye] of eyes.entries()) {
       eye.getWorldQuaternion(inv).invert();
@@ -77,5 +77,6 @@ export function bindHeadsetIris(vrm,redraw) {
     const common=weight('Fcl_EYE_Close')+weight('SignatureClosed')+weight('SmirkClosed')+weight('TalkWarmClosed');
     lids.set(clamp(common+weight('Fcl_EYE_Close_R')+weight('WinkRight'),0,1),
              clamp(common+weight('Fcl_EYE_Close_L')+weight('WinkLeft'),0,1));
+    updateLids?.(lids,key);
   };
 }

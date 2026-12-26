@@ -17,6 +17,8 @@ namespace Skylight.VroidRuntime
         [Range(0, 1)] public float rimStrength = .52f;
         [Range(0, 1)] public float sdfStrength;
         [Range(.005f, .08f)] public float sdfSoftness = .021f;
+        public bool headsetLids;
+        [Range(0,1)] public float lidShadow = .95f, scleraTint = .95f, lashInk = .90f, lidFold = .95f, innerTip = .90f;
         public RenderTexture FaceTexture => skin;
 
         sealed class Slot
@@ -24,10 +26,16 @@ namespace Skylight.VroidRuntime
             public SkinnedMeshRenderer mesh;
             public int index;
             public MaterialPropertyBlock saved, current;
+            public Texture source;
+            public Vector4 state, settings;
+            public bool painted;
         }
 
         readonly List<Slot> hair = new();
         Slot face;
+        Slot sclera, lashes;
+        RenderTexture whiteMap, lineMap;
+        int blink, winkL, winkR, closeL, closeR, signature, smirk, talk;
         MaterialPropertyBlock sdfBlock;
         Color shade, lit;
         Transform head, leftEye, rightEye;
@@ -44,6 +52,91 @@ namespace Skylight.VroidRuntime
             return slot;
         }
 
+        void BindLids()
+        {
+            var mesh=face.mesh;
+            var shape=mesh.sharedMesh;
+            var materials=mesh.sharedMaterials;
+            int white=-1, ink=-1;
+            for(int i=0;i<materials.Length;i++) {
+                var m=materials[i];
+                if (!m) continue;
+                if (m.name.StartsWith("N00_000_00_EyeWhite_00_EYE",StringComparison.Ordinal)) white=i;
+                if (m.name.StartsWith("N00_000_00_FaceEyeline_00_FACE",StringComparison.Ordinal)) ink=i;
+            }
+            bool Valid(int index,int width) => index>=0 && materials[index].HasProperty("_ShadeTex") &&
+                materials[index].mainTexture && materials[index].mainTexture.width==width &&
+                materials[index].mainTexture.height==512;
+            blink=shape.GetBlendShapeIndex("Fcl_EYE_Close");
+            closeR=shape.GetBlendShapeIndex("Fcl_EYE_Close_R");
+            closeL=shape.GetBlendShapeIndex("Fcl_EYE_Close_L");
+            winkR=shape.GetBlendShapeIndex("WinkRight");
+            winkL=shape.GetBlendShapeIndex("WinkLeft");
+            signature=shape.GetBlendShapeIndex("SignatureClosed");
+            smirk=shape.GetBlendShapeIndex("SmirkClosed");
+            talk=shape.GetBlendShapeIndex("TalkWarmClosed");
+            if (!Valid(white,1024) || !Valid(ink,2048) || sdfBlock==null || blink<0 ||
+                signature<0 || smirk<0 || talk<0 || shape.GetBlendShapeIndex("VertexViewHigh")<0)
+                throw new InvalidOperationException("Expected the Headset portrait and its paired eye maps");
+            sclera=Capture(mesh,white);
+            lashes=Capture(mesh,ink);
+            sclera.source=materials[white].mainTexture;
+            lashes.source=materials[ink].mainTexture;
+            whiteMap=Target(1024,RenderTextureFormat.ARGB32,"Vertex sclera",512);
+            lineMap=Target(2048,RenderTextureFormat.ARGB32,"Vertex lashes",512);
+        }
+
+        void ProjectLids(Vector3 light)
+        {
+            projector.SetFloat("_LidOn",0);
+            if (!headsetLids) {
+                if (sclera!=null) ReleaseLids();
+                return;
+            }
+            if (sclera==null) BindLids();
+            float Weight(int i) => i<0 ? 0 : Mathf.Clamp01(face.mesh.GetBlendShapeWeight(i)*.01f);
+            float common=Weight(blink)+Weight(signature)+Weight(smirk)+Weight(talk);
+            float r=Mathf.Clamp01(common+Weight(closeR)+Weight(winkR));
+            float l=Mathf.Clamp01(common+Weight(closeL)+Weight(winkL));
+            if (Mathf.Min(l,r)>=.985f) {
+                Restore(sclera);
+                Restore(lashes);
+                return;
+            }
+            projector.SetFloat("_LidOn",1);
+            var state=new Vector4(r,l,-light.x,light.y);
+            projector.SetVector("_LidState",state);
+            projector.SetVector("_LidWeight",new Vector4(lidShadow,scleraTint,lashInk,lidFold));
+            projector.SetFloat("_LidTip",innerTip);
+            projector.SetTexture("_WhiteSource",sclera.source);
+            projector.SetTexture("_LineSource",lashes.source);
+            ProjectSlot(sclera,whiteMap,4,state,new Vector4(lidShadow,scleraTint,0,0));
+            ProjectSlot(lashes,lineMap,5,new Vector4(r,l,0,0),new Vector4(lashInk,lidFold,0,0));
+        }
+
+        void ProjectSlot(Slot slot,RenderTexture map,int pass,Vector4 state,Vector4 settings)
+        {
+            if (!slot.painted || state!=slot.state || settings!=slot.settings || !map.IsCreated()) {
+                commands.Blit(slot.source,map,projector,pass);
+                slot.painted=true;
+                slot.state=state;
+                slot.settings=settings;
+            }
+            slot.current.SetTexture("_MainTex",map);
+            slot.current.SetTexture("_ShadeTex",map);
+            slot.mesh.SetPropertyBlock(slot.current,slot.index);
+        }
+
+        void ReleaseLids()
+        {
+            Restore(sclera);
+            Restore(lashes);
+            sclera=lashes=null;
+            DisposeObject(whiteMap);
+            DisposeObject(lineMap);
+            whiteMap=lineMap=null;
+        }
+
         static bool IsFringe(string n) =>
             n.StartsWith("FaceBridge_02_Rose_Fringe", StringComparison.Ordinal) ||
             n.StartsWith("FaceBridge_03_Left_Curtain", StringComparison.Ordinal) ||
@@ -54,10 +147,11 @@ namespace Skylight.VroidRuntime
             n.StartsWith("FaceBridge_03_Temple_Curls", StringComparison.Ordinal) ||
             n.StartsWith("FaceBridge_04_Locks_Over_Cups", StringComparison.Ordinal);
 
-        static RenderTexture Target(int side, RenderTextureFormat format, string label)
+        static RenderTexture Target(int side, RenderTextureFormat format, string label, int height=0)
         {
-            var rt = new RenderTexture(side, side, 0, format) {
-                name = label, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave
+            var rt = new RenderTexture(side, height==0 ? side : height, 0, format) {
+                name = label, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave,
+                useMipMap=height>0, autoGenerateMips=height>0
             };
             if (!rt.Create()) {
                 DisposeObject(rt);
@@ -169,8 +263,10 @@ namespace Skylight.VroidRuntime
             }
             var block = face.current;
             projector.SetFloat("_SdfStrength", sdf);
-            if (sdf > 0) {
-                var local = head.InverseTransformDirection(z);
+            var local = head.InverseTransformDirection(z);
+            try { ProjectLids(local); }
+            catch { ReleaseLids(); throw; }
+            if (sdf > 0 || headsetLids) {
                 projector.SetVector("_SdfKey", new Vector4(-local.x, local.y, local.z, Mathf.Clamp(sdfSoftness,.005f,.08f)));
                 projector.SetTexture("_SkinSource", main);
                 commands.Blit(main, skin, projector, 3);
@@ -215,6 +311,7 @@ namespace Skylight.VroidRuntime
 
         public void Release()
         {
+            ReleaseLids();
             Restore(face);
             foreach (var h in hair) Restore(h);
             hair.Clear();

@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync,writeFileSync,readdirSync } from 'node:fs';
 const [model,destination,mode,parent]=process.argv.slice(2);
 const tilt=mode==='--tilt';
-const iris=mode==='--iris';
+const lids=mode==='--lids';
+const iris=mode==='--iris' || lids;
 const baseline=tilt || iris?'--hair':mode;
 const local=path=>fileURLToPath(new URL(path,import.meta.url));
 const code=buildSync({entryPoints:[local('view-demo.js')],bundle:true,write:false,minify:true}).outputFiles[0].text;
@@ -135,6 +136,22 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
           .replace('</style>',`#irisControls{margin-top:12px}#irisControls label:first-child{color:#ffdb93}
             #irisControls input{max-width:96px}#irisControls output{min-width:4ch;text-align:right}
             #irisControls div{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%}</style>`);
+        if(lids) {
+          const shader=resource('VertexHeadsetLids.cginc').replace(/float([234])/g,'vec$1').replaceAll('lerp(','mix(');
+          html=html.replace('HEADSET　 /　31','HEADSET　 /　32')
+            .replace('<button data-angle="0,23">','<button data-angle="-32,0">사선 −32°</button>$&')
+            .replace('금빛 홍채</title>','눈가 음영</title>').replace('금빛 홍채</h1>','눈가 음영</h1>')
+            .replace('<fieldset id="irisControls">',`<fieldset id="lidControls">
+              <label><input type="checkbox" id="lids" checked>32 · 눈가 음영</label>
+              ${slider('cast','윗눈꺼풀 그림자',0,100,95)}${slider('tint','흰자 색감',0,100,95)}
+              ${slider('lash','속눈썹',0,100,90)}${slider('fold','눈가 피부',0,100,95)}
+              ${slider('tip','눈앞머리',0,100,90)}<button id="resetLids">눈가 초기화</button>
+              </fieldset><script type="text/plain" id="lidShader">${shader}</script>$&`)
+            .replace('금빛 홍채를 끄면 같은 시선과 조명에서 30차 눈동자를 볼 수 있어요.',
+              '눈가 음영을 끄면 같은 시선과 조명에서 31차와 비교할 수 있어요.')
+            .replace('</style>',`#lidControls{margin-top:12px}#lidControls label:first-child{color:#ffdb93}
+              #lidControls input{max-width:80px}#lidControls output{min-width:4ch;text-align:right}</style>`);
+        }
       } else if(tilt) {
         html=html.replace('HEADSET　 /　28','HEADSET　 /　30')
           .replace('헤어 셰이더</title>','위아래 턱선</title>').replace('헤어 셰이더</h1>','위아래 턱선</h1>')

@@ -6,6 +6,9 @@ Shader "Hidden/Skylight/VertexFringe"
         CGINCLUDE
         #include "UnityCG.cginc"
         #include "VertexFaceSdf.cginc"
+        #include "VertexHeadsetLids.cginc"
+        float4 _LidState, _LidWeight;
+        float _LidTip, _LidOn;
         float4 _SdfKey;
         float _SdfStrength;
         float3 shadePigment(float2 uv, float3 original) {
@@ -128,7 +131,66 @@ Shader "Hidden/Skylight/VertexFringe"
             sampler2D _SkinSource;
             float4 sdfFragment(v2f_img i) : SV_Target {
                 float4 original = tex2D(_SkinSource,i.uv);
-                return float4(shadePigment(i.uv,original.rgb),original.a);
+                float3 lit = shadePigment(i.uv,original.rgb);
+                if (_LidOn>0.) {
+                    float2 uv=float2(i.uv.x,1.-i.uv.y);
+                    float blink=uv.x<.5 ? _LidState.x : _LidState.y;
+                    float3 c=lit;
+                    #ifndef UNITY_COLORSPACE_GAMMA
+                    c=LinearToGammaSpace(c);
+                    #endif
+                    float3 ink=headsetLidSkin(uv,c,blink,_LidTip,_LidWeight.w);
+                    #ifndef UNITY_COLORSPACE_GAMMA
+                    lit+=GammaToLinearSpace(ink)-GammaToLinearSpace(c);
+                    #else
+                    lit=ink;
+                    #endif
+                }
+                return float4(lit,original.a);
+            }
+            ENDCG
+        }
+        Pass
+        {
+            CGPROGRAM
+            #pragma target 3.5
+            #pragma vertex vert_img
+            #pragma fragment eyeFragment
+            sampler2D _WhiteSource;
+            float4 eyeFragment(v2f_img i) : SV_Target {
+                float4 c=tex2D(_WhiteSource,i.uv);
+                float2 uv=float2(i.uv.x,1.-i.uv.y);
+                float blink=uv.x<.5 ? _LidState.x : _LidState.y;
+                #ifndef UNITY_COLORSPACE_GAMMA
+                c.rgb=LinearToGammaSpace(c.rgb);
+                #endif
+                c.rgb=headsetWhite(uv,c.rgb,blink,_LidState.zw,_LidWeight.xy);
+                #ifndef UNITY_COLORSPACE_GAMMA
+                c.rgb=GammaToLinearSpace(c.rgb);
+                #endif
+                return c;
+            }
+            ENDCG
+        }
+        Pass
+        {
+            CGPROGRAM
+            #pragma target 3.5
+            #pragma vertex vert_img
+            #pragma fragment lineFragment
+            sampler2D _LineSource;
+            float4 lineFragment(v2f_img i) : SV_Target {
+                float4 c=tex2D(_LineSource,i.uv);
+                float2 uv=float2(i.uv.x,1.-i.uv.y);
+                float blink=uv.x<.5 ? _LidState.x : _LidState.y;
+                #ifndef UNITY_COLORSPACE_GAMMA
+                c.rgb=LinearToGammaSpace(c.rgb);
+                #endif
+                c=headsetLine(uv,c,blink,_LidWeight.z,_LidWeight.w);
+                #ifndef UNITY_COLORSPACE_GAMMA
+                c.rgb=GammaToLinearSpace(c.rgb);
+                #endif
+                return c;
             }
             ENDCG
         }
