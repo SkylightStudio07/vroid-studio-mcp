@@ -55,6 +55,25 @@ pitch. The mixer writes inputs before UniVRM processes expressions. UniVRM's cli
 and binary rules still apply, and a clip can contain mouth or lid morphs. Avoid driving
 the same channels with another controller. Disabling restores previously owned inputs.
 
+### Headset iris lighting
+
+For [Headset 31](face-bridge.md#headset-iris-lighting), keep the Unity stage 30
+model and view, contour, cel and hair components. Add `VertexIrisLighting`
+to the avatar root. Set `viewCamera` and a directional `keyLight`, or use
+`Camera.main` and `RenderSettings.sun`. The component identifies Headset by
+its receiver material, paired lid shapes and 2048 × 1024 iris atlas. Use
+`headsetRim`, `irisLight`, `gloss` and `travel` to tune it. Give it sole
+ownership of the iris material slot. Disabling it restores the property
+block. The generated maps serve one camera per frame.
+
+In a disposable built-in pipeline project put the Unity VRM at
+`Assets/MotionQA/Portrait.vrm` and copy `PortraitCheck.cs` and
+`HeadsetIrisCheck.cs` from `tools/engine-handoff/unity-check` to `Assets/Editor`.
+Run Unity with `-batchmode -force-d3d11 -quit -executeMethod HeadsetIrisCheck.Run`
+and graphics enabled. Check for `HEADSETIRIS_SUCCESS` and 15 pairs under
+`IrisResults`. Five fully closed pairs must match exactly. The check also
+verifies atlas reuse, gloss reset and restoration of the imported materials.
+
 ### Ivory iris lighting
 
 Use the runtime package above with a reviewed [Ivory eye build](face-bridge.md#ivory-eye-finish).

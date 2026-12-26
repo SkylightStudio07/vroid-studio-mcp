@@ -396,6 +396,31 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset iris lighting
+
+Stage 31 adds a runtime iris shader to [Headset 30](#headset-vertical-view-correction).
+Use either verified stage 30 VRM, the [stage 28 web setup](#headset-hair-shader)
+and a fresh review directory. The builder checks the file hash. It embeds the
+model and shader in the HTML. The VRM itself stays unchanged.
+
+```sh
+node tools/face-bridge/render/view-demo.mjs Portable/Portrait.vrm review/Live.html --iris
+node tools/face-bridge/render/check-headset-iris.mjs review/Live.html review
+```
+
+Toggle the iris effect at a fixed pose to compare the original pigment with
+the new angular rim, high pupil and warm lower crescent. The pupil follows
+the eye bone. Only the small reflection drifts with the camera and key light.
+The shader keeps the original iris coverage and blends back to the source
+as each eyelid closes. The controls adjust rim width, lower light, reflection
+strength and travel. Manual gaze adds up to ±6° horizontally and ±4° vertically.
+Combining offsets with extreme clip poses can still clip the rim at the lid.
+
+The Chrome check requires three matching frames per capture. It compares the
+illustration angle, four views, four key directions and four gaze offsets,
+then checks reset and full closure in stills and all three reaction clips.
+Use the [Unity setup](engine-handoff.md#headset-iris-lighting) for engine imports.
+
 ## Headset vertical view correction
 
 Stage 30 changes the position and normal deltas of `VertexViewHigh` and

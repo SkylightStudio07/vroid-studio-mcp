@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync,writeFileSync,readdirSync } from 'node:fs';
 const [model,destination,mode,parent]=process.argv.slice(2);
 const tilt=mode==='--tilt';
-const baseline=tilt?'--hair':mode;
+const iris=mode==='--iris';
+const baseline=tilt || iris?'--hair':mode;
 const local=path=>fileURLToPath(new URL(path,import.meta.url));
 const code=buildSync({entryPoints:[local('view-demo.js')],bundle:true,write:false,minify:true}).outputFiles[0].text;
 const packages=['three',...readdirSync(local('node_modules/@pixiv'),{withFileTypes:true})
@@ -55,9 +56,12 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
     .replace('</main>',`<script type="text/plain" id="midface" data-prior="${texture}">${shader}</script></main>`);
   if(baseline!=='--motion') {
     const tiltParent=tilt?tiltComparison(bytes,face):null;
-    if((parent && baseline!=='--hair') || !tilt && !['dbae4adc63ef214d2cbb997eeb15be8437d5c29accbd477bd9894fc2d990366a',
-                   '5723d300b54f29d392a3c18af863cc3e36afc0e5d3c2f9282d7eb8eaeb0c5113']
-      .includes(createHash('sha256').update(bytes).digest('hex'))) throw Error('Expected a single Headset 25e VRM');
+    const sources=iris?['2aac3434dff259c1c25b4e43f328124e4918088b7eff883d251606d68b1c19e9',
+                        '4aff09fe0737f7986f7137e0d246abfb748e035db4cc2bca3bdd7ee6acf9d31f']:
+                       ['dbae4adc63ef214d2cbb997eeb15be8437d5c29accbd477bd9894fc2d990366a',
+                        '5723d300b54f29d392a3c18af863cc3e36afc0e5d3c2f9282d7eb8eaeb0c5113'];
+    if((parent && mode!=='--hair' && !tilt) || (!tilt && !sources.includes(createHash('sha256').update(bytes).digest('hex'))))
+      throw Error('Expected a matching Headset '+(iris?'30':'25e')+' VRM');
     const lib=resource('VertexFaceEdge.cginc').replace(/float([234])/g,'vec$1');
     const ref=JSON.parse(readFileSync(local('headset-reference-20c.json'),'utf8'));
     const lines=[['cheek','볼과 턱선',1.05,'#533239'],['chin','턱끝',.95,'#603b39'],
@@ -114,7 +118,24 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
           #bandValue{min-width:7ch}#controls{gap:6px}#controls button{padding:7px 9px}
           #jawControls{margin-top:12px}#jawControls small{color:#b7b9c9}
           canvas{height:clamp(300px,calc(100dvh - 475px),850px)}</style>`);
-      if(tilt) {
+      if(iris) {
+        const slider=(id,title,min,max,value)=>`<label>${title}<input id="${id}" type="range" min="${min}" max="${max}" value="${value}"><output for="${id}"></output></label>`;
+        html=html.replace('HEADSET　 /　28','HEADSET　 /　31')
+          .replace('헤어 셰이더</title>','금빛 홍채</title>').replace('헤어 셰이더</h1>','금빛 홍채</h1>')
+          .replace('<hr><fieldset id="controls"',`<fieldset id="irisControls">
+            <label><input type="checkbox" id="iris" checked>31 · 금빛 홍채</label>
+            ${slider('aimX','좌우 시선',-6,6,0)}${slider('aimY','상하 시선',-4,4,0)}${slider('blink','눈 감기',0,100,0)}
+            <button id="eyes">눈 확대</button><button id="resetIris">눈 초기화</button>
+            <div>${slider('ring','테두리',0,180,100)}${slider('amber','금빛',0,140,86)}
+            ${slider('spark','반사광',0,100,95)}${slider('glide','반사광 이동',0,100,86)}</div>
+            </fieldset><script type="text/plain" id="irisShader">${resource('VertexHeadsetIris.cginc')}</script>$&`)
+          .replace('<button data-angle="86,0">','<button data-angle="0,23">위 23°</button><button data-angle="0,-30">아래 30°</button>$&')
+          .replace('헤어 셰이더를 끄면 같은 조명의 27차와 비교할 수 있어요.',
+            '금빛 홍채를 끄면 같은 시선과 조명에서 30차 눈동자를 볼 수 있어요.')
+          .replace('</style>',`#irisControls{margin-top:12px}#irisControls label:first-child{color:#ffdb93}
+            #irisControls input{max-width:96px}#irisControls output{min-width:4ch;text-align:right}
+            #irisControls div{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%}</style>`);
+      } else if(tilt) {
         html=html.replace('HEADSET　 /　28','HEADSET　 /　30')
           .replace('헤어 셰이더</title>','위아래 턱선</title>').replace('헤어 셰이더</h1>','위아래 턱선</h1>')
           .replace('id="midface"','id="midface" data-geometry="true"')

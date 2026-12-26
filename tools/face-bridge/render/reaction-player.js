@@ -11,13 +11,15 @@ export function reactionPlayer(vrm,render) {
   const rest=bones.map(b=>b.quaternion.clone());
   const rotation=new T.Quaternion(), euler=new T.Euler(0,0,0,'YXZ');
   const seek=el('seek'),play=el('play'),rate=el('rate');
+  const aimX=el('aimX'),aimY=el('aimY'),blink=el('blink');
   let clip=clips[0],elapsed=0,started=0,frame=0,running=false;
   function apply(){
     const a=sample(clip,elapsed);
-    pose(vrm.expressionManager,a.expression,a.strength,a.blink,a.speech);
+    pose(vrm.expressionManager,a.expression,a.strength,Math.max(a.blink,(blink?.valueAsNumber??0)/100),a.speech);
     rotation.setFromEuler(euler.set(a.pitch*degrees,a.yaw*degrees,a.roll*degrees));
     bones[0].quaternion.copy(rest[0]).multiply(rotation);
-    rotation.setFromEuler(euler.set(0,a.gaze*degrees,0));
+    const gaze=aimX?.valueAsNumber?T.MathUtils.clamp(a.gaze+aimX.valueAsNumber,-11,11):a.gaze;
+    rotation.setFromEuler(euler.set(-(aimY?.valueAsNumber??0)*degrees,gaze*degrees,0));
     for(let i=1;i<3;i++) bones[i].quaternion.copy(rest[i]).multiply(rotation);
     vrm.scene.updateMatrixWorld(true);
     seek.value=Math.round(elapsed*1000);

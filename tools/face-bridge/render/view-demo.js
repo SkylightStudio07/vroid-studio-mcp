@@ -7,6 +7,7 @@ import { VRMLoaderPlugin } from '@pixiv/three-vrm';
 import { bindViewFit } from './view-fit.mjs';
 import { bindEdge } from './face-edge.js';
 import { bindHeadsetHair } from './headset-hair.js';
+import { bindHeadsetIris } from './headset-iris.js';
 
 const el=id=>document.getElementById(id);
 function bindJawPreview(vrm,redraw) {
@@ -234,6 +235,7 @@ async function start() {
   const player=el('motionData')?reactionPlayer(vrm,render):null;
   const edge=el('edge')?bindEdge(vrm,scene,renderer,render):null;
   const hair=el('hair')?bindHeadsetHair(vrm,render):null;
+  const iris=el('iris')?bindHeadsetIris(vrm,render):null;
   const jaw=el('jawData')?bindJawPreview(vrm,render):null;
   const referenceData=edge && JSON.parse(el('art').dataset.view);
   const artCamera=edge && camera.clone();
@@ -281,15 +283,20 @@ async function start() {
     el('angle').textContent=reference?'원화 구도 · 16°':Math.round(orbit.getAzimuthalAngle()*180/Math.PI)+'°  /  '+
       Math.round(90-orbit.getPolarAngle()*180/Math.PI)+'°';
     jaw?.();
+    iris?.(view,sun);
     hair?.(view,sun);
     edge?.(view);
     renderer.render(scene,view);
   }
-  function place(yaw,pitch){
+  function place(yaw,pitch,zoom){
     reference=false;
     if(hair) orbit.target.y=yaw===145?1.22:yaw===180?1.43:1.526;
     camera.position.setFromSphericalCoords(2,(90-pitch)*Math.PI/180,yaw*Math.PI/180).add(orbit.target);
     camera.zoom=hair?(yaw===145?.30:yaw===180?.49:.81):1;
+    if(zoom) {
+      orbit.target.y=camera.position.y=1.499;
+      camera.zoom=zoom;
+    }
     camera.updateProjectionMatrix();
     orbit.update();
     render();
@@ -307,7 +314,8 @@ async function start() {
     el('face').value='Signature';
     el('closure').oninput=render;
     place(16,4);
-  } else if(el('tiltControls')) place(0,-30);
+  } else if(iris) place(0,0,1.32);
+  else if(el('tiltControls')) place(0,-30);
   else if(edge) place(14,0);
   else if(player && el('sculpt')) place(0,0);
   else if(player) place(10,3);
@@ -317,6 +325,7 @@ async function start() {
   orbit.addEventListener('change',()=>{reference=false;render()});
   if(edge) el('art').onclick=()=>{reference=true;render()};
   if(hair) el('artHair').onclick=()=>{reference='hair';render()};
+  if(iris) el('eyes').onclick=()=>place(0,0,1.88);
   for (const e of document.querySelectorAll('button[data-angle]'))
     e.onclick=()=>place(...e.dataset.angle.split(',').map(Number));
   for(const id of ['gaze','active','face','blend']) if(el(id)) el(id).oninput=render;
