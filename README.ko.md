@@ -179,6 +179,9 @@ Blender 렌더가 아닙니다. V49에서는 실행 상태·기존 데이터 보
   [헤드셋 29](docs/face-bridge.md#headset-multiview-fit)는 원화에 보이는 볼과 턱선을 맞추고
   8개 시점에서 형태가 과하게 바뀌지 않도록 조절합니다. 별도 VRM으로 저장하며 웹에서
   25e·28차·29차를 같은 구도로 전환해 볼 수 있습니다.
+  [헤드셋 33](docs/face-bridge.md#headset-hairdeck-ponytail)은 HairDeck으로 만든 긴 머리를
+  기존 포니테일 스프링에 연결해 별도 VRM으로 저장합니다. 오프라인 뷰어에서 32차와
+  8방향 및 고개 움직임을 비교할 수 있습니다. 제작에는 Blender와 검증된 헤드셋 모델이 필요합니다.
   [헤드셋 32](docs/face-bridge.md#headset-eyelid-shading)는 31차 홍채를 유지하면서 웹 뷰어와
   Unity에서 눈꺼풀 그림자, 흰자 색감, 속눈썹과 눈앞머리를 조절할 수 있습니다.
   [헤드셋 31](docs/face-bridge.md#headset-iris-lighting)은 웹 뷰어와 Unity에서 금빛 홍채에

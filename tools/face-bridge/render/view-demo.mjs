@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync,writeFileSync,readdirSync } from 'node:fs';
 const [model,destination,mode,parent]=process.argv.slice(2);
 const tilt=mode==='--tilt';
-const lids=mode==='--lids';
+const deck=mode==='--deck';
+const lids=mode==='--lids' || deck;
 const iris=mode==='--iris' || lids;
 const baseline=tilt || iris?'--hair':mode;
 const local=path=>fileURLToPath(new URL(path,import.meta.url));
@@ -13,6 +14,33 @@ const packages=['three',...readdirSync(local('node_modules/@pixiv'),{withFileTyp
   .filter(d=>d.isDirectory()&&d.name.startsWith('three-vrm')).map(d=>'@pixiv/'+d.name)];
 const notices=packages.map(name=>name+'\n'+readFileSync(local('node_modules/'+name+'/LICENSE'),'utf8')).join('\n');
 let html=readFileSync(local('view-demo.html'),'utf8');
+function deckComparison(bytes,face,sources) {
+  if(!parent) throw Error('Expected the stage 32 VRM');
+  const old=readFileSync(parent);
+  if(!sources.includes(createHash('sha256').update(old).digest('hex')))
+    throw Error('Expected a verified Headset 32 baseline');
+  const length=old.readUInt32LE(12);
+  const original=JSON.parse(old.subarray(20,20+length).toString());
+  const start=28+bytes.readUInt32LE(12);
+  if(!old.subarray(length+28).equals(bytes.subarray(start,start+old.length-length-28)))
+    throw Error('Deck input does not preserve the original buffers');
+  const restored=structuredClone(face);
+  const parts=restored.meshes[2].primitives;
+  const prior=original.meshes[2].primitives.slice(14,20);
+  for(const [i,part] of prior.entries()) {
+    const p=parts[14+i];
+    if(p.material!==part.material || p.indices<original.accessors.length ||
+       Object.values(p.attributes).some(a=>a<original.accessors.length))
+      throw Error('Expected six new ponytail primitives');
+    parts[14+i]=part;
+  }
+  restored.accessors.length=original.accessors.length;
+  restored.bufferViews.length=original.bufferViews.length;
+  restored.buffers=original.buffers;
+  if(JSON.stringify(restored)!==JSON.stringify(original))
+    throw Error('Unexpected change outside the six hair primitives');
+  return prior;
+}
 function tiltComparison(bytes,face) {
   if(!parent) throw Error('Expected the Headset 29 source VRM');
   const old=readFileSync(parent);
@@ -61,7 +89,8 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
                         '4aff09fe0737f7986f7137e0d246abfb748e035db4cc2bca3bdd7ee6acf9d31f']:
                        ['dbae4adc63ef214d2cbb997eeb15be8437d5c29accbd477bd9894fc2d990366a',
                         '5723d300b54f29d392a3c18af863cc3e36afc0e5d3c2f9282d7eb8eaeb0c5113'];
-    if((parent && mode!=='--hair' && !tilt) || (!tilt && !sources.includes(createHash('sha256').update(bytes).digest('hex'))))
+    const ponytail=deck?deckComparison(bytes,face,sources):null;
+    if(!deck && ((parent && mode!=='--hair' && !tilt) || (!tilt && !sources.includes(createHash('sha256').update(bytes).digest('hex')))))
       throw Error('Expected a matching Headset '+(iris?'30':'25e')+' VRM');
     const lib=resource('VertexFaceEdge.cginc').replace(/float([234])/g,'vec$1');
     const ref=JSON.parse(readFileSync(local('headset-reference-20c.json'),'utf8'));
@@ -151,6 +180,20 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
               '눈가 음영을 끄면 같은 시선과 조명에서 31차와 비교할 수 있어요.')
             .replace('</style>',`#lidControls{margin-top:12px}#lidControls label:first-child{color:#ffdb93}
               #lidControls input{max-width:80px}#lidControls output{min-width:4ch;text-align:right}</style>`);
+          if(deck) {
+            html=html.replace('HEADSET　 /　32','HEADSET　 /　33').replaceAll('엔지니어　눈가 음영','엔지니어　포니테일')
+              .replace('눈가 음영</title>','포니테일</title>').replace('눈가 음영</h1>','포니테일</h1>')
+              .replace('<div class="stage">',`<fieldset id="deckControls">
+                <label><input id="deck" type="checkbox" checked>33 · HairDeck</label>
+                <button id="sway" aria-pressed="false">고개 흔들기</button>
+                ${[0,45,90,135,180,-135,-90,-45].map(n=>`<button data-tail="${n}">${n===0?'정면':n===180?'후면':n+'°'}</button>`).join('')}
+                <script id="deckData" type="application/json">${JSON.stringify(ponytail)}</script>
+                </fieldset>$&`)
+              .replace('</style>',`#deckControls{margin:10px 0}#deckControls label{color:#ffdb93}
+                canvas{height:clamp(390px,62dvh,890px)}</style>`)
+              .replace('눈가 음영을 끄면 같은 시선과 조명에서 31차와 비교할 수 있어요.',
+                'HairDeck을 끄면 32차 포니테일과 비교할 수 있어요. 고개 흔들기를 끄면 정지 자세로 돌아와요.');
+          }
         }
       } else if(tilt) {
         html=html.replace('HEADSET　 /　28','HEADSET　 /　30')

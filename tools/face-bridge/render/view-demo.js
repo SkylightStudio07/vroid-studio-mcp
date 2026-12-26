@@ -8,6 +8,7 @@ import { bindViewFit } from './view-fit.mjs';
 import { bindEdge } from './face-edge.js';
 import { bindHeadsetHair } from './headset-hair.js';
 import { bindHeadsetIris } from './headset-iris.js';
+import { bindHeadsetDeck } from './headset-deck.js';
 import { bindHeadsetLids } from './headset-lids.js';
 
 const el=id=>document.getElementById(id);
@@ -228,11 +229,12 @@ async function start() {
   const camera=new T.OrthographicCamera(-1,1,1,-1,.01,10);
   const orbit=new OrbitControls(camera,el('canvas'));
   orbit.enablePan=false;
-  orbit.minZoom=.35;
+  orbit.minZoom=el('deck') ? .20 : .35;
   orbit.maxZoom=3.5;
   orbit.minPolarAngle=.28;
   orbit.maxPolarAngle=Math.PI-.28;
   orbit.target.set(0,1.487,.042);
+  const deck=el('deck')?await bindHeadsetDeck(vrm,parser,render):null;
   const player=el('motionData')?reactionPlayer(vrm,render):null;
   const edge=el('edge')?bindEdge(vrm,scene,renderer,render):null;
   const hair=el('hair')?bindHeadsetHair(vrm,render):null;
@@ -273,6 +275,7 @@ async function start() {
       const blink=slider && !slider.disabled ? Number(slider.value)/100 : 0;
       if(name) pose(vrm.expressionManager,name,weight,blink,name==='TalkWarm' ? .48 : 0);
     }
+    deck?.pose();
     compare(view,sun);
     vrm.expressionManager.update();
     if (!player && vrm.lookAt) {
@@ -292,10 +295,14 @@ async function start() {
   }
   function place(yaw,pitch,zoom){
     reference=false;
+    if(deck) orbit.target.z=zoom==='tail'?-.015:.042;
     if(hair) orbit.target.y=yaw===145?1.22:yaw===180?1.43:1.526;
     camera.position.setFromSphericalCoords(2,(90-pitch)*Math.PI/180,yaw*Math.PI/180).add(orbit.target);
     camera.zoom=hair?(yaw===145?.30:yaw===180?.49:.81):1;
-    if(zoom) {
+    if(zoom==='tail') {
+      orbit.target.y=camera.position.y=1.202;
+      camera.zoom=.315;
+    } else if(zoom) {
       orbit.target.y=camera.position.y=1.499;
       camera.zoom=zoom;
     }
@@ -316,7 +323,8 @@ async function start() {
     el('face').value='Signature';
     el('closure').oninput=render;
     place(16,4);
-  } else if(iris) place(0,0,1.32);
+  } else if(deck) place(145,0,'tail');
+  else if(iris) place(0,0,1.32);
   else if(el('tiltControls')) place(0,-30);
   else if(edge) place(14,0);
   else if(player && el('sculpt')) place(0,0);
@@ -327,6 +335,8 @@ async function start() {
   orbit.addEventListener('change',()=>{reference=false;render()});
   if(edge) el('art').onclick=()=>{reference=true;render()};
   if(hair) el('artHair').onclick=()=>{reference='hair';render()};
+  for(const e of document.querySelectorAll('button[data-tail]'))
+    e.onclick=()=>place(Number(e.dataset.tail),0,'tail');
   if(iris) el('eyes').onclick=()=>place(0,0,1.88);
   for (const e of document.querySelectorAll('button[data-angle]'))
     e.onclick=()=>place(...e.dataset.angle.split(',').map(Number));

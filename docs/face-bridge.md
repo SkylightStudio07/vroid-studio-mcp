@@ -396,6 +396,50 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset HairDeck ponytail
+
+Stage 33 is an optional offline fit for the verified Headset 32 Portable or Unity
+VRM. Keep the chosen model unchanged. Generate the hair in the separate
+[HairDeck environment](https://github.com/hyz317/HairDeck/tree/2f954d5cc13185709af45dfa0940d4b9310b838c).
+The batch below produced the reference candidate with seed 40. Retain the
+paired JSON files for repeatable fitting. Inspect the crop and segmentation
+before choosing a seed, especially when the illustration has a tail or transparent
+background. The upstream weights and inference code are separate dependencies.
+
+```sh
+python scripts/image_to_hair.py Original.png --out Auto --n 4 --seed 37
+```
+
+From this repository, use the face bridge Python environment with NumPy and
+SciPy, Blender on PATH or `--blender <executable>` (tested with 5.3 beta), and
+the installed renderer dependencies. Use fresh output paths in an existing
+directory. Repeat with the Unity baseline for the engine copy.
+
+```sh
+python tools/face-bridge/headset_deck.py Before.vrm Auto/Original/cards_seed40.json Auto/Original/chains_seed40.json Portrait.vrm Hair.blend Build.json
+node tools/face-bridge/render/view-demo.mjs Portrait.vrm Live.html --deck Before.vrm
+node tools/face-bridge/render/check-headset-deck.mjs Live.html .
+```
+
+The adapter ranks long, descending rear locks by their generated paths and
+nearest chain. It maps their relative bends, width profiles and twist onto
+the three existing bind curves, adds staggered tip curls and keeps the hand-built
+flyaways. The clasp, tips and spread are specific to this character. Short
+locks, bangs and the generated skeleton are excluded. Blender checks closed
+edges, orients faces, computes smooth normals and saves six editable meshes
+with named weight groups, hidden guide curves and the packed original atlas.
+The HairDeck color attribute records the generated ramp on new vertices.
+The VRM uses the original atlas, hair shader inputs, spring joints and colliders.
+The Blender file is a hair workpiece. Use the VRM for the rigged character.
+
+Only six accessory primitives reference new streams. The original binary
+prefix remains available to switch versions offline. The viewer verifies
+the baseline hash and compares the rest of the document before embedding.
+Review front spread, rear gaps, profile clearance and the hand and tail during
+head motion. The motion control steps the VRM springs at 60 Hz. Stopping
+restores the paused expression. This test does not certify every animation
+or prevent intersection in other poses. See [Unity verification](engine-handoff.md#headset-hairdeck-ponytail).
+
 ## Headset eyelid shading
 
 Stage 32 builds on [Headset 31](#headset-iris-lighting). Use the same verified

@@ -55,6 +55,22 @@ pitch. The mixer writes inputs before UniVRM processes expressions. UniVRM's cli
 and binary rules still apply, and a clip can contain mouth or lid morphs. Avoid driving
 the same channels with another controller. Disabling restores previously owned inputs.
 
+### Headset HairDeck ponytail
+
+Build the [stage 33 copy](face-bridge.md#headset-hairdeck-ponytail) from
+the Unity baseline. Keep the existing Headset lighting components and enable
+Headset Lids. The VRM contains the ponytail geometry and skin weights. Its
+VRM 1.0 springs use the existing colliders. No HairDeck runtime is required.
+
+In a disposable QA project with the runtime and UniVRM, put the two files
+in `Assets/DeckQA` as `Before.vrm` and `Portrait.vrm`. Copy `PortraitCheck.cs`
+and `HeadsetDeckCheck.cs` into `Assets/Editor`. Run Unity with
+`-batchmode -force-d3d11 -quit -executeMethod HeadsetDeckCheck.Run`.
+Check for `HEADSETDECK_COMPARE_PASS` and inspect the five pairs in
+`DeckResults`. The test rotates a joint in each chain and measures the
+indexed body vertices before and after restoration. Use the offline viewer
+to review secondary motion separately.
+
 ### Headset eyelid shading
 
 For [Headset 32](face-bridge.md#headset-eyelid-shading), keep the stage 31
