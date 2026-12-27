@@ -179,6 +179,9 @@ Blender 렌더가 아닙니다. V49에서는 실행 상태·기존 데이터 보
   [헤드셋 29](docs/face-bridge.md#headset-multiview-fit)는 원화에 보이는 볼과 턱선을 맞추고
   8개 시점에서 형태가 과하게 바뀌지 않도록 조절합니다. 별도 VRM으로 저장하며 웹에서
   25e·28차·29차를 같은 구도로 전환해 볼 수 있습니다.
+  [헤드셋 35](docs/face-bridge.md#headset-eye-opening)는 검증된 34차 복사본의 눈매를 다듬고
+  완전히 감은 눈 형태를 유지합니다. 웹 뷰어와 VertexViewFit을 적용한 Unity에서 시점에 따라
+  눈꺼풀 기울기가 달라집니다. 홍채 텍스처와 시선 조작은 그대로입니다.
   [헤드셋 34](docs/face-bridge.md#headset-ponytail-shape-and-light)는 33차 포니테일의 윤곽과
   움직임을 다듬습니다. 오프라인 뷰어에서 모양과 빛띠, 머리 다발 사이의 그림자를 비교할 수
   있습니다. 새 조명 효과에는 뷰어 또는 Unity 컴포넌트가 필요합니다.

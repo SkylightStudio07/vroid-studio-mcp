@@ -19,6 +19,35 @@ public static class HeadsetIrisCheck
         Batch((path,camera)=>Compare(path,camera,true),"HEADSETLIDS","Assets/MotionQA",1);
     }
 
+    public static void RunAperture()
+    {
+        Directory.CreateDirectory("ApertureResults");
+        Batch((path,camera)=>Compare(path,camera,true),"HEADSETAPERTURE","Assets/ApertureQA",2);
+        foreach(var file in Directory.GetFiles("ApertureResults","Before*.png")) {
+            var other=Path.Combine("ApertureResults","Portrait"+Path.GetFileName(file).Substring(6));
+            var a=new Texture2D(2,2);
+            var b=new Texture2D(2,2);
+            try {
+                Check(a.LoadImage(File.ReadAllBytes(file)) && b.LoadImage(File.ReadAllBytes(other)),"decode");
+                var pixels=a.GetPixels32();
+                var next=b.GetPixels32();
+                Check(pixels.Length==next.Length,"frame size");
+                int count=0, peak=0;
+                for(int i=0;i<pixels.Length;i++) {
+                    var x=pixels[i];
+                    var y=next[i];
+                    if(x.Equals(y)) continue;
+                    count++;
+                    peak=Mathf.Max(peak,Mathf.Abs(x.r-y.r),Mathf.Abs(x.g-y.g),Mathf.Abs(x.b-y.b),Mathf.Abs(x.a-y.a));
+                }
+                bool closed=Path.GetFileName(file).Contains("Closed");
+                Debug.Log("HEADSETAPERTURE "+file+" changed pixels "+count+" peak "+peak);
+                Check(closed ? count<=128 && peak<=1 : count>100,"aperture comparison "+file);
+            } finally { Object.DestroyImmediate(a); Object.DestroyImmediate(b); }
+        }
+        Debug.Log("HEADSETAPERTURE_COMPARE_PASS");
+    }
+
     static void Compare(string path, Camera camera, bool lids)
     {
         path=path.Replace('\\','/');
@@ -78,6 +107,8 @@ public static class HeadsetIrisCheck
             fit.Apply(camera);
             cel.Apply(key,camera);
             ink.Apply(camera,key);
+            bool aperture=path.StartsWith("Assets/ApertureQA/");
+            if(aperture) hair.plumeStrength=1;
             hair.Apply(camera,key);
             camera.Render();
             var originalEyes=Stable(camera);
@@ -133,7 +164,10 @@ public static class HeadsetIrisCheck
                 iris.Apply(camera,key);
                 Check(after.SequenceEqual(Stable(camera)),"gloss reset");
             }
-            if(label!="Warmup") {
+            if(aperture && label!="Warmup") {
+                var prefix=Path.GetFileNameWithoutExtension(path);
+                File.WriteAllBytes($"ApertureResults/{prefix}{label}.png",after);
+            } else if(label!="Warmup") {
                 var folder=lids?"LidResults":"IrisResults";
                 File.WriteAllBytes($"{folder}/Before{label}.png",before);
                 File.WriteAllBytes($"{folder}/After{label}.png",after);

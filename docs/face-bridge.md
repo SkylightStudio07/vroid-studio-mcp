@@ -396,6 +396,43 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset eye opening
+
+Stage 35 runs on either verified [Headset 34](#headset-ponytail-shape-and-light)
+profile. Work in a fresh directory with the original as `Before.vrm`. Use the
+face bridge environment with SciPy and the stage 34 renderer dependencies.
+
+```sh
+python tools/face-bridge/headset_aperture.py Before.vrm Portrait.vrm Build.json
+node tools/face-bridge/render/view-demo.mjs Portrait.vrm Live.html --aperture Before.vrm
+node tools/face-bridge/render/check-headset-iris.mjs Live.html . --aperture
+```
+
+The fitted curves are specific to Headset. Use `--strength 0.7` on the Python
+command for a softer variant (range above zero through one). The same field
+moves skin, lash ribbons and sclera. The outer seam advances in depth to keep
+the rotating iris behind it. Six closure targets compensate the open pose.
+Two orbit targets carry the additional tilt. They fade during a blink in the
+viewer and Unity with VertexViewFit. Other hosts see the neutral sculpt unless
+they drive the orbit morphs. The iris mesh, UVs, textures, rig, jaw and hair
+are unchanged.
+
+The report includes hand-picked near-eye guides projected into the illustration.
+These are estimates for a single camera using approximate pupil centres. The
+projection omits skinning, expression and prior view corrections. Check the
+rendered silhouettes before judging likeness. Compare the front, both turns,
+up and down, intermediate closure and lateral gaze. Watch for a triangular
+iris tip crossing the outer lower lid. The web check requires three stable
+captures and permits at most 32 pixels differing by one channel level when
+restoring the original or comparing closed poses.
+
+For Unity use the portrait test project and place both Unity files under
+`Assets/ApertureQA` with the names above. Copy the updated editor checks,
+run `HeadsetIrisCheck.RunAperture` and require `HEADSETAPERTURE_COMPARE_PASS`.
+Use a fresh results directory. The paired 1100 × 820 renders allow up to
+128 pixels of one-level rounding at full closure. Inspect `ApertureResults`
+separately for likeness. No VRoid project or selected model is updated.
+
 ## Headset ponytail shape and light
 
 Stage 34 takes either verified [Headset 33](#headset-hairdeck-ponytail) VRM.

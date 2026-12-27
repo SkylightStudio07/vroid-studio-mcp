@@ -6,7 +6,8 @@ const [model,destination,mode,parent]=process.argv.slice(2);
 const tilt=mode==='--tilt';
 const flow=mode==='--flow';
 const deck=mode==='--deck' || flow;
-const lids=mode==='--lids' || deck;
+const aperture=mode==='--aperture';
+const lids=mode==='--lids' || deck || aperture;
 const iris=mode==='--iris' || lids;
 const baseline=tilt || iris?'--hair':mode;
 const local=path=>fileURLToPath(new URL(path,import.meta.url));
@@ -70,6 +71,38 @@ function deckComparison(bytes,face,sources) {
     throw Error('Unexpected change outside the six hair primitives');
   return flow?{parts:prior,springs}:prior;
 }
+function apertureComparison(bytes,face) {
+  if(!parent) throw Error('Expected the Headset 34 source VRM');
+  const old=readFileSync(parent);
+  const hash=createHash('sha256').update(old).digest('hex');
+  if(!['50a58d962e3212f012e04f12c51fae4a8752cc5156b8ee70f2cd37d85cfa895c',
+       'bad46e852da43bf9f0684bbc6afce1174769b6a87671d86fcbebbe3edb69d99d'].includes(hash))
+    throw Error('Expected Headset 34');
+  const size=old.readUInt32LE(12);
+  const prior=JSON.parse(old.subarray(20,20+size).toString());
+  const offset=bytes.readUInt32LE(12)+28;
+  if(!bytes.subarray(offset,offset+old.length-size-28).equals(old.subarray(size+28)))
+    throw Error('Aperture comparison requires the matching original buffer');
+  const restored=structuredClone(face);
+  const count=prior.accessors.length;
+  if(restored.accessors.length!==count+18 || restored.bufferViews.length!==prior.bufferViews.length+18)
+    throw Error('Expected updated eye opening and six closures plus two orbit morphs');
+  restored.accessors.length=count;
+  restored.bufferViews.length=prior.bufferViews.length;
+  restored.buffers=prior.buffers;
+  const skin=prior.meshes[0].primitives[0];
+  for(const p of restored.meshes[0].primitives) {
+    for(const [i,j] of [-1,13,14,15,76,77,78,69,70].entries()) {
+      const edit=j===-1?p.attributes:p.targets[j],src=j===-1?skin.attributes:skin.targets[j];
+      if(edit.POSITION!==count+2*i || edit.NORMAL!==count+2*i+1) throw Error('Unexpected aperture streams');
+      edit.POSITION=src.POSITION;
+      edit.NORMAL=src.NORMAL;
+    }
+  }
+  if(JSON.stringify(restored)!==JSON.stringify(prior)) throw Error('Unexpected edit outside eye streams');
+  return [skin.attributes,...skin.targets].map(v=>[v.POSITION,v.NORMAL??null]);
+}
+
 function tiltComparison(bytes,face) {
   if(!parent) throw Error('Expected the Headset 29 source VRM');
   const old=readFileSync(parent);
@@ -119,7 +152,7 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
                        ['dbae4adc63ef214d2cbb997eeb15be8437d5c29accbd477bd9894fc2d990366a',
                         '5723d300b54f29d392a3c18af863cc3e36afc0e5d3c2f9282d7eb8eaeb0c5113'];
     const ponytail=deck?deckComparison(bytes,face,sources):null;
-    if(!deck && ((parent && mode!=='--hair' && !tilt) || (!tilt && !sources.includes(createHash('sha256').update(bytes).digest('hex')))))
+    if(!deck && !aperture && ((parent && mode!=='--hair' && !tilt) || (!tilt && !sources.includes(createHash('sha256').update(bytes).digest('hex')))))
       throw Error('Expected a matching Headset '+(iris?'30':'25e')+' VRM');
     const lib=resource('VertexFaceEdge.cginc').replace(/float([234])/g,'vec$1');
     const ref=JSON.parse(readFileSync(local('headset-reference-20c.json'),'utf8'));
@@ -209,6 +242,16 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
               '눈가 음영을 끄면 같은 시선과 조명에서 31차와 비교할 수 있어요.')
             .replace('</style>',`#lidControls{margin-top:12px}#lidControls label:first-child{color:#ffdb93}
               #lidControls input{max-width:80px}#lidControls output{min-width:4ch;text-align:right}</style>`);
+          if(aperture) {
+            const prior=apertureComparison(bytes,face);
+            html=html.replace('HEADSET　 /　32','HEADSET　 /　35').replaceAll('엔지니어　눈가 음영','엔지니어　눈매')
+              .replace('눈가 음영을 끄면 같은 시선과 조명에서 31차와 비교할 수 있어요.',
+                '눈매 보정을 끄면 같은 표정과 시선에서 34차 눈매를 볼 수 있어요.')
+              .replace('<div class="stage">',`<fieldset>
+                <label><input id="aperture" type="checkbox" checked>35 · 눈매 보정</label>
+                <script id="parent" type="application/json">${JSON.stringify(prior)}</script>
+                </fieldset>$&`);
+          }
           if(deck) {
             html=html.replace('HEADSET　 /　32','HEADSET　 /　33').replaceAll('엔지니어　눈가 음영','엔지니어　포니테일')
               .replace('눈가 음영</title>','포니테일</title>').replace('눈가 음영</h1>','포니테일</h1>')

@@ -4,7 +4,8 @@ import {writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
 const [html,out,mode]=process.argv.slice(2);
-const lids=mode==='--lids';
+const aperture=mode==='--aperture';
+const lids=mode==='--lids' || aperture;
 assert(!mode || lids);
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
 try {
@@ -23,14 +24,39 @@ try {
     await p.evaluate(lids=>{
       const el=id=>document.getElementById(id);
       if(!!el('lids')!==lids) throw Error('Wrong viewer mode');
-      window.stages=lids?[31,32]:[30,31];
+      const aperture=!!el('aperture');
+      window.stages=aperture?[34,35]:lids?[31,32]:[30,31];
       window.set=(id,value)=>{
         el(id).value=value;
         el(id).dispatchEvent(new Event('input',{bubbles:true}));
       };
+      window.same=async(a,b)=>{
+        if(a===b || !aperture) return a===b;
+        // Different morph buffers can round a few subpixels differently on the GPU.
+        async function pixels(data) {
+          const image=new Image();
+          image.src='data:image/png;base64,'+data;
+          await image.decode();
+          const canvas=document.createElement('canvas');
+          canvas.width=image.width;canvas.height=image.height;
+          const ctx=canvas.getContext('2d');
+          ctx.drawImage(image,0,0);
+          return ctx.getImageData(0,0,image.width,image.height).data;
+        }
+        const x=await pixels(a),y=await pixels(b);
+        if(x.length!==y.length) return false;
+        let count=0;
+        for(let i=0;i<x.length;i+=4) {
+          const error=Math.max(Math.abs(x[i]-y[i]),Math.abs(x[i+1]-y[i+1]),
+            Math.abs(x[i+2]-y[i+2]),Math.abs(x[i+3]-y[i+3]));
+          if(error>1 || (error && ++count>32)) return false;
+        }
+        return true;
+      };
       window.stable=(stage,key=24)=>{
         el('iris').checked=stage>=31;
-        if(lids) el('lids').checked=stage===32;
+        if(aperture) el('aperture').checked=stage===35;
+        else if(lids) el('lids').checked=stage===32;
         let last='',count=0;
         for(let i=0;i<24;i++) {
           window.set('lamp',key);
@@ -44,20 +70,21 @@ try {
     },lids);
   }
   await open(850,800);
+  assert.equal(await p.evaluate(()=>!!document.getElementById('aperture')),aperture);
   const art=await p.evaluate(()=>{
     document.getElementById('art').click();
     return window.stages.map(n=>window.stable(n));
   });
   assert.notEqual(art[0],art[1]);
   assert.deepEqual(errors,[]);
-  save('ArtBefore',art[0]);
-  save(lids?'Art32':'Art31',art[1]);
+  save(aperture?'Art34':'ArtBefore',art[0]);
+  save(aperture?'Art35':lids?'Art32':'Art31',art[1]);
   await p.addStyleTag({content:'canvas{width:1080px!important;height:1080px!important}'});
   await p.waitForFunction(()=>document.querySelector('canvas').width===1080);
   const sheets=['Eyes','Gaze','Light','Tilt'];
   if(lids) sheets.push('Blink','Side');
   for(const kind of sheets) {
-    const shot=await p.evaluate(kind=>{
+    const shot=await p.evaluate(async kind=>{
       const el=id=>document.getElementById(id);
       const set=window.set,stable=window.stable;
       el('resetIris').click();
@@ -87,7 +114,7 @@ try {
           ctx.fillText(stage+'     /     '+tag,x+14,y+h+22);
         }
         const restored=stable(window.stages[0],key);
-        if((frames[0]===frames[1])!==(blink===100) || restored!==frames[0]) {
+        if((blink===100 ? !await window.same(...frames) : frames[0]===frames[1]) || !await window.same(restored,frames[0])) {
           window.failure=[frames[0],restored,frames[1]];
           throw Error('Switch '+kind+' '+i);
         }
@@ -116,14 +143,14 @@ try {
     }
   });
   await open(1080,1080);
-  await p.evaluate(()=>{
+  await p.evaluate(async()=>{
     const el=id=>document.getElementById(id);
     const [before,after]=window.stages;
     for(const angle of ['0,0','32,0','0,23','0,-30']){
       document.querySelector('[data-angle="'+angle+'"]').click();
       window.set('blink',100);
       const first=window.stable(before),second=window.stable(after);
-      if(first!==second) {
+      if(!await window.same(first,second)) {
         window.failure=[first,second];
         throw Error('Eye leak at '+angle);
       }
@@ -139,7 +166,7 @@ try {
       const full=clip.blink.findIndex((v,n)=>n%2===1 && v===1);
       if(full<1) throw Error('Missing blink '+clip.expression);
       window.set('seek',Math.round(clip.blink[full-1]*1000));
-      if(window.stable(before)!==window.stable(after)) throw Error('Blink '+clip.expression);
+      if(!await window.same(window.stable(before),window.stable(after))) throw Error('Blink '+clip.expression);
     }
   });
   assert.deepEqual(errors,[]);

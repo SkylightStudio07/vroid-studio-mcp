@@ -137,11 +137,12 @@ async function midface(vrm,parser,geometry) {
   };
 }
 async function comparison(vrm,parser) {
-  if (el('motionData') && !el('sculpt')) return midface(vrm,parser,false);
-  if (!el('sculpt')) return ()=>{};
+  const control=el('aperture')??el('sculpt');
+  if (el('motionData') && !control) return midface(vrm,parser,false);
+  if (!control) return ()=>{};
   const geometry=el('midface')?.dataset.geometry==='true';
   const skin=el('midface')?await midface(vrm,parser,geometry):null;
-  if (skin && !geometry) return skin;
+  if (skin && !geometry && !el('aperture')) return skin;
   const indices=JSON.parse(el('parent').textContent);
   const attributes=await Promise.all(indices.map(pair=>Promise.all(pair.map(i=>
     i===null?null:parser.getDependency('accessor',i)))));
@@ -190,7 +191,7 @@ async function comparison(vrm,parser) {
   let last=1;
   return (camera,sun)=>{
     skin?.(camera,sun);
-    const on=el('sculpt').checked;
+    const on=control.checked;
     if(blend) {
       blend.disabled=!on;
       const t=blend.valueAsNumber/100;
@@ -340,7 +341,7 @@ async function start() {
   if(iris) el('eyes').onclick=()=>place(0,0,1.88);
   for (const e of document.querySelectorAll('button[data-angle]'))
     e.onclick=()=>place(...e.dataset.angle.split(',').map(Number));
-  for(const id of ['gaze','active','face','blend']) if(el(id)) el(id).oninput=render;
+  for(const id of ['gaze','active','face','blend','aperture']) if(el(id)) el(id).oninput=render;
   if(el('sculpt')) el('sculpt').oninput=render;
   if(el('intensity')) el('intensity').oninput=render;
   if(el('nose')) el('nose').oninput=el('lamp').oninput=render;

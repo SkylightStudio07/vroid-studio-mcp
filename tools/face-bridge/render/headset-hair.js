@@ -7,6 +7,14 @@ export function bindHeadsetHair(vrm,redraw) {
   const frame=new T.Matrix4(),key=new T.Vector3(),view=new T.Vector3(),control=new T.Vector3();
   const shader=el('hairShader').textContent;
   const plume=new T.Vector2();
+  const fixedFlow=!!el('aperture');
+  if(fixedFlow) {
+    plume.set(1,.88);
+    vrm.scene.traverse(o=>{
+      const flow=o.geometry?.getAttribute('uv1');
+      if(flow) o.geometry.setAttribute('flowData',flow);
+    });
+  }
   const count=[0,0,0];
   for(const m of vrm.materials) {
     if(m.isOutline || !m.map) continue;
@@ -17,7 +25,7 @@ export function bindHeadsetHair(vrm,redraw) {
     const previous=m.onBeforeCompile.bind(m);
     m.onBeforeCompile=(program,renderer)=>{
       previous(program,renderer);
-      const flow=kind===2 && el('flowLight');
+      const flow=kind===2 && (fixedFlow || el('flowLight'));
       if(flow) {
         program.uniforms.plume={value:plume};
         program.vertexShader='attribute vec2 flowData; varying float cavity;\n'+

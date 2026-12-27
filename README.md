@@ -183,6 +183,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   [Headset 29](docs/face-bridge.md#headset-multiview-fit) fits the visible cheek and jaw to the
   original illustration with eight views limiting shape changes. It saves a separate VRM
   and lets you switch between 25e, 28 and 29 at the same camera angle.
+  [Headset 35](docs/face-bridge.md#headset-eye-opening) reshapes the eye openings of a
+  verified 34 copy, preserves full blinks and adds a view-dependent lid tilt in the
+  web viewer and Unity with VertexViewFit. Iris textures and gaze controls are unchanged.
   [Headset 34](docs/face-bridge.md#headset-ponytail-shape-and-light) refines the 33 ponytail
   and its spring response. Compare the shape, moving highlights and inter-lock shadows in
   the offline viewer. The lighting needs the viewer or the optional Unity component.
