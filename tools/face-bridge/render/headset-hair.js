@@ -6,6 +6,7 @@ export function bindHeadsetHair(vrm,redraw) {
   const eyes=['leftEye','rightEye'].map(name=>vrm.humanoid.getRawBoneNode(name));
   const frame=new T.Matrix4(),key=new T.Vector3(),view=new T.Vector3(),control=new T.Vector3();
   const shader=el('hairShader').textContent;
+  const plume=new T.Vector2();
   const count=[0,0,0];
   for(const m of vrm.materials) {
     if(m.isOutline || !m.map) continue;
@@ -16,6 +17,12 @@ export function bindHeadsetHair(vrm,redraw) {
     const previous=m.onBeforeCompile.bind(m);
     m.onBeforeCompile=(program,renderer)=>{
       previous(program,renderer);
+      const flow=kind===2 && el('flowLight');
+      if(flow) {
+        program.uniforms.plume={value:plume};
+        program.vertexShader='attribute vec2 flowData; varying float cavity;\n'+
+          program.vertexShader.replace(/void main\s*\(\s*\)\s*\{/,m=>m+'\n cavity=flowData.x;\n');
+      }
       Object.assign(program.uniforms,{
         viewToHair:{value:frame},hairKey:{value:key},hairView:{value:view},hairConfig:{value:control}
       });
@@ -25,6 +32,7 @@ export function bindHeadsetHair(vrm,redraw) {
       program.fragmentShader=`
         uniform mat4 viewToHair;
         uniform vec3 hairKey,hairView,hairConfig;
+        ${flow?'uniform vec2 plume; varying float cavity;':''}
         ${shader}
       `+program.fragmentShader.slice(0,i)+`
         if(hairConfig.z>0.) {
@@ -33,6 +41,7 @@ export function bindHeadsetHair(vrm,redraw) {
           vec3 pigment=sRGBTransferOETF(sampledDiffuseColor).rgb;
           vec3 cHair=headsetHair(pigment,mapUv,pHair,nHair,hairView,hairKey,${kind}.,
                                  hairConfig.x,hairConfig.y);
+          ${flow?'if(plume.x>0.) cHair=headsetPlume(cHair,mapUv,pHair,nHair,hairView,hairKey,cavity,hairConfig.y,plume);':''}
           col=mix(col,sRGBTransferEOTF(vec4(cHair,1.)).rgb,hairConfig.z);
         }
       `+program.fragmentShader.slice(i);
@@ -55,6 +64,8 @@ export function bindHeadsetHair(vrm,redraw) {
     key.copy(sun.position).transformDirection(frame);
     camera.getWorldDirection(view).negate().transformDirection(frame);
     frame.multiply(camera.matrixWorld);
+    if(el('flowLight')) plume.set(el('deck').checked && el('flowLight').checked?1:0,
+      el('flowShadow').valueAsNumber/100);
     control.set(el('band').valueAsNumber/10000,el('shine').valueAsNumber/100,
       el('hair').checked?el('pigment').valueAsNumber/100:0);
     el('bandValue').textContent=(control.x*2000).toFixed(1)+' mm';

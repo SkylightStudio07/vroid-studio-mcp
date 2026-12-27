@@ -183,6 +183,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   [Headset 29](docs/face-bridge.md#headset-multiview-fit) fits the visible cheek and jaw to the
   original illustration with eight views limiting shape changes. It saves a separate VRM
   and lets you switch between 25e, 28 and 29 at the same camera angle.
+  [Headset 34](docs/face-bridge.md#headset-ponytail-shape-and-light) refines the 33 ponytail
+  and its spring response. Compare the shape, moving highlights and inter-lock shadows in
+  the offline viewer. The lighting needs the viewer or the optional Unity component.
   [Headset 33](docs/face-bridge.md#headset-hairdeck-ponytail) fits long HairDeck strands
   to the existing ponytail springs in a separate VRM. Compare eight views and head motion
   with stage 32 in the offline viewer. The adapter requires Blender and the verified Headset model.

@@ -55,3 +55,41 @@ float3 headsetHair(float3 base, float2 uv, float3 p, float3 n, float3 viewDir,
     color += tail*shine*thread*float3(.095,.072,.038);
     return clamp(color,0.,1.);
 }
+
+// Stage 34. Cavity is baked between separate locks, never across the same strand.
+float3 headsetPlume(float3 color, float2 uv, float3 p, float3 n, float3 viewDir,
+                    float3 key, float occlusion, float shine, float2 flow) {
+    float exposure = 1.-smoothstep(.12,.90,occlusion);
+    float facing = smoothstep(-.12,.72,dot(n,viewDir));
+    float light = smoothstep(-.42,.76,dot(n,key));
+    float edge = smoothstep(.48,.88,abs(uv.x-.5)*2.);
+    float inner = (1.-exposure)*(.53+.47*(1.-light));
+    float low = smoothstep(.06,.69,-p.y);
+    float3 base = color + float3(.078,.063,.043)*(.5+.5*light);
+    base += float3(.049,.043,.013)*exposure;
+    base -= flow.y*float3(.112,.130,.087)*(inner+.19*edge);
+    base += low*float3(.019,-.010,.018);
+
+    // A continuous band over the plume, with shorter strokes inside the same contour.
+    float x = p.x+.026;
+    float wave = x*(.18*key.x-.19*viewDir.x)+.022*viewDir.y;
+    float height = p.y+.58*x*x+wave+.023*(p.z+.21);
+    float sweepHeight = height+.116+.042*key.y+.025*sin(13.*x+1.2);
+    float crest = height-.086+.009*key.x;
+    float second = height+.46-.068*key.y;
+    float strand = sin(27.*uv.x+sin(9.*uv.x)+2.*uv.y);
+    float grain = sin(68.*uv.x+.96*strand);
+    float aa = 1.-smoothstep(.026,.10,fwidth(uv.x));
+    float pattern = aa*(.0039*strand+.0028*grain);
+    float feather = max(.004, .76*fwidth(height));
+    float band = 1.-smoothstep(.012-feather,.012+feather,abs(sweepHeight+pattern));
+    float cap = 1.-smoothstep(.007-feather,.007+feather,abs(crest+.6*pattern));
+    float bounce = 1.-smoothstep(.008-feather,.008+feather,abs(second+pattern));
+    float spec = facing*(.42+.58*light)*(.23+.77*exposure);
+    float broken = .75+.25*aa*strand;
+    float core = spec*(.39*band+.85*cap+.13*bounce)*broken;
+    float haze = spec*(exp(-200.*sweepHeight*sweepHeight)+.92*exp(-640.*crest*crest));
+    float3 lit = lerp(base,float3(1.,.899,.716),clamp((core+.25*haze)*shine,0.,1.));
+    lit += float3(.036,.035,.043)*core*shine;
+    return clamp(lerp(color,lit,flow.x),0.,1.);
+}

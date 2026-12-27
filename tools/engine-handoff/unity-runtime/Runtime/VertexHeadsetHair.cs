@@ -14,6 +14,8 @@ namespace Skylight.VroidRuntime
         [Range(0,1)] public float strength=.95f;
         [Range(.001f,.0105f)] public float halfWidth=.0049f;
         [Range(0,1)] public float shine=.94f;
+        [Range(0,1)] public float plumeStrength;
+        [Range(0,1)] public float plumeShadow=.88f;
 
         const CameraEvent Event=CameraEvent.AfterForwardOpaque;
         readonly List<(SkinnedMeshRenderer mesh,int index,int kind)> slots=new();
@@ -92,6 +94,7 @@ namespace Skylight.VroidRuntime
                     layer.SetMatrix("_WorldToHair",frame);
                     layer.SetVector("_HairKey",frame.MultiplyVector(toLight).normalized);
                     layer.SetVector("_HairView",frame.MultiplyVector(view).normalized);
+                    layer.SetVector("_Plume",new Vector4(Mathf.Clamp01(plumeStrength),Mathf.Clamp01(plumeShadow),0,0));
                     layer.SetVector("_Hair",new Vector4(i,Mathf.Clamp(halfWidth,.001f,.0105f),
                         Mathf.Clamp01(shine),Mathf.Clamp01(strength)));
                 }

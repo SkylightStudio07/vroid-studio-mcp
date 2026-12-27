@@ -7,16 +7,19 @@ using static PortraitCheck;
 
 public static class HeadsetDeckCheck
 {
-    public static void Run()
+    public static void Run() => Verify(false);
+    public static void RunFlow() => Verify(true);
+
+    static void Verify(bool flow)
     {
         Directory.CreateDirectory("DeckResults");
-        Batch(Compare,"HEADSETDECK","Assets/DeckQA",2);
+        Batch((path,cam)=>Compare(path,cam,flow),"HEADSETDECK","Assets/DeckQA",2);
         foreach (int yaw in new[]{0,90,135,180,-90}) {
             var before=File.ReadAllBytes($"DeckResults/Before{yaw}.png");
             var after=File.ReadAllBytes($"DeckResults/Portrait{yaw}.png");
             Check(!before.SequenceEqual(after),"visible ponytail change "+yaw);
         }
-        Debug.Log("HEADSETDECK_COMPARE_PASS");
+        Debug.Log(flow?"HEADSETFLOW_COMPARE_PASS":"HEADSETDECK_COMPARE_PASS");
     }
 
     static void CheckBinding(SkinnedMeshRenderer renderer)
@@ -45,7 +48,7 @@ public static class HeadsetDeckCheck
         } finally { Object.DestroyImmediate(baked); }
     }
 
-    static void Compare(string path,Camera camera)
+    static void Compare(string path,Camera camera,bool flow)
     {
         path=path.Replace('\\','/');
         if (!AssetDatabase.LoadAssetAtPath<GameObject>(path))
@@ -72,7 +75,20 @@ public static class HeadsetDeckCheck
             var iris=avatar.AddComponent<VertexIrisLighting>();
             var key=Quaternion.AngleAxis(-24,head.up)*head.forward+head.up*.91f;
             lamp.transform.rotation=Quaternion.LookRotation(-key,Vector3.up);
-            CheckBinding(meshes.Single(m=>m.sharedMaterials.Any(mat=>mat.name.Contains("Windfall_Body"))));
+            var accessories=meshes.Single(m=>m.sharedMaterials.Any(mat=>mat.name.Contains("Windfall_Body")));
+            CheckBinding(accessories);
+            bool shaded=flow && Path.GetFileNameWithoutExtension(path)=="Portrait";
+            if(shaded) {
+                var uv=accessories.sharedMesh.uv2;
+                var materials=accessories.sharedMaterials;
+                for(int i=0;i<materials.Length;i++) {
+                    if(!new[]{"_Windfall_","_Undercurl_","_Breeze_"}.Any(materials[i].name.Contains)) continue;
+                    var indices=accessories.sharedMesh.GetIndices(i);
+                    Check(uv.Length==accessories.sharedMesh.vertexCount &&
+                        indices.Any(j=>uv[j].x>.7f) && indices.Any(j=>uv[j].x<.2f),"cavity "+i);
+                }
+                hair.plumeStrength=1;
+            }
             foreach(int yaw in new[]{0,90,135,180,-90}) {
                 var view=head.rotation*Quaternion.Euler(0,-yaw,0)*Vector3.forward;
                 camera.transform.position=center+view;
@@ -84,6 +100,16 @@ public static class HeadsetDeckCheck
                 iris.Apply(camera,key);
                 Check(iris.IrisTexture,"iris texture");
                 var image=Stable(camera);
+                if(shaded && yaw==180) {
+                    hair.plumeStrength=0;
+                    hair.Apply(camera,key);
+                    var plain=Stable(camera);
+                    Check(!plain.SequenceEqual(image),"plume off");
+                    File.WriteAllBytes("DeckResults/Geometry180.png",plain);
+                    hair.plumeStrength=1;
+                    hair.Apply(camera,key);
+                    Check(Stable(camera).SequenceEqual(image),"plume restore");
+                }
                 File.WriteAllBytes("DeckResults/"+Path.GetFileNameWithoutExtension(path)+yaw+".png",image);
             }
             iris.Release();

@@ -3,7 +3,8 @@ import {pathToFileURL} from 'node:url';
 import {writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
-const [html,out]=process.argv.slice(2);
+const [html,out,mode]=process.argv.slice(2);
+const flow=mode==='--flow', previous=flow?33:32;
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
 try {
   const p=await browser.newPage({viewport:{width:1200,height:1150}});
@@ -20,7 +21,9 @@ try {
     await p.waitForFunction(w=>document.querySelector('canvas').width===w,w);
   };
   await size(740,860);
-  await p.evaluate(()=>{
+  await p.evaluate(previous=>{
+    window.previous=previous;
+    if(!!document.getElementById('flowLight')!==(previous===33)) throw Error('Unexpected viewer mode');
     const el=id=>document.getElementById(id);
     window.stable=after=>{
       el('deck').checked=after;
@@ -49,22 +52,56 @@ try {
         return sheet.toDataURL().split(',')[1];
       };
     };
-  });
+  },previous);
   for(const [name,angles] of [['Rear',[180,135,-135,90]],['Front',[0,45,-45,-90]]]){
     await p.evaluate(()=>window.sheet(4,2));
     for(const [i,angle] of angles.entries()){
       const [before,after,sheet,reset]=await p.evaluate(([i,angle])=>{
         document.querySelector('[data-tail="'+angle+'"]').click();
         const before=window.stable(false);
-        window.add('32    /    '+angle+'°',i,0);
+        window.add(window.previous+'    /    '+angle+'°',i,0);
         const after=window.stable(true);
-        const sheet=window.add('33    /    '+angle+'°',i,1);
+        const sheet=window.add((window.previous+1)+'    /    '+angle+'°',i,1);
         return [before,after,sheet,window.stable(false)===before];
       },[i,angle]);
       assert(before!==after && reset,'switch or reset failed at '+angle);
-      if(angle===180) {save('Back32',before);save('Back33',after)}
+      if(angle===180) {save('Back'+previous,before);save('Back'+(previous+1),after)}
       if(i===3) save(name,sheet);
     }
+  }
+  if(flow) {
+    const [plain,light]=await p.evaluate(()=>{
+      const el=id=>document.getElementById(id);
+      const change=(id,x)=>{
+        el(id).value=x;
+        el(id).dispatchEvent(new Event('input'));
+      };
+      document.querySelector('[data-tail="180"]').click();
+      const original=window.stable(true);
+      el('flowLight').click();
+      const plain=window.stable(true);
+      el('flowLight').click();
+      if(plain===original || window.stable(true)!==original) throw Error('Shader reset');
+      change('flowShadow',0);
+      if(original===window.stable(true)) throw Error('Inactive cavity');
+      change('flowShadow',88);
+      if(original!==window.stable(true)) throw Error('Cavity reset');
+      window.sheet(3,2);
+      let light;
+      for(const [i,key] of [-78,24,140].entries()) {
+        change('lamp',key);
+        el('flowLight').click();
+        window.stable(true);
+        window.add('34   /   Base    '+key+'°',i,0);
+        el('flowLight').click();
+        window.stable(true);
+        light=window.add('34   /   Light    '+key+'°',i,1);
+      }
+      change('lamp',24);
+      return [plain,light];
+    });
+    save('Geometry',plain);
+    save('Light',light);
   }
   await p.clock.install({time:new Date('2026-01-01T00:00:00Z')});
   await p.clock.pauseAt(new Date('2026-01-01T00:00:02Z'));
@@ -84,6 +121,23 @@ try {
     if(button.getAttribute('aria-pressed')!=='false') throw Error('Stop failed');
     return window.stable(true);
   });
+  if(flow) {
+    const baseline=await p.evaluate(()=>{
+      const rest=window.stable(false);
+      if(!document.getElementById('flowLight').disabled) throw Error('Inactive controls enabled');
+      document.getElementById('sway').click();
+      return rest;
+    });
+    await p.clock.runFor(864);
+    const motion=await p.evaluate(()=>window.stable(false));
+    assert(motion!==baseline && motion!==moved);
+    save('Sway33',motion);
+    await p.evaluate(()=>{
+      window.stable(true);
+      if(document.getElementById('sway').getAttribute('aria-pressed')!=='false')
+        throw Error('Spring settings changed during motion');
+    });
+  }
   await p.clock.resume();
   if(reset!==rest){
     // Allow at most four single-level rounding differences across separate GPU passes.
@@ -108,7 +162,7 @@ try {
     document.getElementById('art').click();
     return [window.stable(false),window.stable(true)];
   });
-  save('Reference32',art[0]);save('Art33',art[1]);
+  save('Reference'+previous,art[0]);save('Art'+(previous+1),art[1]);
   assert.deepEqual(errors,[]);
-  console.log('HEADSET_DECK_PASS');
+  console.log(flow?'HEADSET_FLOW_PASS':'HEADSET_DECK_PASS');
 }finally{await browser.close()}

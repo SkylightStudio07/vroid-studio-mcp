@@ -17,19 +17,22 @@ Shader "Hidden/Skylight/VertexHeadsetHair"
             sampler2D _Pigment;
             float4x4 _WorldToHair;
             float4 _Hair;
+            float2 _Plume;
             float3 _HairKey, _HairView;
             struct Varyings {
                 float4 pos : SV_POSITION;
                 float3 local : TEXCOORD0;
                 float3 normal : TEXCOORD1;
                 float2 uv : TEXCOORD2;
+                float cavity : TEXCOORD3;
             };
-            Varyings vert(appdata_base v) {
+            Varyings vert(appdata_full v) {
                 Varyings o;
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.local = mul(_WorldToHair,mul(unity_ObjectToWorld,v.vertex)).xyz;
                 o.normal = mul((float3x3)_WorldToHair,UnityObjectToWorldNormal(v.normal));
                 o.uv = float2(v.texcoord.x,1.-v.texcoord.y);
+                o.cavity = v.texcoord1.x;
                 return o;
             }
             float4 frag(Varyings i) : SV_Target {
@@ -38,6 +41,8 @@ Shader "Hidden/Skylight/VertexHeadsetHair"
                 pigment = LinearToGammaSpace(pigment);
                 #endif
                 float3 c = headsetHair(pigment,i.uv,i.local,normalize(i.normal),_HairView,_HairKey,_Hair.x,_Hair.y,_Hair.z);
+                if (_Hair.x>1.5 && _Plume.x>0.)
+                    c = headsetPlume(c,i.uv,i.local,normalize(i.normal),_HairView,_HairKey,i.cavity,_Hair.z,_Plume);
                 #ifndef UNITY_COLORSPACE_GAMMA
                 c = GammaToLinearSpace(c);
                 #endif

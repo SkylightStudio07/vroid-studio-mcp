@@ -55,6 +55,21 @@ pitch. The mixer writes inputs before UniVRM processes expressions. UniVRM's cli
 and binary rules still apply, and a clip can contain mouth or lid morphs. Avoid driving
 the same channels with another controller. Disabling restores previously owned inputs.
 
+### Headset ponytail shape and light
+
+Build the [34 copy](face-bridge.md#headset-ponytail-shape-and-light) from
+the Unity 33 VRM. In built-in Forward, set **Plume Strength** on
+`VertexHeadsetHair` to 1 and **Plume Shadow** to 0.88. Strength defaults to
+zero for earlier models. Keep the original hair atlas and UV2 channel.
+The VRM carries the shapes and spring settings. The component supplies the
+moving highlight and reads UV2.x for inter-lock shadow.
+
+Use the stage 33 check setup below with the 33 and 34 files as `Before.vrm`
+and `Portrait.vrm`. Run `HeadsetDeckCheck.RunFlow` and look for
+`HEADSETFLOW_COMPARE_PASS`. It checks UV2 variation on all six parts,
+joint displacement and recovery, five views and shader restoration.
+`DeckResults/Geometry180.png` isolates the new geometry at the old lighting.
+
 ### Headset HairDeck ponytail
 
 Build the [stage 33 copy](face-bridge.md#headset-hairdeck-ponytail) from

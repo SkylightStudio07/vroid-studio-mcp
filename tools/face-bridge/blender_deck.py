@@ -69,8 +69,16 @@ def build(folder, output):
             for loop in mesh.loops:
                 u, v = uv[loop.vertex_index]
                 uvs.data[loop.index].uv = (u, 1 - v)
-            colors = mesh.color_attributes.new(name='HairDeck', type='FLOAT_COLOR', domain='POINT')
-            colors.data.foreach_set('color_srgb', np.c_[data['color'], np.ones(len(x))].astype('f').ravel())
+            if 'flow' in data:
+                shade = mesh.uv_layers.new(name='Cavity and arc')
+                flow = data['flow']
+                for loop in mesh.loops:
+                    u, v = flow[loop.vertex_index]
+                    shade.data[loop.index].uv = (u, 1 - v)
+                mesh.uv_layers.active_index = 0
+            else:
+                colors = mesh.color_attributes.new(name='HairDeck', type='FLOAT_COLOR', domain='POINT')
+                colors.data.foreach_set('color_srgb', np.c_[data['color'], np.ones(len(x))].astype('f').ravel())
             for poly in mesh.polygons:
                 poly.use_smooth = True
             mesh.update()

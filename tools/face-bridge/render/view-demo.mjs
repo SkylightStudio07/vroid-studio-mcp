@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync,writeFileSync,readdirSync } from 'node:fs';
 const [model,destination,mode,parent]=process.argv.slice(2);
 const tilt=mode==='--tilt';
-const deck=mode==='--deck';
+const flow=mode==='--flow';
+const deck=mode==='--deck' || flow;
 const lids=mode==='--lids' || deck;
 const iris=mode==='--iris' || lids;
 const baseline=tilt || iris?'--hair':mode;
@@ -15,10 +16,12 @@ const packages=['three',...readdirSync(local('node_modules/@pixiv'),{withFileTyp
 const notices=packages.map(name=>name+'\n'+readFileSync(local('node_modules/'+name+'/LICENSE'),'utf8')).join('\n');
 let html=readFileSync(local('view-demo.html'),'utf8');
 function deckComparison(bytes,face,sources) {
-  if(!parent) throw Error('Expected the stage 32 VRM');
+  if(!parent) throw Error('Expected the previous ponytail VRM');
   const old=readFileSync(parent);
+  if(flow) sources=['c255919cfbf1d1841d8310da6b1099f81e4ec100897da61b3dc709e353b915ec',
+                    'd9f55ff34db3a3e92210d287f9526f0542b25cdf4946bb73f2056ca257b1efd2'];
   if(!sources.includes(createHash('sha256').update(old).digest('hex')))
-    throw Error('Expected a verified Headset 32 baseline');
+    throw Error('Expected a verified Headset '+(flow?'33':'32')+' baseline');
   const length=old.readUInt32LE(12);
   const original=JSON.parse(old.subarray(20,20+length).toString());
   const start=28+bytes.readUInt32LE(12);
@@ -29,17 +32,43 @@ function deckComparison(bytes,face,sources) {
   const prior=original.meshes[2].primitives.slice(14,20);
   for(const [i,part] of prior.entries()) {
     const p=parts[14+i];
+    if(flow) {
+      for(const [k,type] of Object.entries({POSITION:'VEC3',NORMAL:'VEC3',TEXCOORD_1:'VEC2'})){
+        const a=p.attributes[k],entry=restored.accessors[a];
+        if(!entry || a<original.accessors.length || entry.type!==type || entry.componentType!==5126 ||
+           entry.count!==original.accessors[part.attributes.POSITION].count)
+          throw Error('Invalid plume stream '+k);
+        if(k==='TEXCOORD_1') delete p.attributes[k];
+        else p.attributes[k]=part.attributes[k];
+      }
+      continue;
+    }
     if(p.material!==part.material || p.indices<original.accessors.length ||
        Object.values(p.attributes).some(a=>a<original.accessors.length))
       throw Error('Expected six new ponytail primitives');
     parts[14+i]=part;
+  }
+  const springs=[];
+  if(flow) {
+    for(const [i,s] of original.extensions.VRMC_springBone.springs.entries()){
+      if(!['VH_Long_Wave','VH_Underflow','VH_Outer_Wave'].includes(s.name)) continue;
+      for(const [j,oldJoint] of s.joints.slice(0,-1).entries()){
+        const cur=restored.extensions.VRMC_springBone.springs[i].joints[j];
+        const before={},after={};
+        for(const k of ['stiffness','dragForce','hitRadius']){
+          if(!Number.isFinite(cur[k])) throw Error('Missing spring parameter');
+          before[k]=oldJoint[k];after[k]=cur[k];cur[k]=oldJoint[k];
+        }
+        springs.push({name:original.nodes[oldJoint.node].name,before,after});
+      }
+    }
   }
   restored.accessors.length=original.accessors.length;
   restored.bufferViews.length=original.bufferViews.length;
   restored.buffers=original.buffers;
   if(JSON.stringify(restored)!==JSON.stringify(original))
     throw Error('Unexpected change outside the six hair primitives');
-  return prior;
+  return flow?{parts:prior,springs}:prior;
 }
 function tiltComparison(bytes,face) {
   if(!parent) throw Error('Expected the Headset 29 source VRM');
@@ -193,6 +222,14 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
                 canvas{height:clamp(390px,62dvh,890px)}</style>`)
               .replace('눈가 음영을 끄면 같은 시선과 조명에서 31차와 비교할 수 있어요.',
                 'HairDeck을 끄면 32차 포니테일과 비교할 수 있어요. 고개 흔들기를 끄면 정지 자세로 돌아와요.');
+            if(flow) {
+              html=html.replace('HEADSET　 /　33','HEADSET　 /　34')
+                .replace('33 · HairDeck</label>',`34 · 포니테일</label>
+                  <label><input type="checkbox" id="flowLight" checked>빛띠와 음영</label>
+                  <label>겹침 그림자<input type="range" id="flowShadow" min="0" max="100" value="88"></label>`)
+                .replace('HairDeck을 끄면 32차 포니테일과 비교할 수 있어요.',
+                  '34 · 포니테일을 끄면 33차의 형태와 물리 설정으로 돌아가요. 빛띠와 음영만 따로 끌 수도 있어요.');
+            }
           }
         }
       } else if(tilt) {

@@ -396,6 +396,43 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset ponytail shape and light
+
+Stage 34 takes either verified [Headset 33](#headset-hairdeck-ponytail) VRM.
+Use the face bridge environment with SciPy, Blender and the renderer packages
+from stage 33. No new inference is required. Keep the baseline as `Before.vrm`
+and use fresh output paths in an existing directory.
+
+```sh
+python tools/face-bridge/headset_flow.py Before.vrm Portrait.vrm Hair.blend Build.json
+node tools/face-bridge/render/view-demo.mjs Portrait.vrm Live.html --flow Before.vrm
+node tools/face-bridge/render/check-headset-deck.mjs Live.html . --flow
+python tools/face-bridge/headset_clearance.py Before.vrm Contact33.json
+python tools/face-bridge/headset_clearance.py Portrait.vrm Contact34.json
+```
+
+Both Python tools accept `--blender <executable>`. The fit uses a hand-tuned
+envelope in the Headset bind pose. The six ponytail primitives retain their
+indices, skinning, original UVs and textures. The additional UV channel stores
+an estimate of inter-lock occlusion in X and the longitudinal coordinate in Y.
+Occlusion uses nearby samples on other connected strands in the bind pose.
+It does not track moving contact. The variant also changes stiffness, drag
+and hit radius on the three ponytail springs. The terminal nodes, collider
+groups, other springs and all face data stay intact.
+
+The viewer switches geometry and spring settings together. Switching during
+a sway stops the motion. A separate light toggle isolates the shared
+WebGL and [Unity](engine-handoff.md#headset-ponytail-shape-and-light) shader
+on the new geometry. Third-party VRM viewers will use their own lighting.
+
+The clearance tool replays the viewer arm pose and a four-second head motion
+with three-vrm at 60 Hz. Blender tests the skinned ponytail triangles against
+headset hardware, tail, sleeves, jacket, belt and tools. Each group count is
+the number of sampled poses with at least one intersection, including the
+initial pose. Detail keys identify accessory primitive indices. Test both
+variants with the same motion. This check excludes hair self-contact, the
+clasp, the bare body, intermediate times and other animation clips.
+
 ## Headset HairDeck ponytail
 
 Stage 33 is an optional offline fit for the verified Headset 32 Portable or Unity
