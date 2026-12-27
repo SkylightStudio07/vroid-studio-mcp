@@ -6,7 +6,8 @@ const [model,destination,mode,parent]=process.argv.slice(2);
 const tilt=mode==='--tilt';
 const flow=mode==='--flow';
 const deck=mode==='--deck' || flow;
-const aperture=mode==='--aperture';
+const anchor=mode==='--anchor';
+const aperture=mode==='--aperture' || anchor;
 const linework=mode==='--ink';
 const lids=mode==='--lids' || deck || aperture || linework;
 const iris=mode==='--iris' || lids;
@@ -102,6 +103,30 @@ function inkComparison(bytes,face) {
   restored.buffers=prior.buffers;
   if(JSON.stringify(restored)!==JSON.stringify(prior)) throw Error('Unexpected edit outside lashes');
   return 74;
+}
+
+function anchorComparison(bytes,face) {
+  if(!parent) throw Error('Expected the Headset 36 source VRM');
+  const old=readFileSync(parent);
+  const hash=createHash('sha256').update(old).digest('hex');
+  if(!['905c9478abbed36f25562d4ed5ec4cc66fdb0bf0ab253865fa4636640e979716',
+       '38e8995c7b0b2ec6da6ce28c0602b6a2f3fce2927da990943ea077cf4a48b340'].includes(hash))
+    throw Error('Expected verified Headset 36');
+  const size=old.readUInt32LE(12);
+  const prior=JSON.parse(old.subarray(20,20+size).toString());
+  if(!bytes.subarray(bytes.readUInt32LE(12)+28).equals(old.subarray(size+28)))
+    throw Error('Anchor comparison requires identical binary data');
+  const restored=structuredClone(face);
+  const skin=prior.meshes[0].primitives[0];
+  for(const p of restored.meshes[0].primitives) {
+    for(const [index,n] of [[69,859],[70,861]]) {
+      if(p.targets[index].POSITION!==n || p.targets[index].NORMAL!==n+1)
+        throw Error('Unexpected orbit streams');
+      p.targets[index]=skin.targets[index];
+    }
+  }
+  if(JSON.stringify(restored)!==JSON.stringify(prior)) throw Error('Unexpected edits outside orbits');
+  return [skin.attributes,...skin.targets].map(v=>[v.POSITION,v.NORMAL??null]);
 }
 
 function apertureComparison(bytes,face) {
@@ -286,7 +311,7 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
                 </fieldset>$&`);
           }
           if(aperture) {
-            const prior=apertureComparison(bytes,face);
+            const prior=anchor ? anchorComparison(bytes,face) : apertureComparison(bytes,face);
             html=html.replace('HEADSET　 /　32','HEADSET　 /　35').replaceAll('엔지니어　눈가 음영','엔지니어　눈매')
               .replace('눈가 음영을 끄면 같은 시선과 조명에서 31차와 비교할 수 있어요.',
                 '눈매 보정을 끄면 같은 표정과 시선에서 34차 눈매를 볼 수 있어요.')
@@ -294,6 +319,17 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
                 <label><input id="aperture" type="checkbox" checked>35 · 눈매 보정</label>
                 <script id="parent" type="application/json">${JSON.stringify(prior)}</script>
                 </fieldset>$&`);
+          }
+          if(anchor) {
+            html=html.replace('HEADSET　 /　35','HEADSET　 /　37')
+              .replace('눈가 음영</title>','눈매 안정화</title>').replace('눈매</h1>','눈매 안정화</h1>')
+              .replace('눈매 보정을 끄면 같은 표정과 시선에서 34차 눈매를 볼 수 있어요.',
+                '사선에서 눈매 안정화를 끄면 36차와 비교할 수 있어요. 정면과 완전히 감은 눈은 같습니다.')
+              .replace('id="aperture"', 'id="aperture" data-anchor="true"')
+              .replace('35 · 눈매 보정</label>',`37 · 눈매 안정화</label>
+                <button data-angle="-50,0">−50°</button><button data-angle="-32,0">−32°</button>
+                <button data-angle="0,0">정면</button><button data-angle="32,0">+32°</button>
+                <button data-angle="50,0">+50°</button>`);
           }
           if(deck) {
             html=html.replace('HEADSET　 /　32','HEADSET　 /　33').replaceAll('엔지니어　눈가 음영','엔지니어　포니테일')

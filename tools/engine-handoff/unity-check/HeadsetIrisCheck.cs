@@ -20,6 +20,7 @@ public static class HeadsetIrisCheck
     }
 
     public static void RunAperture() => RunPair("Aperture");
+    public static void RunAnchor() => RunPair("Anchor");
     public static void RunInk() => RunPair("Ink");
 
     static void RunPair(string mode)
@@ -29,7 +30,7 @@ public static class HeadsetIrisCheck
         Directory.CreateDirectory(folder);
         Batch((path,camera)=>Compare(path,camera,true),label,"Assets/"+mode+"QA",2);
         var files=Directory.GetFiles(folder,"Before*.png");
-        Check(files.Length==16,"incomplete comparison");
+        Check(files.Length==(mode=="Anchor" ? 22 : 16),"incomplete comparison");
         foreach(var file in files) {
             var other=Path.Combine(folder,"Portrait"+Path.GetFileName(file).Substring(6));
             var a=new Texture2D(2,2);
@@ -49,7 +50,11 @@ public static class HeadsetIrisCheck
                 }
                 bool closed=Path.GetFileName(file).Contains("Closed");
                 Debug.Log(label+" "+file+" changed pixels "+count+" peak "+peak);
-                Check(closed && mode=="Aperture" ? count<=128 && peak<=1 : count>100,mode+" comparison "+file);
+                var pose=Path.GetFileNameWithoutExtension(file).Substring(6);
+                bool same=mode=="Anchor"
+                    ? !(pose=="Turn" || pose=="Other" || pose.StartsWith("Orbit"))
+                    : closed && mode=="Aperture";
+                Check(same ? count<=128 && peak<=1 : count>100,mode+" comparison "+file);
             } finally { Object.DestroyImmediate(a); Object.DestroyImmediate(b); }
         }
         Debug.Log(label+"_COMPARE_PASS");
@@ -64,6 +69,14 @@ public static class HeadsetIrisCheck
         Capture(lids,path,camera,0,0,0,24,0,"Front");
         Capture(lids,path,camera,32,0,0,24,0,"Turn");
         if (lids) Capture(true,path,camera,-32,0,0,24,0,"Other");
+        if(path.StartsWith("Assets/AnchorQA/")) {
+            Capture(true,path,camera,50,0,0,24,0,"Orbit50");
+            Capture(true,path,camera,-50,0,0,24,0,"OrbitMinus50");
+            Capture(true,path,camera,32,0,0,24,50,"OrbitHalf");
+            Capture(true,path,camera,-32,0,0,24,100,"ClosedOther");
+            Capture(true,path,camera,16,4,0,24,0,"OrbitArt");
+            Capture(true,path,camera,32,0,6,24,0,"OrbitGaze");
+        }
         Capture(lids,path,camera,0,23,0,24,0,"High");
         Capture(lids,path,camera,0,-30,0,24,0,"Low");
         Capture(lids,path,camera,0,0,-6,24,0,"Left");
@@ -114,7 +127,8 @@ public static class HeadsetIrisCheck
             fit.Apply(camera);
             cel.Apply(key,camera);
             ink.Apply(camera,key);
-            string results=path.StartsWith("Assets/ApertureQA/") ? "ApertureResults" :
+            string results=path.StartsWith("Assets/AnchorQA/") ? "AnchorResults" :
+                path.StartsWith("Assets/ApertureQA/") ? "ApertureResults" :
                 path.StartsWith("Assets/InkQA/") ? "InkResults" : null;
             if(results!=null) hair.plumeStrength=1;
             hair.Apply(camera,key);

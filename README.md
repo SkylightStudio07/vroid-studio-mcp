@@ -183,6 +183,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   [Headset 29](docs/face-bridge.md#headset-multiview-fit) fits the visible cheek and jaw to the
   original illustration with eight views limiting shape changes. It saves a separate VRM
   and lets you switch between 25e, 28 and 29 at the same camera angle.
+  [Headset 37](docs/face-bridge.md#headset-orbit-stabilization) reduces eye corner tilt during
+  camera turns in the web and Unity viewers. Compare it with 36 at the same angle.
+  Viewers without orbit correction show the same neutral shape.
   [Headset 36](docs/face-bridge.md#headset-eyeliner-and-lashes) draws a new lash atlas from
   editable SVG on a verified 35 copy. The web viewer and Unity lid shader taper the inner
   corner. Generic VRM viewers show the baked strokes without the skin adjustment.

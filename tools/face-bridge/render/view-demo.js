@@ -340,6 +340,7 @@ async function start() {
     el('closure').oninput=render;
     place(16,4);
   } else if(deck) place(145,0,'tail');
+  else if(el('aperture')?.dataset.anchor==='true') place(32,0);
   else if(iris) place(0,0,1.32);
   else if(el('tiltControls')) place(0,-30);
   else if(edge) place(14,0);

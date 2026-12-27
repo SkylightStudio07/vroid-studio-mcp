@@ -396,6 +396,37 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset orbit stabilization
+
+Stage 37 takes a verified Portable or Unity [Headset 36](#headset-eyeliner-and-lashes)
+copy as `Before.vrm`. Use the face bridge Python environment, renderer dependencies
+and Chrome. Use fresh paths for all outputs, including the comparison sheets.
+
+```sh
+python tools/face-bridge/headset_anchor.py Before.vrm Portrait.vrm Build.json
+node tools/face-bridge/render/view-demo.mjs Portrait.vrm Live.html --anchor Before.vrm
+node tools/face-bridge/render/check-headset-anchor.mjs Live.html .
+```
+
+The builder redirects the two horizontal orbit targets (69 and 70) to existing
+position and normal streams in the VRM. It checks lateral and depth deltas,
+preserves the binary chunk and leaves the neutral face, ink, pitch, gaze and
+expression targets intact. Hosts must drive the orbit weights, as the web viewer
+and Unity VertexViewFit do, to see the change.
+
+`Build.json` reports the vertical displacement of the inner and outer corners
+and lash tips at full weight for each direction. The largest absolute change
+in outer minus inner corner height across both eyes fell from 3.776 mm to
+0.0351 mm. These measurements describe local mesh deformation. Perspective
+can still change the apparent angle. Compare both turns at 32 and 50 degrees,
+then inspect the reference pose separately. At 16 degrees the eyes look
+flatter than in the drawing. A small inner gap at full blink remains from 36.
+
+For the Unity check, place the Unity profile pair in `Assets/AnchorQA/` in
+the check project. Run `HeadsetIrisCheck.RunAnchor` with a fresh `AnchorResults`
+directory and check for `HEADSETANCHOR_COMPARE_PASS`. Review the 22 pairs in
+each renderer separately. Passing the checks does not select a new model.
+
 ## Headset eyeliner and lashes
 
 Stage 36 accepts either verified [Headset 35](#headset-eye-opening) profile as
