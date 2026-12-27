@@ -7,7 +7,7 @@ export function bindHeadsetHair(vrm,redraw) {
   const frame=new T.Matrix4(),key=new T.Vector3(),view=new T.Vector3(),control=new T.Vector3();
   const shader=el('hairShader').textContent;
   const plume=new T.Vector2();
-  const fixedFlow=!!el('aperture');
+  const fixedFlow=!!el('aperture') || !!el('linework');
   if(fixedFlow) {
     plume.set(1,.88);
     vrm.scene.traverse(o=>{

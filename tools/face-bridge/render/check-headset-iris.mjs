@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 
 const [html,out,mode]=process.argv.slice(2);
 const aperture=mode==='--aperture';
-const lids=mode==='--lids' || aperture;
+const ink=mode==='--ink';
+const lids=mode==='--lids' || aperture || ink;
 assert(!mode || lids);
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
 try {
@@ -25,7 +26,8 @@ try {
       const el=id=>document.getElementById(id);
       if(!!el('lids')!==lids) throw Error('Wrong viewer mode');
       const aperture=!!el('aperture');
-      window.stages=aperture?[34,35]:lids?[31,32]:[30,31];
+      const ink=!!el('linework');
+      window.stages=ink?[35,36]:aperture?[34,35]:lids?[31,32]:[30,31];
       window.set=(id,value)=>{
         el(id).value=value;
         el(id).dispatchEvent(new Event('input',{bubbles:true}));
@@ -55,7 +57,8 @@ try {
       };
       window.stable=(stage,key=24)=>{
         el('iris').checked=stage>=31;
-        if(aperture) el('aperture').checked=stage===35;
+        if(ink) el('linework').checked=stage===36;
+        else if(aperture) el('aperture').checked=stage===35;
         else if(lids) el('lids').checked=stage===32;
         let last='',count=0;
         for(let i=0;i<24;i++) {
@@ -71,14 +74,15 @@ try {
   }
   await open(850,800);
   assert.equal(await p.evaluate(()=>!!document.getElementById('aperture')),aperture);
+  assert.equal(await p.evaluate(()=>!!document.getElementById('linework')),ink);
   const art=await p.evaluate(()=>{
     document.getElementById('art').click();
     return window.stages.map(n=>window.stable(n));
   });
   assert.notEqual(art[0],art[1]);
   assert.deepEqual(errors,[]);
-  save(aperture?'Art34':'ArtBefore',art[0]);
-  save(aperture?'Art35':lids?'Art32':'Art31',art[1]);
+  save(ink?'Art35':aperture?'Art34':'ArtBefore',art[0]);
+  save(ink?'Art36':aperture?'Art35':lids?'Art32':'Art31',art[1]);
   await p.addStyleTag({content:'canvas{width:1080px!important;height:1080px!important}'});
   await p.waitForFunction(()=>document.querySelector('canvas').width===1080);
   const sheets=['Eyes','Gaze','Light','Tilt'];
@@ -114,7 +118,7 @@ try {
           ctx.fillText(stage+'     /     '+tag,x+14,y+h+22);
         }
         const restored=stable(window.stages[0],key);
-        if((blink===100 ? !await window.same(...frames) : frames[0]===frames[1]) || !await window.same(restored,frames[0])) {
+        if((blink===100 && !el('linework') ? !await window.same(...frames) : frames[0]===frames[1]) || !await window.same(restored,frames[0])) {
           window.failure=[frames[0],restored,frames[1]];
           throw Error('Switch '+kind+' '+i);
         }
@@ -150,7 +154,7 @@ try {
       document.querySelector('[data-angle="'+angle+'"]').click();
       window.set('blink',100);
       const first=window.stable(before),second=window.stable(after);
-      if(!await window.same(first,second)) {
+      if((await window.same(first,second))===!!el('linework')) {
         window.failure=[first,second];
         throw Error('Eye leak at '+angle);
       }
@@ -166,7 +170,7 @@ try {
       const full=clip.blink.findIndex((v,n)=>n%2===1 && v===1);
       if(full<1) throw Error('Missing blink '+clip.expression);
       window.set('seek',Math.round(clip.blink[full-1]*1000));
-      if(!await window.same(window.stable(before),window.stable(after))) throw Error('Blink '+clip.expression);
+      if((await window.same(window.stable(before),window.stable(after)))===!!el('linework')) throw Error('Blink '+clip.expression);
     }
   });
   assert.deepEqual(errors,[]);

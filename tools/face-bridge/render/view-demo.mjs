@@ -7,7 +7,8 @@ const tilt=mode==='--tilt';
 const flow=mode==='--flow';
 const deck=mode==='--deck' || flow;
 const aperture=mode==='--aperture';
-const lids=mode==='--lids' || deck || aperture;
+const linework=mode==='--ink';
+const lids=mode==='--lids' || deck || aperture || linework;
 const iris=mode==='--iris' || lids;
 const baseline=tilt || iris?'--hair':mode;
 const local=path=>fileURLToPath(new URL(path,import.meta.url));
@@ -71,6 +72,38 @@ function deckComparison(bytes,face,sources) {
     throw Error('Unexpected change outside the six hair primitives');
   return flow?{parts:prior,springs}:prior;
 }
+function inkComparison(bytes,face) {
+  if(!parent) throw Error('Expected a Headset 35 source VRM');
+  const old=readFileSync(parent);
+  const hash=createHash('sha256').update(old).digest('hex');
+  if(!['d0f6225e4ad88e6e4b952e0cd643479b5d0a78adefe36439b7839f837f36c784',
+       'e98c9e9b3a627e2ecb1f080354abe1d0487ff78b99b42998c6558454983b92e2'].includes(hash))
+    throw Error('Expected verified Headset 35');
+  const size=old.readUInt32LE(12);
+  const prior=JSON.parse(old.subarray(20,20+size).toString());
+  const offset=bytes.readUInt32LE(12)+28;
+  if(!bytes.subarray(offset,offset+old.length-size-28).equals(old.subarray(size+28)))
+    throw Error('Ink comparison requires the matching original buffer');
+  const restored=structuredClone(face);
+  const tex=restored.textures.pop(),image=restored.images.pop(),view=restored.bufferViews.pop();
+  const png=offset+view.byteOffset;
+  if(tex.source!==prior.images.length || image.bufferView!==prior.bufferViews.length ||
+     view.byteOffset!==old.length-size-28 || image.mimeType!=='image/png' ||
+     bytes.readUInt32BE(png+16)!==2048 || bytes.readUInt32BE(png+20)!==512)
+    throw Error('Unexpected ink layout');
+  const mat=restored.materials[5];
+  if(mat.name!==prior.materials[5].name+'_HeadsetInk36') throw Error('Missing ink marker');
+  mat.name=prior.materials[5].name;
+  for(const map of [mat.pbrMetallicRoughness.baseColorTexture,
+                    mat.extensions.VRMC_materials_mtoon.shadeMultiplyTexture]) {
+    if(map.index!==prior.textures.length) throw Error('Unexpected ink slot');
+    map.index=74;
+  }
+  restored.buffers=prior.buffers;
+  if(JSON.stringify(restored)!==JSON.stringify(prior)) throw Error('Unexpected edit outside lashes');
+  return 74;
+}
+
 function apertureComparison(bytes,face) {
   if(!parent) throw Error('Expected the Headset 34 source VRM');
   const old=readFileSync(parent);
@@ -152,7 +185,7 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
                        ['dbae4adc63ef214d2cbb997eeb15be8437d5c29accbd477bd9894fc2d990366a',
                         '5723d300b54f29d392a3c18af863cc3e36afc0e5d3c2f9282d7eb8eaeb0c5113'];
     const ponytail=deck?deckComparison(bytes,face,sources):null;
-    if(!deck && !aperture && ((parent && mode!=='--hair' && !tilt) || (!tilt && !sources.includes(createHash('sha256').update(bytes).digest('hex')))))
+    if(!deck && !aperture && !linework && ((parent && mode!=='--hair' && !tilt) || (!tilt && !sources.includes(createHash('sha256').update(bytes).digest('hex')))))
       throw Error('Expected a matching Headset '+(iris?'30':'25e')+' VRM');
     const lib=resource('VertexFaceEdge.cginc').replace(/float([234])/g,'vec$1');
     const ref=JSON.parse(readFileSync(local('headset-reference-20c.json'),'utf8'));
@@ -242,6 +275,16 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
               '눈가 음영을 끄면 같은 시선과 조명에서 31차와 비교할 수 있어요.')
             .replace('</style>',`#lidControls{margin-top:12px}#lidControls label:first-child{color:#ffdb93}
               #lidControls input{max-width:80px}#lidControls output{min-width:4ch;text-align:right}</style>`);
+          if(linework) {
+            const prior=inkComparison(bytes,face);
+            html=html.replace('HEADSET　 /　32','HEADSET　 /　36').replace('눈가 음영</title>','아이라인</title>')
+              .replace('눈가 음영</h1>','아이라인</h1>')
+              .replace('눈가 음영을 끄면 같은 시선과 조명에서 31차와 비교할 수 있어요.',
+                '아이라인을 끄면 같은 시선과 조명에서 35차와 비교할 수 있어요.')
+              .replace('<div class="stage">',`<fieldset>
+                <label><input id="linework" type="checkbox" data-prior="${prior}" checked>36 · 아이라인</label>
+                </fieldset>$&`);
+          }
           if(aperture) {
             const prior=apertureComparison(bytes,face);
             html=html.replace('HEADSET　 /　32','HEADSET　 /　35').replaceAll('엔지니어　눈가 음영','엔지니어　눈매')

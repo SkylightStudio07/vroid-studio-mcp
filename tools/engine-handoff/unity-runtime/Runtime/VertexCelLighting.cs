@@ -80,6 +80,7 @@ namespace Skylight.VroidRuntime
                 throw new InvalidOperationException("Expected the Headset portrait and its paired eye maps");
             sclera=Capture(mesh,white);
             lashes=Capture(mesh,ink);
+            projector.SetFloat("_Ink36",materials[ink].name.Contains("_HeadsetInk36") ? 1 : 0);
             sclera.source=materials[white].mainTexture;
             lashes.source=materials[ink].mainTexture;
             whiteMap=Target(1024,RenderTextureFormat.ARGB32,"Vertex sclera",512);

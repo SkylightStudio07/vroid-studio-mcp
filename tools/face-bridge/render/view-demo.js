@@ -137,6 +137,21 @@ async function midface(vrm,parser,geometry) {
   };
 }
 async function comparison(vrm,parser) {
+  const ink=el('linework');
+  if(ink) {
+    const skin=await midface(vrm,parser,false);
+    const old=await parser.getDependency('texture',Number(ink.dataset.prior));
+    const mats=vrm.materials.filter(m=>!m.isOutline && m.name.includes('_FaceEyeline_'));
+    if(mats.length!==1) throw Error('Missing Headset lashes');
+    const [m]=mats,map=m.map,shade=m.shadeMultiplyTexture;
+    old.colorSpace=map.colorSpace;
+    old.needsUpdate=true;
+    return (camera,sun)=>{
+      skin(camera,sun);
+      m.map=ink.checked?map:old;
+      m.shadeMultiplyTexture=ink.checked?shade:old;
+    };
+  }
   const control=el('aperture')??el('sculpt');
   if (el('motionData') && !control) return midface(vrm,parser,false);
   if (!control) return ()=>{};
@@ -341,7 +356,7 @@ async function start() {
   if(iris) el('eyes').onclick=()=>place(0,0,1.88);
   for (const e of document.querySelectorAll('button[data-angle]'))
     e.onclick=()=>place(...e.dataset.angle.split(',').map(Number));
-  for(const id of ['gaze','active','face','blend','aperture']) if(el(id)) el(id).oninput=render;
+  for(const id of ['gaze','active','face','blend','aperture','linework']) if(el(id)) el(id).oninput=render;
   if(el('sculpt')) el('sculpt').oninput=render;
   if(el('intensity')) el('intensity').oninput=render;
   if(el('nose')) el('nose').oninput=el('lamp').oninput=render;

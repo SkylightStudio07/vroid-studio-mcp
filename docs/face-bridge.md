@@ -396,6 +396,40 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset eyeliner and lashes
+
+Stage 36 accepts either verified [Headset 35](#headset-eye-opening) profile as
+`Before.vrm`. Use fresh output paths, the face bridge Python environment with
+Pillow, and the renderer dependencies with Chrome installed.
+
+```sh
+node tools/face-bridge/render/draw-headset-ink.mjs Ink.png
+python tools/face-bridge/headset_ink.py Before.vrm Ink.png Portrait.vrm Build.json
+node tools/face-bridge/render/view-demo.mjs Portrait.vrm Live.html --ink Before.vrm
+node tools/face-bridge/render/check-headset-iris.mjs Live.html . --ink
+```
+
+Edit `tools/face-bridge/render/headset-ink.svg` to tune the hand-drawn strokes.
+It uses a 2048 × 512 top-left coordinate system. The mirrored group contains
+the crease, core, accent, wing, return and lower rim. The last path is the
+single lower lash on screen right. Keep the wing connected across the bend
+around u=1780. A break can appear at partial blink even if the front looks
+continuous. Check the two upper roots and both turns after rasterization.
+
+The builder appends one atlas, binds both MToon channels and marks the lash
+material with `_HeadsetInk36`. Meshes, UVs, morphs and existing textures stay
+intact. The viewer switches the texture and shader together. In Unity update
+the runtime package and enable `VertexCelLighting.headsetLids` with the Headset
+SDF setup. The material suffix selects the new pigment and inner taper. An
+ordinary VRM host displays the baked lash strokes with the original skin tip.
+
+Place the Unity pair in `Assets/InkQA`, using the filenames above. Run
+`HeadsetIrisCheck.RunInk` in the portrait project with a fresh `InkResults`
+folder and require `HEADSETINK_COMPARE_PASS`. Both web and Unity expect
+different strokes even at full closure. These checks verify switching and
+visibility. Inspect the crease, inner tip and lower lash through the blink
+separately. The original illustration provides no closed-eye reference.
+
 ## Headset eye opening
 
 Stage 35 runs on either verified [Headset 34](#headset-ponytail-shape-and-light)

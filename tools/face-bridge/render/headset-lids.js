@@ -3,11 +3,11 @@ import * as T from 'three';
 const el=id=>document.getElementById(id);
 export function bindHeadsetLids(vrm,redraw) {
   const state=new T.Vector4(),weight=new T.Vector4();
-  const uniforms={lidState:{value:state},lidWeight:{value:weight},lidTip:{value:0},lidOn:{value:false}};
+  const uniforms={lidState:{value:state},lidWeight:{value:weight},lidTip:{value:0},lidOn:{value:false},ink36:{value:false}};
   const lib=`
     uniform vec4 lidState,lidWeight;
     uniform float lidTip;
-    uniform bool lidOn;
+    uniform bool lidOn,ink36;
     ${el('lidShader').textContent}
   `;
   const lit='diffuseColor *= sampledDiffuseColor;';
@@ -15,7 +15,7 @@ export function bindHeadsetLids(vrm,redraw) {
   const exit='gl_FragColor = vec4( col, diffuseColor.a );';
   for(const [name,width,height,change] of [
     ['_EyeWhite_',1024,512,'c.rgb=headsetWhite(mapUv,c.rgb,closed,lidState.zw,lidWeight.xy);'],
-    ['_FaceEyeline_',2048,512,'c=headsetLine(mapUv,c,closed,lidWeight.z,lidWeight.w);'],
+    ['_FaceEyeline_',2048,512,'c=ink36?headsetInkLine(mapUv,c,closed,lidWeight.z,lidWeight.w):headsetLine(mapUv,c,closed,lidWeight.z,lidWeight.w);'],
     ['_Face_00_SKIN',1024,1024,null]
   ]) {
     const [m,...extra]=vrm.materials.filter(m=>!m.isOutline && m.name.includes(name));
@@ -44,7 +44,7 @@ export function bindHeadsetLids(vrm,redraw) {
           if(lidOn && mapUv.y>.44 && mapUv.y<.63 && abs(mapUv.x-.5)<.25) {
             ${start}
             vec3 original=sRGBTransferOETF(vec4(col,1.)).rgb;
-            vec3 tone=headsetLidSkin(mapUv,original,closed,lidTip,lidWeight.w);
+            vec3 tone=ink36?headsetInkSkin(mapUv,original,closed,lidTip,lidWeight.w):headsetLidSkin(mapUv,original,closed,lidTip,lidWeight.w);
             col+=sRGBTransferEOTF(vec4(tone,1.)).rgb-sRGBTransferEOTF(vec4(original,1.)).rgb;
           }
         `+code.slice(i);
@@ -71,6 +71,7 @@ export function bindHeadsetLids(vrm,redraw) {
     refresh();redraw();
   };
   return (lids,key)=>{
+    uniforms.ink36.value=!!el('linework')?.checked;
     uniforms.lidOn.value=el('lids').checked && Math.min(lids.x,lids.y)<.985;
     state.set(lids.x,lids.y,key.x,key.y);
   };

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2048" height="512" viewBox="0 0 2048 512">
+  <defs>
+    <linearGradient id="ink">
+      <stop stop-color="#9a2231"/>
+      <stop offset=".13" stop-color="#500e19"/>
+      <stop offset=".32" stop-color="#1c0b17"/>
+      <stop offset=".71" stop-color="#190912"/>
+      <stop offset=".92" stop-color="#3b0d16"/>
+      <stop offset="1" stop-color="#94192a"/>
+    </linearGradient>
+    <linearGradient id="rim">
+      <stop stop-color="#9c433b" stop-opacity="0"/>
+      <stop offset=".25" stop-color="#6d2522" stop-opacity=".83"/>
+      <stop offset=".72" stop-color="#350f16"/>
+      <stop offset="1" stop-color="#5a141c" stop-opacity=".65"/>
+    </linearGradient>
+    <g id="eye">
+      <!-- Warm lid crease, independent of the lash edge. -->
+      <path fill="#ac6256" opacity=".74" d="M1209 77 Q1291 48 1407 52 Q1517 52 1582 74
+        Q1507 57 1407 56 Q1293 53 1209 77Z"/>
+      <!-- The inner wedge meets painted skin. The upper UV seam ends at v=223. -->
+      <path fill="url(#ink)" d="M1066 217 Q1132 196 1214 161 L1293 145
+        Q1377 143 1477 153 L1556 156 Q1612 158 1688 167
+        Q1744 173 1785 165 L1823 151 Q1799 177 1783 216 L1766 234 L1740 232
+        Q1670 223 1548 226 L1296 229 L1190 231 L1066 231Z"/>
+      <path fill="#280912" d="M1180 221 Q1363 177 1552 190 L1739 211 L1738 232
+        L1512 228 L1270 229Z"/>
+      <path fill="#9e4550" opacity=".44" d="M1201 188 L1298 157 Q1398 151 1546 166
+        L1665 177 Q1486 164 1371 161 L1302 164Z"/>
+      <path fill="#4c101a" d="M1612 162 Q1662 161 1699 153 Q1684 164 1665 168Z"/>
+      <!-- The descending return turns across a narrow bend in the UVs. -->
+      <path fill="#49111c" d="M1768 205 L1790 176 L1808 164 L1813 213 Q1807 247 1808 274 L1806 306 L1800 313 L1793 284 L1785 236Z"/>
+      <path fill="url(#rim)" d="M1252 245 L1680 242 L1712 247 Q1689 249 1638 252
+        Q1516 256 1380 259 Q1291 256 1252 245Z"/>
+    </g>
+  </defs>
+  <use xlink:href="#eye"/>
+  <use xlink:href="#eye" transform="translate(2048 0) scale(-1 1)"/>
+  <path fill="#591621" d="M1589 246 Q1652 249 1728 258 Q1691 258 1642 254 L1596 251Z"/>
+</svg>

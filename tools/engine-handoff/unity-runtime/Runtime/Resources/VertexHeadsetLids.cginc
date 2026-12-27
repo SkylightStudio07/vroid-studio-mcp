@@ -84,3 +84,34 @@ float3 headsetLidSkin(float2 uv, float3 src, float blink, float corner, float fo
     c=lerp(c,float3(.956,.845,.8),.47*strength*trim);
     return lerp(src,c,lidVisibility(blink));
 }
+
+// Stage 36 owns the silhouettes in the atlas, including the single lower lash.
+float4 headsetInkLine(float2 uv, float4 src, float blink, float ink, float fold) {
+    float x=1024.+abs(uv.x-.5)*2048.;
+    float y=uv.y*512.;
+    float4 c=src;
+    if(y<92.) {
+        c.rgb=lerp(src.rgb,float3(.645,.322,.264),fold);
+        c.a*=1.-.17*fold;
+    } else {
+        float edge=1.-smoothstep(144.,186.,y);
+        float corner=smoothstep(1660.,1830.,x);
+        float3 pigment=lerp(float3(.101,.027,.059),float3(.349,.067,.089),corner);
+        float3 shine=float3(.223,.092,.069)*edge;
+        float pressure=1.-smoothstep(.13,.47,src.r);
+        c.rgb=lerp(src.rgb,pigment+shine,ink*(.36+.39*pressure));
+    }
+    return lerp(src,c,lidVisibility(blink));
+}
+
+float3 headsetInkSkin(float2 uv, float3 src, float blink, float corner, float fold) {
+    float3 c=headsetLidSkin(uv,src,blink,0.,fold);
+    float x=512.+abs(uv.x-.5)*1024.;
+    float y=uv.y*1024.;
+    float tip=lidWindow(x,588.,594.,623.,632.)*lidWindow(y,524.,535.,558.,563.);
+    float mask=tip*min(1.,corner*1.2)*(1.-smoothstep(.03,.45,blink));
+    float boundary=594.5+(560.-y)*1.13;
+    float thin=smoothstep(boundary-2.,boundary+2.,x);
+    float3 warm=lerp(c,float3(.395,.063,.081),.62*(1.-smoothstep(.52,.94,src.r)));
+    return lerp(c,lerp(warm,float3(.996,.90,.87),thin*lidWindow(x,590.,596.,617.,624.)*(1.-smoothstep(.80,.98,src.r))),mask);
+}

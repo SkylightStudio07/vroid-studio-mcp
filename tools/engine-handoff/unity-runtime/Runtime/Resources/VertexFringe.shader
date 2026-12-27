@@ -8,7 +8,7 @@ Shader "Hidden/Skylight/VertexFringe"
         #include "VertexFaceSdf.cginc"
         #include "VertexHeadsetLids.cginc"
         float4 _LidState, _LidWeight;
-        float _LidTip, _LidOn;
+        float _LidTip, _LidOn, _Ink36;
         float4 _SdfKey;
         float _SdfStrength;
         float3 shadePigment(float2 uv, float3 original) {
@@ -139,7 +139,8 @@ Shader "Hidden/Skylight/VertexFringe"
                     #ifndef UNITY_COLORSPACE_GAMMA
                     c=LinearToGammaSpace(c);
                     #endif
-                    float3 ink=headsetLidSkin(uv,c,blink,_LidTip,_LidWeight.w);
+                    float3 ink=_Ink36>0. ? headsetInkSkin(uv,c,blink,_LidTip,_LidWeight.w) :
+                        headsetLidSkin(uv,c,blink,_LidTip,_LidWeight.w);
                     #ifndef UNITY_COLORSPACE_GAMMA
                     lit+=GammaToLinearSpace(ink)-GammaToLinearSpace(c);
                     #else
@@ -186,7 +187,8 @@ Shader "Hidden/Skylight/VertexFringe"
                 #ifndef UNITY_COLORSPACE_GAMMA
                 c.rgb=LinearToGammaSpace(c.rgb);
                 #endif
-                c=headsetLine(uv,c,blink,_LidWeight.z,_LidWeight.w);
+                c=_Ink36>0. ? headsetInkLine(uv,c,blink,_LidWeight.z,_LidWeight.w) :
+                    headsetLine(uv,c,blink,_LidWeight.z,_LidWeight.w);
                 #ifndef UNITY_COLORSPACE_GAMMA
                 c.rgb=GammaToLinearSpace(c.rgb);
                 #endif

@@ -179,6 +179,9 @@ Blender 렌더가 아닙니다. V49에서는 실행 상태·기존 데이터 보
   [헤드셋 29](docs/face-bridge.md#headset-multiview-fit)는 원화에 보이는 볼과 턱선을 맞추고
   8개 시점에서 형태가 과하게 바뀌지 않도록 조절합니다. 별도 VRM으로 저장하며 웹에서
   25e·28차·29차를 같은 구도로 전환해 볼 수 있습니다.
+  [헤드셋 36](docs/face-bridge.md#headset-eyeliner-and-lashes)은 검증된 35차 복사본에 편집 가능한
+  SVG로 그린 아이라인과 속눈썹을 적용합니다. 웹 뷰어와 Unity 눈가 셰이더가 앞꼬리를 가늘게
+  다듬습니다. 일반 VRM 뷰어는 새 텍스처만 표시하며 피부 쪽 앞꼬리 보정은 지원하지 않습니다.
   [헤드셋 35](docs/face-bridge.md#headset-eye-opening)는 검증된 34차 복사본의 눈매를 다듬고
   완전히 감은 눈 형태를 유지합니다. 웹 뷰어와 VertexViewFit을 적용한 Unity에서 시점에 따라
   눈꺼풀 기울기가 달라집니다. 홍채 텍스처와 시선 조작은 그대로입니다.
