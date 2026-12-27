@@ -159,6 +159,19 @@ async function comparison(vrm,parser) {
   const skin=el('midface')?await midface(vrm,parser,geometry):null;
   if (skin && !geometry && !el('aperture')) return skin;
   const indices=JSON.parse(el('parent').textContent);
+  if(indices.irisIndex!==undefined) {
+    const prior=await parser.getDependency('texture',indices.irisIndex);
+    const m=vrm.materials.find(m=>!m.isOutline && m.name.includes('_HeadsetGold39'));
+    if(!m) throw Error('Missing gold iris material');
+    const {map,shadeMultiplyTexture}=m;
+    prior.colorSpace=map.colorSpace;
+    prior.needsUpdate=true;
+    return (camera,sun)=>{
+      skin(camera,sun);
+      m.map=control.checked?map:prior;
+      m.shadeMultiplyTexture=control.checked?shadeMultiplyTexture:prior;
+    };
+  }
   if(indices.lashIndices!==undefined) {
     const old=await parser.getDependency('accessor',indices.lashIndices);
     const eyes=[];

@@ -8,19 +8,19 @@ export function bindHeadsetIris(vrm,redraw,updateLids) {
   if(!material || extra.length || material.map?.image.width!==2048 || material.map.image.height!==1024)
     throw Error('Expected one Headset 2048 × 1024 iris map');
   const drift=new T.Vector4(),mix=new T.Vector4(),lids=new T.Vector2();
-  const active={value:true};
+  const active={value:true},gold39={value:false};
   const previous=material.onBeforeCompile.bind(material);
   material.onBeforeCompile=(program,renderer)=>{
     previous(program,renderer);
     Object.assign(program.uniforms,{
-      goldEnabled:active,goldDrift:{value:drift},goldSettings:{value:mix},goldLids:{value:lids}
+      goldEnabled:active,gold39,goldDrift:{value:drift},goldSettings:{value:mix},goldLids:{value:lids}
     });
     const lit='diffuseColor *= sampledDiffuseColor;';
     const shade='texture2D( shadeMultiplyTexture, shadeMultiplyTextureUv ).rgb';
     if(!program.fragmentShader.includes(lit) || !program.fragmentShader.includes(shade))
       throw Error('Unexpected iris shader');
     program.fragmentShader=`
-      uniform bool goldEnabled;
+      uniform bool goldEnabled,gold39;
       uniform vec4 goldDrift,goldSettings;
       uniform vec2 goldLids;
       ${el('irisShader').textContent}
@@ -29,7 +29,7 @@ export function bindHeadsetIris(vrm,redraw,updateLids) {
       float visibility=goldEnabled ? 1.-smoothstep(.84,.995,closure) : 0.;
       if(visibility>0.) {
         vec2 delta=mapUv.x<.5 ? goldDrift.xy : goldDrift.zw;
-        vec3 gold=headsetIris(mapUv,delta,closure,goldSettings);
+        vec3 gold=gold39?headsetGold(mapUv,delta,closure,goldSettings):headsetIris(mapUv,delta,closure,goldSettings);
         sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,sRGBTransferEOTF(vec4(clamp(gold,0.,1.),1.)).rgb,visibility);
       }
       ${lit}
@@ -60,6 +60,7 @@ export function bindHeadsetIris(vrm,redraw,updateLids) {
   };
   return (camera,sun)=>{
     active.value=el('iris').checked;
+    gold39.value=material.name.includes('_HeadsetGold39') && (el('aperture')?.checked??true);
     if(!active.value && !updateLids) return;
     const travel=el('glide').valueAsNumber/100;
     for(const [i,eye] of eyes.entries()) {

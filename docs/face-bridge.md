@@ -396,6 +396,41 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset gold iris
+
+Use a verified [Headset 38](#procedural-headset-lashes) Portable or Unity copy
+as `Before.vrm`. Run from the repository root with the renderer dependencies,
+Chrome with WebGL 2 and the face bridge Python environment including Pillow.
+Use fresh paths for all outputs.
+
+```sh
+node tools/face-bridge/render/bake-headset-gold.mjs Before.vrm Gold.png
+python tools/face-bridge/headset_gold.py Before.vrm Gold.png Portrait.vrm Build.json
+node tools/face-bridge/render/view-demo.mjs Portrait.vrm Live.html --gold Before.vrm
+node tools/face-bridge/render/check-headset-anchor.mjs Live.html . --gold
+```
+
+Stage 39 uses `headsetGold` in `VertexHeadsetIris.cginc` for the neutral bake,
+the web viewer and Unity. Adjust the pupil bevel, upper shadow, muted gold
+gradient and reflection in that function, then regenerate the bake. The builder
+checks both eyes, preserves every alpha byte, and assigns the new atlas to the
+lit and shade slots of the iris material. The meshes, skinning, eye bones and
+expression targets stay unchanged. The pupil moves with the iris. The glint
+also responds to the view and light and fades during a blink.
+
+The comparison checkbox switches the static texture and live shader together.
+Turn off iris lighting to inspect the neutral texture alone. The updated Unity
+runtime selects the new shader branch by the `_HeadsetGold39` material suffix.
+Keep the suffix during import. Older Headset models use the prior lighting.
+Generic viewers show the baked reflection. Their shading can differ from the
+live shader.
+
+For Unity, copy the Unity pair to `Assets/GoldQA/`, install the matching
+runtime and run `HeadsetIrisCheck.RunGold` with a fresh `GoldResults`
+directory. Look for `HEADSETGOLD_COMPARE_PASS` and review the 22 pairs.
+The web check also verifies the neutral texture, the four lighting controls,
+the reference pose and the return to the baseline. Closed views should match.
+
 ## Procedural Headset lashes
 
 Use a verified [Headset 37](#headset-orbit-stabilization) Portable or Unity

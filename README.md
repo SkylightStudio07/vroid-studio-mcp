@@ -183,6 +183,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   [Headset 29](docs/face-bridge.md#headset-multiview-fit) fits the visible cheek and jaw to the
   original illustration with eight views limiting shape changes. It saves a separate VRM
   and lets you switch between 25e, 28 and 29 at the same camera angle.
+  [Headset 39](docs/face-bridge.md#headset-gold-iris) gives the gold iris a shaded upper edge,
+  a faceted pupil and a softer reflection. Portable VRMs include the neutral texture. The web
+  viewer and updated Unity runtime move the reflection with the camera and light.
   [Headset 38](docs/face-bridge.md#procedural-headset-lashes) builds a skinned upper lid line
   with tapered lashes on a verified 37 copy. Toggle the mesh at the same angle and blink
   amount in the web viewer. The lower rim, crease and iris artwork stay unchanged.

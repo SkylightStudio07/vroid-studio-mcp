@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import {weights} from './view-fit.mjs';
 
 const [html,out,mode]=process.argv.slice(2);
-const lashes=mode==='--lashes';
+const lashes=mode==='--lashes',gold=mode==='--gold';
+const version=gold?39:lashes?38:37;
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
 try {
   const p=await browser.newPage({viewport:{width:1200,height:1100}});
@@ -18,9 +19,10 @@ try {
     await p.waitForSelector('#controls:enabled',{timeout:60000});
     await p.addStyleTag({content:`canvas{width:${w}px!important;height:${h}px!important}`});
     await p.waitForFunction(w=>document.querySelector('canvas').width===w,w);
-    await p.evaluate(lashes=>{
+    await p.evaluate(({lashes,gold})=>{
       const el=id=>document.getElementById(id);
-      if(el('aperture')?.dataset.anchor!=='true' || !!el('aperture').dataset.lashes!==lashes) throw Error('Expected anchor viewer');
+      if(el('aperture')?.dataset.anchor!=='true' || !!el('aperture').dataset.lashes!==lashes ||
+        !!el('aperture').dataset.gold!==gold) throw Error('Expected anchor viewer');
       window.stable=on=>{
         const control=el('aperture');
         control.checked=on;
@@ -34,7 +36,7 @@ try {
         }
         throw Error('Unstable frame');
       };
-    },lashes);
+    },{lashes,gold});
     assert.deepEqual(errors,[]);
   }
   await open(850,800);
@@ -43,7 +45,30 @@ try {
     return [window.stable(false),window.stable(true)];
   });
   assert(art[0]!==art[1]);
-  save(lashes?'Art37':'Art36',art[0]);save(lashes?'Art38':'Art37',art[1]);
+  save('Art'+(version-1),art[0]);save('Art'+version,art[1]);
+  if(gold) {
+    const baked=await p.evaluate(()=>{
+      const el=id=>document.getElementById(id);
+      const draw=()=>window.stable(true);
+      const live=draw();
+      for(const name of ['ring','spark','glide','amber']) {
+        const slider=el(name),value=slider.value;
+        slider.value=0;
+        slider.dispatchEvent(new Event('input',{bubbles:true}));
+        if(draw()===live) throw Error('Unresponsive '+name);
+        slider.value=value;
+        slider.dispatchEvent(new Event('input',{bubbles:true}));
+        if(draw()!==live) throw Error('Restore '+name);
+      }
+      el('iris').click();
+      const a=window.stable(false),b=draw();
+      if(a===b || b===live) throw Error('Missing static iris comparison');
+      el('iris').click();
+      if(draw()!==live) throw Error('Iris light reset');
+      return b;
+    });
+    save('Baked39',baked);
+  }
   await open(1280,1280);
   const cases={
     Compare:[[-32,0],[32,0]],
@@ -56,9 +81,9 @@ try {
   for(const [name,rows] of Object.entries(cases)) {
     const poses=rows.map(([yaw,pitch,blink=0,gaze=0,fit=true])=>({
       yaw,pitch,blink,gaze,fit,
-      change:lashes || fit && weights(yaw,pitch,blink/100).slice(0,2).some(v=>v>0)
+      change:gold ? blink<100 : lashes || fit && weights(yaw,pitch,blink/100).slice(0,2).some(v=>v>0)
     }));
-    const data=await p.evaluate(({poses,name,lashes})=>{
+    const data=await p.evaluate(({poses,version})=>{
       const el=id=>document.getElementById(id);
       const canvas=el('canvas'),button=document.querySelector('button[data-angle]');
       const sheet=document.createElement('canvas'),g=sheet.getContext('2d');
@@ -81,13 +106,13 @@ try {
           g.drawImage(canvas,640-w/2,718-h/2,w,h,x,y,w,h);
           g.fillStyle=on?'#92e1cc':'#ffdfb0';
           const detail=(blink?'   감기 '+blink+'%':'')+(gaze?'   시선 '+gaze+'°':'')+(fit?'':'   시점 보정 끔');
-          g.fillText((lashes?(on?'38':'37'):(on?'37':'36'))+'     '+el('angle').textContent+detail,x+14,y+h+18);
+          g.fillText((on?version:version-1)+'     '+el('angle').textContent+detail,x+14,y+h+18);
         }
         if((frames[0]!==frames[1])!==change || window.stable(false)!==frames[0])
           throw Error('Unexpected orbit comparison '+name+' '+JSON.stringify(pose));
       }
       return sheet.toDataURL().split(',')[1];
-    },{poses,name,lashes});
+    },{poses,version});
     save(name,data);
     assert.deepEqual(errors,[]);
     console.log(name,poses.length,'passed');

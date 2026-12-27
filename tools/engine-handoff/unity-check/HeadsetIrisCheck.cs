@@ -20,6 +20,7 @@ public static class HeadsetIrisCheck
     }
 
     public static void RunAperture() => RunPair("Aperture");
+    public static void RunGold() => RunPair("Gold");
     public static void RunLashes() => RunPair("Lashes");
     public static void RunAnchor() => RunPair("Anchor");
     public static void RunInk() => RunPair("Ink");
@@ -31,7 +32,7 @@ public static class HeadsetIrisCheck
         Directory.CreateDirectory(folder);
         Batch((path,camera)=>Compare(path,camera,true),label,"Assets/"+mode+"QA",2);
         var files=Directory.GetFiles(folder,"Before*.png");
-        Check(files.Length==(mode=="Anchor" || mode=="Lashes" ? 22 : 16),"incomplete comparison");
+        Check(files.Length==(mode=="Anchor" || mode=="Lashes" || mode=="Gold" ? 22 : 16),"incomplete comparison");
         foreach(var file in files) {
             var other=Path.Combine(folder,"Portrait"+Path.GetFileName(file).Substring(6));
             var a=new Texture2D(2,2);
@@ -54,7 +55,7 @@ public static class HeadsetIrisCheck
                 var pose=Path.GetFileNameWithoutExtension(file).Substring(6);
                 bool same=mode=="Anchor"
                     ? !(pose=="Turn" || pose=="Other" || pose.StartsWith("Orbit"))
-                    : closed && mode=="Aperture";
+                    : closed && (mode=="Aperture" || mode=="Gold");
                 Check(same ? count<=128 && peak<=1 : count>100,mode+" comparison "+file);
             } finally { Object.DestroyImmediate(a); Object.DestroyImmediate(b); }
         }
@@ -70,7 +71,7 @@ public static class HeadsetIrisCheck
         Capture(lids,path,camera,0,0,0,24,0,"Front");
         Capture(lids,path,camera,32,0,0,24,0,"Turn");
         if (lids) Capture(true,path,camera,-32,0,0,24,0,"Other");
-        if(path.StartsWith("Assets/AnchorQA/") || path.StartsWith("Assets/LashesQA/")) {
+        if(path.StartsWith("Assets/AnchorQA/") || path.StartsWith("Assets/LashesQA/") || path.StartsWith("Assets/GoldQA/")) {
             Capture(true,path,camera,50,0,0,24,0,"Orbit50");
             Capture(true,path,camera,-50,0,0,24,0,"OrbitMinus50");
             Capture(true,path,camera,32,0,0,24,50,"OrbitHalf");
@@ -128,7 +129,8 @@ public static class HeadsetIrisCheck
             fit.Apply(camera);
             cel.Apply(key,camera);
             ink.Apply(camera,key);
-            string results=path.StartsWith("Assets/LashesQA/") ? "LashesResults" :
+            string results=path.StartsWith("Assets/GoldQA/") ? "GoldResults" :
+                path.StartsWith("Assets/LashesQA/") ? "LashesResults" :
                 path.StartsWith("Assets/AnchorQA/") ? "AnchorResults" :
                 path.StartsWith("Assets/ApertureQA/") ? "ApertureResults" :
                 path.StartsWith("Assets/InkQA/") ? "InkResults" : null;
@@ -147,6 +149,18 @@ public static class HeadsetIrisCheck
             }
             var after=Stable(camera);
             Check(before.SequenceEqual(after)==(blink==100),"iris visibility "+label);
+            if(path.StartsWith("Assets/GoldQA/") && label=="Front") {
+                foreach(var control in new[]{"irisLight","headsetRim","gloss","travel"}) {
+                    var field=typeof(VertexIrisLighting).GetField(control);
+                    var value=field.GetValue(iris);
+                    field.SetValue(iris,0f);
+                    iris.Apply(camera,key);
+                    Check(!after.SequenceEqual(Stable(camera)),control);
+                    field.SetValue(iris,value);
+                }
+                iris.Apply(camera,key);
+                Check(after.SequenceEqual(Stable(camera)),"iris controls reset");
+            }
             if(lids && label=="Front") {
                 var slot=System.Array.FindIndex(face.sharedMaterials,m=>m.name.Contains("_FaceEyeline_"));
                 var block=new MaterialPropertyBlock();

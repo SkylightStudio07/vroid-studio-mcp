@@ -7,7 +7,8 @@ const tilt=mode==='--tilt';
 const flow=mode==='--flow';
 const deck=mode==='--deck' || flow;
 const lashes=mode==='--lashes';
-const anchor=mode==='--anchor' || lashes;
+const gold=mode==='--gold';
+const anchor=mode==='--anchor' || lashes || gold;
 const aperture=mode==='--aperture' || anchor;
 const linework=mode==='--ink';
 const lids=mode==='--lids' || deck || aperture || linework;
@@ -74,36 +75,40 @@ function deckComparison(bytes,face,sources) {
     throw Error('Unexpected change outside the six hair primitives');
   return flow?{parts:prior,springs}:prior;
 }
-function inkComparison(bytes,face) {
-  if(!parent) throw Error('Expected a Headset 35 source VRM');
+function atlasComparison(bytes,face,iris=false) {
+  if(!parent) throw Error('Expected the previous Headset VRM');
   const old=readFileSync(parent);
   const hash=createHash('sha256').update(old).digest('hex');
-  if(!['d0f6225e4ad88e6e4b952e0cd643479b5d0a78adefe36439b7839f837f36c784',
-       'e98c9e9b3a627e2ecb1f080354abe1d0487ff78b99b42998c6558454983b92e2'].includes(hash))
-    throw Error('Expected verified Headset 35');
+  const sources=iris
+    ? ['c2069701ed0bf7fd898b58ddb276047cc0a397df8e943c22ecf12d7b4c9b8d3b',
+       'c913452ae010a1584c688b9967966d8bea0148b352a75083f82ba3f1224b51d5']
+    : ['d0f6225e4ad88e6e4b952e0cd643479b5d0a78adefe36439b7839f837f36c784',
+       'e98c9e9b3a627e2ecb1f080354abe1d0487ff78b99b42998c6558454983b92e2'];
+  if(!sources.includes(hash)) throw Error('Expected verified Headset '+(iris?'38':'35'));
+  const slot=iris?1:5,mapIndex=iris?68:74,marker=iris?'_HeadsetGold39':'_HeadsetInk36';
   const size=old.readUInt32LE(12);
   const prior=JSON.parse(old.subarray(20,20+size).toString());
   const offset=bytes.readUInt32LE(12)+28;
   if(!bytes.subarray(offset,offset+old.length-size-28).equals(old.subarray(size+28)))
-    throw Error('Ink comparison requires the matching original buffer');
+    throw Error('Atlas comparison requires the matching original buffer');
   const restored=structuredClone(face);
   const tex=restored.textures.pop(),image=restored.images.pop(),view=restored.bufferViews.pop();
   const png=offset+view.byteOffset;
   if(tex.source!==prior.images.length || image.bufferView!==prior.bufferViews.length ||
      view.byteOffset!==old.length-size-28 || image.mimeType!=='image/png' ||
-     bytes.readUInt32BE(png+16)!==2048 || bytes.readUInt32BE(png+20)!==512)
-    throw Error('Unexpected ink layout');
-  const mat=restored.materials[5];
-  if(mat.name!==prior.materials[5].name+'_HeadsetInk36') throw Error('Missing ink marker');
-  mat.name=prior.materials[5].name;
+     bytes.readUInt32BE(png+16)!==2048 || bytes.readUInt32BE(png+20)!==(iris?1024:512))
+    throw Error('Unexpected atlas layout');
+  const mat=restored.materials[slot];
+  if(mat.name!==prior.materials[slot].name+marker) throw Error('Missing atlas marker');
+  mat.name=prior.materials[slot].name;
   for(const map of [mat.pbrMetallicRoughness.baseColorTexture,
                     mat.extensions.VRMC_materials_mtoon.shadeMultiplyTexture]) {
-    if(map.index!==prior.textures.length) throw Error('Unexpected ink slot');
-    map.index=74;
+    if(map.index!==prior.textures.length) throw Error('Unexpected atlas slot');
+    map.index=mapIndex;
   }
   restored.buffers=prior.buffers;
-  if(JSON.stringify(restored)!==JSON.stringify(prior)) throw Error('Unexpected edit outside lashes');
-  return 74;
+  if(JSON.stringify(restored)!==JSON.stringify(prior)) throw Error('Unexpected edit outside atlas');
+  return mapIndex;
 }
 
 function lashComparison(bytes,face) {
@@ -327,7 +332,7 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
             .replace('</style>',`#lidControls{margin-top:12px}#lidControls label:first-child{color:#ffdb93}
               #lidControls input{max-width:80px}#lidControls output{min-width:4ch;text-align:right}</style>`);
           if(linework) {
-            const prior=inkComparison(bytes,face);
+            const prior=atlasComparison(bytes,face);
             html=html.replace('HEADSET　 /　32','HEADSET　 /　36').replace('눈가 음영</title>','아이라인</title>')
               .replace('눈가 음영</h1>','아이라인</h1>')
               .replace('눈가 음영을 끄면 같은 시선과 조명에서 31차와 비교할 수 있어요.',
@@ -337,7 +342,7 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
                 </fieldset>$&`);
           }
           if(aperture) {
-            const prior=lashes ? lashComparison(bytes,face) : anchor ? anchorComparison(bytes,face) : apertureComparison(bytes,face);
+            const prior=gold ? {irisIndex:atlasComparison(bytes,face,true)} : lashes ? lashComparison(bytes,face) : anchor ? anchorComparison(bytes,face) : apertureComparison(bytes,face);
             html=html.replace('HEADSET　 /　32','HEADSET　 /　35').replaceAll('엔지니어　눈가 음영','엔지니어　눈매')
               .replace('눈가 음영을 끄면 같은 시선과 조명에서 31차와 비교할 수 있어요.',
                 '눈매 보정을 끄면 같은 표정과 시선에서 34차 눈매를 볼 수 있어요.')
@@ -356,6 +361,14 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
                 <button data-angle="-50,0">−50°</button><button data-angle="-32,0">−32°</button>
                 <button data-angle="0,0">정면</button><button data-angle="32,0">+32°</button>
                 <button data-angle="50,0">+50°</button>`);
+          }
+          if(gold) {
+            html=html.replace('HEADSET　 /　37','HEADSET　 /　39')
+              .replace('사선에서 눈매 안정화를 끄면 36차와 비교할 수 있어요. 정면과 완전히 감은 눈은 같습니다.',
+                '홍채와 동공을 끄면 38차와 비교할 수 있어요. 실시간 조명을 끄면 VRM에 담긴 기본 색이 보입니다.')
+              .replaceAll('눈매 안정화','홍채와 동공').replace('37 · 홍채와 동공','39 · 홍채와 동공')
+              .replace('31 · 금빛 홍채','홍채 실시간 조명')
+              .replace('data-anchor="true"', 'data-anchor="true" data-gold="true"');
           }
           if(lashes) {
             html=html.replace('HEADSET　 /　37','HEADSET　 /　38')
