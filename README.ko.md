@@ -179,6 +179,8 @@ Blender 렌더가 아닙니다. V49에서는 실행 상태·기존 데이터 보
   [헤드셋 29](docs/face-bridge.md#headset-multiview-fit)는 원화에 보이는 볼과 턱선을 맞추고
   8개 시점에서 형태가 과하게 바뀌지 않도록 조절합니다. 별도 VRM으로 저장하며 웹에서
   25e·28차·29차를 같은 구도로 전환해 볼 수 있습니다.
+  [헤드셋 40](docs/face-bridge.md#headset-adjustable-wrench)에는 왼손 렌치와 Blender 리그가 포함됩니다.
+  웹 뷰어와 Unity에서 손가락이 손잡이를 감싸고 나사와 렌치 턱이 함께 움직입니다. 일반 VRM 뷰어에서는 손이 펴져 보일 수 있습니다.
   [헤드셋 39](docs/face-bridge.md#headset-gold-iris)는 금빛 홍채의 윗그림자와 각진 동공,
   부드러운 반사광을 구현합니다. 일반 VRM 뷰어에서는 기본 텍스처가 보이며 웹과 업데이트한
   Unity 런타임에서는 카메라와 조명에 따라 반사광이 움직입니다.

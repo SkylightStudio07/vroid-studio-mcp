@@ -71,7 +71,7 @@ export function bindHeadsetLids(vrm,redraw) {
     refresh();redraw();
   };
   return (lids,key)=>{
-    uniforms.ink36.value=el('aperture')?.dataset.anchor==='true' || !!el('linework')?.checked;
+    uniforms.ink36.value=!!el('gearControls') || el('aperture')?.dataset.anchor==='true' || !!el('linework')?.checked;
     uniforms.lidOn.value=el('lids').checked && Math.min(lids.x,lids.y)<.985;
     state.set(lids.x,lids.y,key.x,key.y);
   };

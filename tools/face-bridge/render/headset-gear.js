@@ -1,0 +1,33 @@
+const el=id=>document.getElementById(id);
+
+export function bindGear(vrm) {
+  const joints=JSON.parse(el('gripPose').textContent).joints.map(q=>{
+    const bone=vrm.scene.getObjectByName(q.name);
+    if(!bone) throw Error('Missing grip joint '+q.name);
+    return {bone,rest:bone.quaternion.clone(),target:[q.x,q.y,q.z,q.w]};
+  });
+  const props=[],others=[];
+  vrm.scene.traverse(o=>{
+    if(!o.isMesh) return;
+    if(o.morphTargetDictionary?.WrenchTravel!==undefined) props.push(o);
+    else others.push([o,o.visible]);
+  });
+  if(!props.length) throw Error('Missing wrench');
+  return ()=>{
+    const shown=el('wrench').checked,solo=el('isolate').checked;
+    const mm=el('travel').valueAsNumber;
+    const angle=-2*Math.PI*mm*8.6/24;
+    const weights=[mm/7,(1-Math.cos(angle))/2,Math.max(0,Math.sin(angle)),Math.max(0,-Math.sin(angle))];
+    el('millimeters').value=mm.toFixed(1)+' mm';
+    for(const {bone,rest,target} of joints) {
+      if(shown) bone.quaternion.fromArray(target);
+      else bone.quaternion.copy(rest);
+    }
+    for(const o of props) {
+      o.visible=shown;
+      for(const [i,n] of ['WrenchTravel','WrenchHalfTurn','WrenchSin','WrenchSinReverse'].entries())
+        o.morphTargetInfluences[o.morphTargetDictionary[n]]=weights[i];
+    }
+    for(const [o,visible] of others) o.visible=visible && !(solo && shown);
+  };
+}

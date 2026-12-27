@@ -1,3 +1,4 @@
+import { bindGear } from './headset-gear.js';
 import { pose, paired } from './lift-pose.mjs';
 import { reactionPlayer } from './reaction-player.js';
 import * as T from 'three';
@@ -272,11 +273,12 @@ async function start() {
   const camera=new T.OrthographicCamera(-1,1,1,-1,.01,10);
   const orbit=new OrbitControls(camera,el('canvas'));
   orbit.enablePan=false;
-  orbit.minZoom=el('deck') ? .20 : .35;
-  orbit.maxZoom=3.5;
+  orbit.minZoom=el('gearControls') ? .12 : el('deck') ? .20 : .35;
+  orbit.maxZoom=el('gearControls')?6:3.5;
   orbit.minPolarAngle=.28;
   orbit.maxPolarAngle=Math.PI-.28;
   orbit.target.set(0,1.487,.042);
+  const gear=el('gearControls')?bindGear(vrm):null;
   const deck=el('deck')?await bindHeadsetDeck(vrm,parser,render):null;
   const player=el('motionData')?reactionPlayer(vrm,render):null;
   const edge=el('edge')?bindEdge(vrm,scene,renderer,render):null;
@@ -318,6 +320,7 @@ async function start() {
       const blink=slider && !slider.disabled ? Number(slider.value)/100 : 0;
       if(name) pose(vrm.expressionManager,name,weight,blink,name==='TalkWarm' ? .48 : 0);
     }
+    gear?.();
     deck?.pose();
     compare(view,sun);
     vrm.expressionManager.update();
@@ -336,8 +339,25 @@ async function start() {
     edge?.(view);
     renderer.render(scene,view);
   }
+  let focus='bust';
+  function equipment(mode,yaw=12,pitch=3){
+    focus=mode;
+    const presets={
+      bust:[.058,1.337,.10,.397],hand:[.310,1.341,.277,.161],
+      wheel:[.343,1.394,.253,.072],full:[0,.855,0,.925]
+    };
+    const [x,y,z,r]=presets[mode];
+    reference=false;
+    orbit.target.set(x,y,z);
+    camera.position.setFromSphericalCoords(2,(90-pitch)*Math.PI/180,yaw*Math.PI/180).add(orbit.target);
+    camera.zoom=.168/r;
+    camera.updateProjectionMatrix();
+    orbit.update();
+    render();
+  }
   function place(yaw,pitch,zoom){
     reference=false;
+    if(gear) {el('isolate').checked=false;orbit.target.set(0,1.487,.042);}
     if(deck) orbit.target.z=zoom==='tail'?-.015:.042;
     if(hair) orbit.target.y=yaw===145?1.22:yaw===180?1.43:1.526;
     camera.position.setFromSphericalCoords(2,(90-pitch)*Math.PI/180,yaw*Math.PI/180).add(orbit.target);
@@ -366,6 +386,25 @@ async function start() {
     el('face').value='Signature';
     el('closure').oninput=render;
     place(16,4);
+  } else if(gear) {
+    el('gearControls').oninput=e=>{
+      if(e.target.id==='isolate' && e.target.checked) {
+        el('wrench').checked=true;
+        equipment('hand');
+      }
+      if(!el('wrench').checked) {
+        el('isolate').checked=false;
+        if(e.target.id==='wrench') equipment('bust');
+      }
+      render();
+    };
+    for(const b of document.querySelectorAll('[data-orbit]')) b.onclick=()=>equipment(focus,Number(b.dataset.orbit),0);
+    for(const b of document.querySelectorAll('[data-gear]')) b.onclick=()=>{
+      if(b.dataset.gear==='wheel' || b.dataset.gear==='hand') el('wrench').checked=true;
+      else el('isolate').checked=false;
+      equipment(b.dataset.gear);
+    };
+    equipment('bust');
   } else if(deck) place(145,0,'tail');
   else if(el('aperture')?.dataset.anchor==='true') place(32,0);
   else if(iris) place(0,0,1.32);
@@ -377,7 +416,7 @@ async function start() {
   resize();
   new ResizeObserver(resize).observe(el('canvas'));
   orbit.addEventListener('change',()=>{reference=false;render()});
-  if(edge) el('art').onclick=()=>{reference=true;render()};
+  if(edge) el('art').onclick=()=>{if(gear) el('isolate').checked=false;reference=true;render()};
   if(hair) el('artHair').onclick=()=>{reference='hair';render()};
   for(const e of document.querySelectorAll('button[data-tail]'))
     e.onclick=()=>place(Number(e.dataset.tail),0,'tail');

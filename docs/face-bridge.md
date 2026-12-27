@@ -396,6 +396,48 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset adjustable wrench
+
+Stage 40 adds one rigid mesh skinned to the left wrist of a verified
+[Headset 39](#headset-gold-iris) Portable or Unity build. The frame, grip,
+moving jaw and worm use four material slots. The existing thigh tool stays in
+place. The hand pose lives in `Runtime/Resources/HeadsetGrip.json` in the
+Unity runtime package. Generic viewers can show an open hand in the rest pose.
+
+Use a fresh working directory per profile. Run from the repository root with
+the face bridge Python and renderer dependencies. Copy the corresponding
+39 build to `Before.vrm` and the stage 40 kit to `Wrench.npz`. The kit can
+also be recovered once from the original Headset archive with
+`python tools/face-bridge/headset_gear.py path/to/rounds Wrench.npz`.
+Extraction uses the 45-spanner VRM and hand fitting data, adjusts the
+handle section and shifts the tool 1 mm to clear curled fingers.
+
+```sh
+python tools/face-bridge/headset_gear.py Before.vrm Wrench.npz --output Portrait.vrm --hand Hand.npz
+blender -b --factory-startup --python-exit-code 1 -P tools/face-bridge/headset_wrench_blender.py -- Wrench.npz build Hand.npz
+blender -b Wrench.blend --python-exit-code 1 -P tools/face-bridge/headset_wrench_blender.py -- Wrench.npz verify Hand.npz
+node tools/face-bridge/render/view-demo.mjs Portrait.vrm Live.html --gear
+node tools/face-bridge/render/check-headset-gear.mjs Live.html .
+```
+
+The builder records input, kit and output hashes in `Portrait.json`.
+Use the Portable build for the web steps. In Blender set the Wrench object's
+`Travel_mm` property from 0 to 7. The GLB is a static snapshot. Reopen
+verification checks evaluated vertices, thumb contact with the fingers
+and tool intersections against a posed hand sample at 0, 1.25, 3.5, 7 and
+0 mm. This covers one grip and discrete settings only.
+
+In a Unity project with UniVRM 1.0 support and the [runtime package](engine-handoff.md),
+add `VertexWrench` to the imported Unity avatar root. Set `travelMm` to drive
+the jaw and worm. The four morph channels encode translation and a rotation
+using the radial and tangential components of each vertex and normal.
+Disable `raiseArm` for finger control alone. Set `grip` to false to release
+the pose or disable the component to restore the original weights as well.
+Use `EquipmentRig` layer `Wrench` for visibility. For batch verification
+place just this avatar under `Assets/GearQA`, install the Unity checks and
+run `-executeMethod HeadsetWrenchCheck.Run`. Inspect `GearResults` and
+`HEADSETGEAR_SUCCESS`. HipSocket demonstrates reattachment only.
+
 ## Headset gold iris
 
 Use a verified [Headset 38](#procedural-headset-lashes) Portable or Unity copy

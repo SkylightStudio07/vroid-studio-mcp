@@ -11,7 +11,8 @@ const gold=mode==='--gold';
 const anchor=mode==='--anchor' || lashes || gold;
 const aperture=mode==='--aperture' || anchor;
 const linework=mode==='--ink';
-const lids=mode==='--lids' || deck || aperture || linework;
+const gear=mode==='--gear';
+const lids=gear || mode==='--lids' || deck || aperture || linework;
 const iris=mode==='--iris' || lids;
 const baseline=tilt || iris?'--hair':mode;
 const local=path=>fileURLToPath(new URL(path,import.meta.url));
@@ -241,7 +242,7 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
                        ['dbae4adc63ef214d2cbb997eeb15be8437d5c29accbd477bd9894fc2d990366a',
                         '5723d300b54f29d392a3c18af863cc3e36afc0e5d3c2f9282d7eb8eaeb0c5113'];
     const ponytail=deck?deckComparison(bytes,face,sources):null;
-    if(!deck && !aperture && !linework && ((parent && mode!=='--hair' && !tilt) || (!tilt && !sources.includes(createHash('sha256').update(bytes).digest('hex')))))
+    if(!deck && !aperture && !gear && !linework && ((parent && mode!=='--hair' && !tilt) || (!tilt && !sources.includes(createHash('sha256').update(bytes).digest('hex')))))
       throw Error('Expected a matching Headset '+(iris?'30':'25e')+' VRM');
     const lib=resource('VertexFaceEdge.cginc').replace(/float([234])/g,'vec$1');
     const ref=JSON.parse(readFileSync(local('headset-reference-20c.json'),'utf8'));
@@ -331,6 +332,24 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
               '눈가 음영을 끄면 같은 시선과 조명에서 31차와 비교할 수 있어요.')
             .replace('</style>',`#lidControls{margin-top:12px}#lidControls label:first-child{color:#ffdb93}
               #lidControls input{max-width:80px}#lidControls output{min-width:4ch;text-align:right}</style>`);
+          if(gear) {
+            if(face.meshes[3]?.name!=='HeadsetWrench' || face.skins[3]?.joints[0]!==26 ||
+               !face.materials[1].name.includes('_HeadsetGold39')) throw Error('Expected Headset 40');
+            html=html.replace('HEADSET　 /　32','HEADSET　 /　40')
+              .replace('눈가 음영</title>','정비 렌치</title>').replace('눈가 음영</h1>','정비 렌치</h1>')
+              .replace('눈가 음영을 끄면 같은 시선과 조명에서 31차와 비교할 수 있어요.',
+                '렌치를 끄면 39차 자세로 돌아갑니다. 조절 나사를 움직여 턱의 이동과 나사 회전을 확인하세요.')
+              .replace('<div class="stage">',`<fieldset id="gearControls">
+                <label><input id="wrench" type="checkbox" checked>40 · 렌치</label>
+                <button data-gear="bust">상반신</button><button data-gear="hand">손 확대</button>
+                <button data-gear="wheel">조절 나사</button><button data-gear="full">전신</button>
+                ${[-90,-35,0,35,90,180].map(n=>`<button data-orbit="${n}">${n===0?'정면':n===180?'후면':n+'°'}</button>`).join('')}
+                <label><input id="isolate" type="checkbox">렌치만</label>
+                <label>조절 나사<input id="travel" type="range" min="0" max="7" step=".1" value="0"><output id="millimeters"></output></label>
+                </fieldset><script id="gripPose" type="application/json">${resource('HeadsetGrip.json')}</script>$&`)
+              .replace('</style>',`#gearControls{margin:12px 0}#gearControls label:first-child{color:#74dafa}
+                #millimeters{min-width:62px}canvas{height:clamp(390px,63dvh,930px)}</style>`);
+          }
           if(linework) {
             const prior=atlasComparison(bytes,face);
             html=html.replace('HEADSET　 /　32','HEADSET　 /　36').replace('눈가 음영</title>','아이라인</title>')
