@@ -159,6 +159,20 @@ async function comparison(vrm,parser) {
   const skin=el('midface')?await midface(vrm,parser,geometry):null;
   if (skin && !geometry && !el('aperture')) return skin;
   const indices=JSON.parse(el('parent').textContent);
+  if(indices.lashIndices!==undefined) {
+    const old=await parser.getDependency('accessor',indices.lashIndices);
+    const eyes=[];
+    vrm.scene.traverse(obj=>{
+      if(obj.isMesh && obj.material.name?.includes('_FaceEyeline_')) eyes.push(obj.geometry);
+    });
+    if(eyes.length!==1) throw Error('Expected one skinned lash surface');
+    const [eye]=eyes,current=eye.index;
+    return (camera,sun)=>{
+      skin(camera,sun);
+      const target=control.checked?current:old;
+      if(eye.index!==target) eye.setIndex(target);
+    };
+  }
   const attributes=await Promise.all(indices.map(pair=>Promise.all(pair.map(i=>
     i===null?null:parser.getDependency('accessor',i)))));
   const body=el('parent').dataset.body;

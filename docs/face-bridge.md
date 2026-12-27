@@ -396,6 +396,40 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Procedural Headset lashes
+
+Use a verified [Headset 37](#headset-orbit-stabilization) Portable or Unity
+VRM as `Before.vrm`. Run from the repository root with the face bridge Python
+dependencies, Chrome and the renderer dependencies installed. Use fresh outputs.
+
+```sh
+python tools/face-bridge/headset_lashes.py Before.vrm Portrait.vrm Build.json
+node tools/face-bridge/render/view-demo.mjs Portrait.vrm Live.html --lashes Before.vrm
+node tools/face-bridge/render/check-headset-anchor.mjs Live.html . --lashes
+```
+
+Stage 38 replaces the triangles that define the upper ink and outer bend.
+The crease, lower rim and iris retain their original surfaces. The new skinned
+ribbon samples the existing 36 atlas for pigment. Edit `BAND` from nose to
+temple in millimetres, `CLEARANCE` for the raised edge, `BLADES` for the two
+tapered lashes per eye and `CLOSED` for the blink profile. Root indices and
+UVs depend on this specific face topology. The generator extends all shared
+face streams and only changes the draw indices on the lash primitive. The web
+toggle switches between these index buffers at the current pose.
+
+Each eye follows its own root deltas. The projection of each expression onto
+the corresponding blink controls the transition between open and closed shapes.
+Camera targets inherit root motion only. The report records the minimum signed
+area ratio projected onto each new triangle's rest normal over the full weight
+interval of each individual morph. This check cannot rule out occlusion by the
+skin or intersections in arbitrary expression combinations.
+
+Inspect both turns and partial closure. The outer bend can look angular at
+full blink. Compare the inner point against the skin paint at steep angles.
+For Unity, copy the Unity pair into `Assets/LashesQA/`, use a fresh
+`LashesResults` directory and run `HeadsetIrisCheck.RunLashes`. Check for
+`HEADSETLASHES_COMPARE_PASS` and review the rendered pairs separately.
+
 ## Headset orbit stabilization
 
 Stage 37 takes a verified Portable or Unity [Headset 36](#headset-eyeliner-and-lashes)

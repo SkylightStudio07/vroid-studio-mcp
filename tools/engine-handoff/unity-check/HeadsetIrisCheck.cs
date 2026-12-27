@@ -20,6 +20,7 @@ public static class HeadsetIrisCheck
     }
 
     public static void RunAperture() => RunPair("Aperture");
+    public static void RunLashes() => RunPair("Lashes");
     public static void RunAnchor() => RunPair("Anchor");
     public static void RunInk() => RunPair("Ink");
 
@@ -30,7 +31,7 @@ public static class HeadsetIrisCheck
         Directory.CreateDirectory(folder);
         Batch((path,camera)=>Compare(path,camera,true),label,"Assets/"+mode+"QA",2);
         var files=Directory.GetFiles(folder,"Before*.png");
-        Check(files.Length==(mode=="Anchor" ? 22 : 16),"incomplete comparison");
+        Check(files.Length==(mode=="Anchor" || mode=="Lashes" ? 22 : 16),"incomplete comparison");
         foreach(var file in files) {
             var other=Path.Combine(folder,"Portrait"+Path.GetFileName(file).Substring(6));
             var a=new Texture2D(2,2);
@@ -69,7 +70,7 @@ public static class HeadsetIrisCheck
         Capture(lids,path,camera,0,0,0,24,0,"Front");
         Capture(lids,path,camera,32,0,0,24,0,"Turn");
         if (lids) Capture(true,path,camera,-32,0,0,24,0,"Other");
-        if(path.StartsWith("Assets/AnchorQA/")) {
+        if(path.StartsWith("Assets/AnchorQA/") || path.StartsWith("Assets/LashesQA/")) {
             Capture(true,path,camera,50,0,0,24,0,"Orbit50");
             Capture(true,path,camera,-50,0,0,24,0,"OrbitMinus50");
             Capture(true,path,camera,32,0,0,24,50,"OrbitHalf");
@@ -127,7 +128,8 @@ public static class HeadsetIrisCheck
             fit.Apply(camera);
             cel.Apply(key,camera);
             ink.Apply(camera,key);
-            string results=path.StartsWith("Assets/AnchorQA/") ? "AnchorResults" :
+            string results=path.StartsWith("Assets/LashesQA/") ? "LashesResults" :
+                path.StartsWith("Assets/AnchorQA/") ? "AnchorResults" :
                 path.StartsWith("Assets/ApertureQA/") ? "ApertureResults" :
                 path.StartsWith("Assets/InkQA/") ? "InkResults" : null;
             if(results!=null) hair.plumeStrength=1;

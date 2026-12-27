@@ -183,6 +183,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   [Headset 29](docs/face-bridge.md#headset-multiview-fit) fits the visible cheek and jaw to the
   original illustration with eight views limiting shape changes. It saves a separate VRM
   and lets you switch between 25e, 28 and 29 at the same camera angle.
+  [Headset 38](docs/face-bridge.md#procedural-headset-lashes) builds a skinned upper lid line
+  with tapered lashes on a verified 37 copy. Toggle the mesh at the same angle and blink
+  amount in the web viewer. The lower rim, crease and iris artwork stay unchanged.
   [Headset 37](docs/face-bridge.md#headset-orbit-stabilization) reduces eye corner tilt during
   camera turns in the web and Unity viewers. Compare it with 36 at the same angle.
   Viewers without orbit correction show the same neutral shape.

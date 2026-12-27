@@ -6,7 +6,8 @@ const [model,destination,mode,parent]=process.argv.slice(2);
 const tilt=mode==='--tilt';
 const flow=mode==='--flow';
 const deck=mode==='--deck' || flow;
-const anchor=mode==='--anchor';
+const lashes=mode==='--lashes';
+const anchor=mode==='--anchor' || lashes;
 const aperture=mode==='--aperture' || anchor;
 const linework=mode==='--ink';
 const lids=mode==='--lids' || deck || aperture || linework;
@@ -103,6 +104,31 @@ function inkComparison(bytes,face) {
   restored.buffers=prior.buffers;
   if(JSON.stringify(restored)!==JSON.stringify(prior)) throw Error('Unexpected edit outside lashes');
   return 74;
+}
+
+function lashComparison(bytes,face) {
+  const old=readFileSync(parent);
+  if(!['47dabc13e4fa5344151a9026d0e1de3189b137aed514b77f1e3328a55018134e',
+       '0ec6874bbf2636d173747b9b1c301c3ba06a12a88d42b207c5d69327e000cfb6']
+      .includes(createHash('sha256').update(old).digest('hex'))) throw Error('Expected verified Headset 37');
+  const size=old.readUInt32LE(12),prior=JSON.parse(old.subarray(20,20+size).toString());
+  const bin=bytes.subarray(bytes.readUInt32LE(12)+28);
+  if(!bin.subarray(0,old.length-size-28).equals(old.subarray(size+28)))
+    throw Error('Expected matching Headset 37 binary prefix');
+  const a=prior.meshes[0].primitives[5],b=face.meshes[0].primitives[5];
+  const current=[b.attributes,...b.targets];
+  for(const [i,stream] of [a.attributes,...a.targets].entries()) {
+    for(const [key,index] of Object.entries(stream)) {
+      const src=prior.accessors[index],dst=face.accessors[current[i][key]];
+      const from=prior.bufferViews[src.bufferView],to=face.bufferViews[dst.bufferView];
+      if(dst.count<=src.count || dst.type!==src.type || dst.componentType!==src.componentType ||
+         !bin.subarray(from.byteOffset,from.byteOffset+from.byteLength)
+          .equals(bin.subarray(to.byteOffset,to.byteOffset+from.byteLength)))
+        throw Error('Modified baseline vertices in '+key);
+    }
+  }
+  if(a.indices===b.indices) throw Error('Missing lash triangles');
+  return {lashIndices:a.indices};
 }
 
 function anchorComparison(bytes,face) {
@@ -311,7 +337,7 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
                 </fieldset>$&`);
           }
           if(aperture) {
-            const prior=anchor ? anchorComparison(bytes,face) : apertureComparison(bytes,face);
+            const prior=lashes ? lashComparison(bytes,face) : anchor ? anchorComparison(bytes,face) : apertureComparison(bytes,face);
             html=html.replace('HEADSET　 /　32','HEADSET　 /　35').replaceAll('엔지니어　눈가 음영','엔지니어　눈매')
               .replace('눈가 음영을 끄면 같은 시선과 조명에서 31차와 비교할 수 있어요.',
                 '눈매 보정을 끄면 같은 표정과 시선에서 34차 눈매를 볼 수 있어요.')
@@ -330,6 +356,14 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
                 <button data-angle="-50,0">−50°</button><button data-angle="-32,0">−32°</button>
                 <button data-angle="0,0">정면</button><button data-angle="32,0">+32°</button>
                 <button data-angle="50,0">+50°</button>`);
+          }
+          if(lashes) {
+            html=html.replace('HEADSET　 /　37','HEADSET　 /　38')
+              .replace('사선에서 눈매 안정화를 끄면 36차와 비교할 수 있어요. 정면과 완전히 감은 눈은 같습니다.',
+                '윗눈꺼풀과 속눈썹을 끄면 같은 각도에서 37차와 비교할 수 있어요.')
+              .replace('37 · 눈매 안정화','38 · 윗눈꺼풀과 속눈썹')
+              .replaceAll('눈매 안정화','윗눈꺼풀과 속눈썹')
+              .replace('data-anchor="true"', 'data-anchor="true" data-lashes="true"');
           }
           if(deck) {
             html=html.replace('HEADSET　 /　32','HEADSET　 /　33').replaceAll('엔지니어　눈가 음영','엔지니어　포니테일')
