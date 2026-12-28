@@ -180,6 +180,7 @@ Blender 렌더가 아닙니다. V49에서는 실행 상태·기존 데이터 보
   8개 시점에서 형태가 과하게 바뀌지 않도록 조절합니다. 별도 VRM으로 저장하며 웹에서
   25e·28차·29차를 같은 구도로 전환해 볼 수 있습니다.
   [헤드셋 42](docs/face-bridge.md#headset-cinema) 웹 뷰어에서 촬영 구도 4개와 색보정 3종을 선택할 수 있습니다.
+  [헤드셋 47](docs/face-bridge.md#headset-hybrid-lighting)에서는 46C 웹 뷰어와 Unity Built-in Forward에서 여섯 가지 재질의 반사 강도, 직조 결, 스튜디오 환경광을 조절할 수 있습니다. 이 효과는 앱 밖에서 동작하며 VRM에 저장되지 않습니다.
   [헤드셋 45](docs/face-bridge.md#headset-toon-lighting) 웹 뷰어와 Unity에서 피부·머리·의상의 음영을 따로 조절할 수 있습니다.
   Windows용 VRoid Studio에서는 업데이트한 DLL 옆에 45차 선택 번들 `vertexcinema`를 설치하고 재시작한 뒤
   모델을 열고 [shader_preview](docs/external-api.md#shader-preview)로 툰 조명이나 색보정을 시험하세요.

@@ -1,0 +1,10 @@
+{
+  "profiles": [
+    {"name":"Steel","prefix":"^FaceBridge_(12|23|25|37|38|43|51|52|53)_","repeat":3,"strength":0.92},
+    {"name":"Polymer","prefix":"^FaceBridge_(11|13|14|31|39|44|50)_","repeat":4,"strength":0.76},
+    {"name":"Rubber","prefix":"^FaceBridge_(10|47)_","repeat":5,"strength":0.54},
+    {"name":"Leather","prefix":"^FaceBridge_(27|29|30|32|33|40|41|42|45|49)_|_Body_00_SKIN","repeat":5,"strength":0.68},
+    {"name":"Twill","prefix":"^FaceBridge_(21|22|24|26|28|34|35|46|48)_|_CLOTH","repeat":5,"strength":0.66},
+    {"name":"Silk","prefix":"^FaceBridge_(0[1-6]|1[5-7])_|_HAIR","repeat":2,"strength":0.49}
+  ]
+}

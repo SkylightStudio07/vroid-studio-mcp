@@ -21,7 +21,13 @@ try {
       if(typeof shot==='number') {
         document.querySelector('[data-gear="eyes"]').click();
         document.querySelector('[data-orbit="'+shot+'"]').click();
-      } else document.querySelector('[data-shot="'+shot+'"]').click();
+      } else if(['hand','wheel','temple'].includes(shot)) document.querySelector('[data-gear="'+shot+'"]').click();
+      else document.querySelector('[data-shot="'+shot+'"]').click();
+      if(el('on47')) {
+        el('on47').checked=options.hybrid!==false;
+        for(const s of el('hybrid47').querySelectorAll('input[type=range]'))
+          s.value=options[s.id]??s.defaultValue;
+      }
       if(el('templeLocks')) el('templeLocks').checked=options.locks!==false;
       if(el('scale46')) el('scale46').checked=options.scale!==false;
       document.querySelector('[data-grade="'+grade+'"]').click();
@@ -51,7 +57,37 @@ try {
     console.log(name||'restore',png.length);
     return png;
   };
-  const temple=await page.locator('#templeLocks').count();
+  if(await page.locator('#on47').count()) await checkHybrid(snap);
+  else await checkToon(snap,await page.locator('#templeLocks').count());
+} finally {await browser.close()}
+
+async function checkHybrid(snap) {
+  const off={hybrid:false};
+  const base=await snap('Base','hero',0,off);
+  const all=await snap('Studio','hero',0);
+  assert.notEqual(base,all);
+  const zero={};
+  for(const [name,shot] of Object.entries({Steel:'wheel',Polymer:'hand',Rubber:'temple',Leather:'hand',Twill:'hero',Silk:'portrait'})) {
+    zero['mix'+name]=0;
+    assert.notEqual(await snap(null,shot,0),await snap(null,shot,0,{['mix'+name]:0}),name);
+  }
+  assert.equal(base,await snap(null,'hero',0,zero));
+  await snap('Glove','hand',0,{...zero,mixLeather:100});
+  assert.notEqual(all,await snap('NoSky','hero',0,{sky47:0}));
+  assert.notEqual(all,await snap('Shift','hero',0,{key47:-55}));
+  assert.notEqual(all,await snap('Flat','hero',0,{detail47:0}));
+  for(const [name,shot] of Object.entries({Grip:'wheel',Hand:'hand',Portrait:'portrait',Temple:'temple',Full:'full'})) {
+    await snap(name+'Off',shot,0,off);
+    await snap(name,shot,0);
+  }
+  await snap('Dusk','hero',1);
+  await snap('Night','hero',2);
+  await snap('Motion','hero',0,{move:true,t:930});
+  assert.equal(base,await snap(null,'hero',0,off));
+  assert.equal(all,await snap(null,'hero',0));
+}
+
+async function checkToon(snap,temple) {
   const original=await snap(temple?'NoToon':'Original44','hero',0,{toon:false});
   const all=await snap('Studio','hero',0);
   const views=new Set([original,all]);
@@ -88,4 +124,4 @@ try {
     await snap('Studio45','hero',0,{locks:false,scale:false});
     await snap('Portrait45','portrait',0,{locks:false,scale:false});
   }
-} finally {await browser.close()}
+}

@@ -396,6 +396,40 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset hybrid lighting
+
+Use the Headset 46C exports with the 105% eye setting. Stage 47 adds
+specular lighting over the existing toon base without modifying the VRM.
+The face and eye materials are excluded. The glove shares a body atlas
+with bare skin, so the leather pass also tests UV location and pigment.
+This mask and the profile rules are specific to the Headset costume.
+
+```sh
+node tools/face-bridge/render/view-demo.mjs Portable/Portrait.vrm Live.html --hybrid
+node tools/face-bridge/render/check-headset-toon.mjs Live.html NEW_EMPTY_DIRECTORY
+```
+
+In Unity 6 Built-in Forward, add `VertexHybrid` after `VertexToon` on the
+imported avatar root. Assign the same view camera. An optional directional
+key overrides the azimuth control. Re-enable the component after changing
+renderers or their material slots. The overlay draws at matching opaque
+depth. Disable it to restore the original camera. Run
+`HeadsetCinemaCheck.RunHybrid` in the batch project with one Unity-profile
+VRM under Assets/GearQA. The check compares each profile, light direction,
+environment, surface detail, zero weights and disable/rebind behavior.
+
+Both renderers read `VertexHybridProfiles.json` and `VertexHybridMaps.bytes`.
+The six 128 × 128 linear RGBA8 tiles store tangent normal XY, roughness
+and metallic in profile order. A 256 × 128 lat-long studio follows with
+nine GGX-prefiltered levels and RGB radiance divided by four. Rebuild
+with `python tools/face-bridge/hybrid_maps.py` using NumPy and SciPy.
+The studio is fixed in world space. It does not capture scene objects.
+Hair highlights use the UV V direction. The key is independent of the
+toon lighting. The diffuse base, softened specular response and shoulder
+compression are artistic choices. Unity gamma buffers approximate the
+linear increment using the base texture, so compare each renderer with
+its own control. No app bundle update is required.
+
 ## Headset temples and eye scale
 
 Use each verified 44/45 profile separately. Stage 46A appends three closed,

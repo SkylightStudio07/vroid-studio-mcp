@@ -11,7 +11,8 @@ const gold=mode==='--gold';
 const anchor=mode==='--anchor' || lashes || gold;
 const aperture=mode==='--aperture' || anchor;
 const linework=mode==='--ink';
-const toon=mode==='--toon';
+const hybrid=mode==='--hybrid';
+const toon=mode==='--toon' || hybrid;
 const cinema=mode==='--cinema' || toon;
 const gear=mode==='--gear' || cinema;
 const lids=gear || mode==='--lids' || deck || aperture || linework;
@@ -233,6 +234,8 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
     throw Error('Expected the Headset 23 portrait');
   const texture=face.materials[face.meshes[0].primitives[2].material].pbrMetallicRoughness.baseColorTexture.index;
   const resource=name=>readFileSync(local('../../engine-handoff/unity-runtime/Runtime/Resources/'+name),'utf8');
+  if(hybrid && (!face.meshes[2].extras?.templeLocks || face.meshes[0].extras?.eyeScale?.ratio!==1.05))
+    throw Error('Expected Headset 46C');
   const shader=resource('VertexMidface.cginc').replaceAll('float2','vec2').replaceAll('float3','vec3');
   html=readFileSync(local('motion.html'),'utf8')
     .replace('<!--clips-->',resource('HeadsetReactions.json'))
@@ -419,6 +422,37 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
                     .replaceAll('엔지니어　옆머리','엔지니어　옆머리와 눈 크기')
                     .replace('<label><input id="open44" type="checkbox" checked>눈 세로 개방</label>','')
                     .replace('<label><input type="checkbox" id="templeLocks"',`<label><input type="checkbox" id="scale46" checked>눈 크기 ${Math.round(scale.ratio*100)}%</label>$&`);
+                  if(hybrid) {
+                    const shared=resource('VertexHybrid.cginc').replace(/float([234])/g,'vec$1')
+                      .replaceAll('rsqrt','inversesqrt').replaceAll('lerp','mix').replaceAll('atan2','atan')
+                      .replaceAll('ddx','dFdx').replaceAll('ddy','dFdy');
+                    const maps=readFileSync(local('../../engine-handoff/unity-runtime/Runtime/Resources/VertexHybridMaps.bytes'),'base64');
+                    html=html.replace('VERTEX　 /　46C','VERTEX　 /　47')
+                      .replace(/<title>.*?<\/title>/,'<title>엔지니어 47 · 재질과 반사광</title>')
+                      .replaceAll('엔지니어　옆머리와 눈 크기','엔지니어　재질과 반사광')
+                      .replace('<fieldset id="toon45">',()=>`
+                        <script type="text/plain" id="surfaceData">${maps}</script>
+                        <script type="text/plain" id="shader47">${shared}</script>
+                        <script type="application/json" id="profiles47">${resource('VertexHybridProfiles.json')}</script>
+                        <fieldset id="hybrid47">
+                          <label><input type="checkbox" id="on47" checked>재질 반사</label>
+                          ${slider('key47','광원 방향',-120,120,30)}${slider('sky47','환경광',0,100,85)}
+                          ${slider('detail47','표면 결',0,100,100)}
+                          <button data-gear="wheel">금속 확대</button><button data-gear="hand">장갑</button>
+                          <button id="reset47">초기화</button>
+                          <div>${slider('mixSteel','금속',0,100,95)}${slider('mixPolymer','플라스틱',0,100,84)}
+                          ${slider('mixRubber','고무',0,100,82)}${slider('mixLeather','가죽',0,100,85)}
+                          ${slider('mixTwill','원단',0,100,84)}${slider('mixSilk','헤어',0,100,64)}</div>
+                        </fieldset>
+                        <details><summary>눈 · 옆머리 · 툰 셰이더</summary><fieldset id="toon45">`)
+                      .replace('<fieldset id="cinema">','</details>$&')
+                      .replace('</style>',`#hybrid47,#hybrid47 div,#hybrid47 label{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px}
+                        #hybrid47{border:1px solid #405360;background:#1a2935;padding:12px 16px;border-radius:12px;margin-bottom:10px}
+                        #hybrid47 div{width:100%;border-top:1px solid #344553;padding-top:9px}
+                        #hybrid47 label{gap:5px;font-size:14px}#hybrid47>label:first-child{color:#ffda95}
+                        #hybrid47 input{max-width:82px;accent-color:#7fdada}#hybrid47 output{min-width:4ch;color:#92dedd}
+                        #canvas{height:clamp(340px,calc(100dvh - 356px),1020px)}</style>`);
+                  }
                 }
               }
             } else if(face.materials.some(m=>m.extras?.rubyParent)) {

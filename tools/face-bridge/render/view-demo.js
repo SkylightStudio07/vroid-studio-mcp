@@ -1,5 +1,6 @@
 import { bindCinema } from './headset-cinema.js';
 import { bindToon } from './headset-toon.js';
+import { bindHybrid } from './headset-hybrid.js';
 import { bindGear } from './headset-gear.js';
 import { pose, paired } from './lift-pose.mjs';
 import { reactionPlayer } from './reaction-player.js';
@@ -348,6 +349,7 @@ async function start() {
   const iris=el('iris')?bindHeadsetIris(vrm,render,lids):null;
   const jaw=el('jawData')?bindJawPreview(vrm,render):null;
   const toon=bindToon(vrm,render);
+  const hybrid=bindHybrid(vrm,render);
   const referenceData=edge && JSON.parse(el('art').dataset.view);
   const artCamera=edge && camera.clone();
   let reference=false,shot='hero';
@@ -426,6 +428,7 @@ async function start() {
     hair?.(view,sun);
     edge?.(view);
     toon(view,sun);
+    hybrid(view);
     if(cinema) cinema(view);
     else renderer.render(scene,view);
   }
@@ -507,7 +510,7 @@ async function start() {
         shot=b.dataset.shot;
         equipment(shot,...shots[shot]);
       };
-      if(el('templeLocks') || (!el('toon45') && (el('ruby') || el('open44')))) equipment('eyes',0,0);
+      if(!el('hybrid47') && (el('templeLocks') || (!el('toon45') && (el('ruby') || el('open44'))))) equipment('eyes',0,0);
       else equipment('hero',...shots.hero);
     } else if(el('innerLocks')) equipment('temple',78,0);
     else if(el('axis')) equipment('eyes',0,0);

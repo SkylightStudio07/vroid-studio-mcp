@@ -14,6 +14,57 @@ public static class HeadsetCinemaCheck
     }
 
     static bool toon;
+    static bool hybrid;
+    public static void RunHybrid()
+    {
+        Directory.CreateDirectory("HybridResults");
+        hybrid=true;
+        try { Batch(Test,"HYBRID","Assets/GearQA",1); }
+        finally { hybrid=false; }
+    }
+
+    static void CheckHybrid(GameObject avatar, Camera camera)
+    {
+        avatar.AddComponent<VertexToon>().Apply(camera);
+        var before=Stable(camera);
+        File.WriteAllBytes("HybridResults/Base.png",before);
+        var h=avatar.AddComponent<VertexHybrid>();
+        byte[] Capture(string name) {
+            h.Apply(camera);
+            var png=Stable(camera);
+            File.WriteAllBytes("HybridResults/"+name+".png",png);
+            return png;
+        }
+        var all=Capture("Studio");
+        Debug.Log("HYBRID_SLOTS "+string.Join(",",h.slots));
+        Check(!all.SequenceEqual(before),"hybrid visibility");
+        h.azimuth=-55;
+        Check(!all.SequenceEqual(Capture("Shift")),"hybrid key");
+        h.azimuth=30;
+        h.environment=0;
+        Check(!all.SequenceEqual(Capture("NoSky")),"environment");
+        h.environment=.85f;
+        h.detail=0;
+        Check(!all.SequenceEqual(Capture("Flat")),"detail");
+        h.detail=1;
+        h.enabled=false;
+        Check(before.SequenceEqual(Stable(camera)),"restore hybrid");
+        h.enabled=true;
+        Check(all.SequenceEqual(Capture("Rebound")),"rebind hybrid");
+        h.steel=h.polymer=h.rubber=h.leather=h.twill=h.silk=0;
+        Check(before.SequenceEqual(Capture("Zero")),"zero weights");
+        void Single(string name, System.Action<float> set) {
+            set(1);
+            Check(!before.SequenceEqual(Capture(name)),"missing "+name);
+            set(0);
+        }
+        Single("Steel",x=>h.steel=x);
+        Single("Polymer",x=>h.polymer=x);
+        Single("Rubber",x=>h.rubber=x);
+        Single("Leather",x=>h.leather=x);
+        Single("Twill",x=>h.twill=x);
+        Single("Silk",x=>h.silk=x);
+    }
     public static void RunToon()
     {
         Directory.CreateDirectory("ToonResults");
@@ -44,6 +95,10 @@ public static class HeadsetCinemaCheck
             var cel=avatar.AddComponent<VertexCelLighting>();
             cel.headsetLids=true;
             cel.Apply(key,camera);
+            if(hybrid) {
+                CheckHybrid(avatar,camera);
+                return;
+            }
             var original=Stable(camera);
             if (toon) {
                 File.WriteAllBytes("ToonResults/Before.png",original);
