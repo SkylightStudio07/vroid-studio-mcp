@@ -427,15 +427,18 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
                       .replaceAll('rsqrt','inversesqrt').replaceAll('lerp','mix').replaceAll('atan2','atan')
                       .replaceAll('ddx','dFdx').replaceAll('ddy','dFdy');
                     const maps=readFileSync(local('../../engine-handoff/unity-runtime/Runtime/Resources/VertexHybridMaps.bytes'),'base64');
-                    html=html.replace('VERTEX　 /　46C','VERTEX　 /　47')
-                      .replace(/<title>.*?<\/title>/,'<title>엔지니어 47 · 재질과 반사광</title>')
-                      .replaceAll('엔지니어　옆머리와 눈 크기','엔지니어　재질과 반사광')
+                    const ears=!!face.meshes[2].extras.auricleParent;
+                    html=html.replace('VERTEX　 /　46C',ears?'VERTEX　 /　48':'VERTEX　 /　47')
+                      .replace(/<title>.*?<\/title>/,ears?'<title>엔지니어 48 · 귀와 옆머리</title>':'<title>엔지니어 47 · 재질과 반사광</title>')
+                      .replaceAll('엔지니어　옆머리와 눈 크기',ears?'엔지니어　귀와 옆머리':'엔지니어　재질과 반사광')
                       .replace('<fieldset id="toon45">',()=>`
                         <script type="text/plain" id="surfaceData">${maps}</script>
                         <script type="text/plain" id="shader47">${shared}</script>
                         <script type="application/json" id="profiles47">${resource('VertexHybridProfiles.json')}</script>
                         <fieldset id="hybrid47">
                           <label><input type="checkbox" id="on47" checked>재질 반사</label>
+                          ${ears?'<label><input type="checkbox" id="auricles" checked>48 · 귀와 옆머리</label>':''}
+                          <button data-gear="earL">왼쪽 귀</button><button data-gear="earR">오른쪽 귀</button>
                           ${slider('key47','광원 방향',-120,120,30)}${slider('sky47','환경광',0,100,85)}
                           ${slider('detail47','표면 결',0,100,100)}
                           <button data-gear="wheel">금속 확대</button><button data-gear="hand">장갑</button>

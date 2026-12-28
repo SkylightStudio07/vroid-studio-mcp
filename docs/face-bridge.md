@@ -396,6 +396,28 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset ear sculpt
+
+Stage 48 replaces the ear shells, dark bowls and inner tufts on the two
+verified Headset 46C/47 exports. It adds three tapered locks above each
+earcup with the original hair material. The closed surfaces use the head
+joint. They have no independent dynamics. The source app document remains
+unchanged. Run once per profile, using a fresh output path each time.
+
+```sh
+python tools/face-bridge/headset_auricle.py Portable/Portrait.vrm Ear48.vrm
+node tools/face-bridge/render/view-demo.mjs Ear48.vrm Live.html --hybrid
+node tools/face-bridge/render/check-headset-toon.mjs Live.html NEW_EMPTY_DIRECTORY --ears
+```
+
+The viewer keeps the four parent primitive descriptors in mesh extras
+for a same-camera comparison. The first shot frames the ear on screen left.
+Check both sides, headband clearance from behind and highlight continuity
+at the temples. The ear roots intentionally intersect the scalp. Inspect
+the Blender `headset_guard.contacts` report for contact with the headset
+and keep the earlier inner locks enabled for a full comparison.
+Only the current geometry renders in ordinary VRM viewers.
+
 ## Headset hybrid lighting
 
 Use the Headset 46C exports with the 105% eye setting. Stage 47 adds

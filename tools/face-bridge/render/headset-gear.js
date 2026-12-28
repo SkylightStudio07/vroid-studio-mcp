@@ -11,9 +11,10 @@ export function bindGear(vrm,doc) {
       const count=slices.length;
       vrm.scene.traverse(o=>{
         if(!o.isMesh || ![o.material].flat().some(m=>m.name===name)) return;
-        if(o.geometry.index.count!==part.parentIndices+3*part.addedTriangles)
+        const extra=mesh.extras.earLocks?.[id]?.addedTriangles??0;
+        if(o.geometry.index.count!==part.parentIndices+3*(part.addedTriangles+extra))
           throw Error('Unexpected lock topology');
-        slices.push([o.geometry,part.parentIndices,locks]);
+        slices.push([o,part.parentIndices,locks]);
       });
       if(slices.length===count) throw Error('Missing lock '+name);
     }
@@ -31,7 +32,7 @@ export function bindGear(vrm,doc) {
   });
   if(!props.length) throw Error('Missing wrench');
   return ()=>{
-    for(const [geometry,n,locks] of slices) geometry.setDrawRange(0,locks.checked?Infinity:n);
+    for(const [o,n,locks] of slices) o.geometry.setDrawRange(0,locks.checked?Infinity:n);
     const shown=el('wrench').checked,solo=el('isolate').checked;
     const mm=el('travel').valueAsNumber;
     const angle=-2*Math.PI*mm*8.6/24;

@@ -19,12 +19,19 @@ def triangles(model, mesh, part):
 def surfaces(model):
     bridge = model.json['meshes'][2]
     output = {}
+    if 'earLocks' in bridge['extras']:
+        for i in (6, 7, 8):
+            output['ear'+str(i)] = triangles(model, 2, i)
+        count = bridge['extras']['earLocks']['3']['parentIndices']//3
+        output['earLocks'] = triangles(model, 2, 3)[count:]
     if 'templeLocks' in bridge['extras']:
         count = bridge['extras']['templeLocks']['2']['parentIndices']//3
         output['temple'] = triangles(model, 2, 2)[count:]
     for i in (3, 4):
         count = bridge['extras']['innerLocks'][str(i)]['parentIndices']//3
         t = triangles(model, 2, i)
+        if i == 3 and 'earLocks' in output:
+            t = t[:-len(output['earLocks'])]
         output['source'+str(i)] = t[:count]
         output['insert'+str(i)] = t[count:]
     for i in [9, 10, 11, 12, 13]:
@@ -56,6 +63,7 @@ def scan(src, dst):
                                            np.arange(len(t)*3).reshape(-1, 3).tolist(), all_triangles=True)
     report = {}
     layers = ['source3', 'source4', 'insert3', 'insert4']
+    layers.extend(k for k in ('ear6', 'ear7', 'ear8', 'earLocks') if k in trees)
     if 'temple' in trees:
         layers.append('temple')
     for name in layers:

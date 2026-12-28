@@ -309,6 +309,29 @@ async function bindRuby(vrm,parser) {
     material.shadeMultiplyTexture=toggle.checked?shadeMultiplyTexture:old;
   };
 }
+async function bindAuricles(vrm,parser) {
+  const toggle=el('auricles');
+  if(!toggle) return ()=>{};
+  const pairs=[];
+  for(const part of parser.json.meshes[2].extras.auricleParent) {
+    const name=parser.json.materials[part.material].name;
+    const before=new T.BufferGeometry();
+    const attrs={position:'POSITION',normal:'NORMAL',uv:'TEXCOORD_0',skinIndex:'JOINTS_0',skinWeight:'WEIGHTS_0'};
+    for(const [key,source] of Object.entries(attrs))
+      before.setAttribute(key,await parser.getDependency('accessor',part.attributes[source]));
+    before.setIndex(await parser.getDependency('accessor',part.indices));
+    before.computeBoundingSphere();
+    const n=pairs.length;
+    vrm.scene.traverse(o=>{
+      if(o.isMesh && [o.material].flat().some(m=>m.name===name)) {
+        before.groups=o.geometry.groups.map(g=>({...g,count:before.index.count}));
+        pairs.push([o,o.geometry,before]);
+      }
+    });
+    if(n===pairs.length) throw Error('Missing ear surface '+name);
+  }
+  return ()=>{ for(const [o,after,before] of pairs) o.geometry=toggle.checked?after:before; };
+}
 async function start() {
   const renderer=new T.WebGLRenderer({canvas:el('canvas'), antialias:true});
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));
@@ -321,6 +344,7 @@ async function start() {
   const axis=await bindAxis(vrm,parser);
   const ruby=await bindRuby(vrm,parser);
   const opening=await bindOpening(vrm,parser);
+  const auricles=await bindAuricles(vrm,parser);
   const fit=bindViewFit(vrm);
   const scene=new T.Scene();
   scene.background=new T.Color(0xf2efe9);
@@ -407,6 +431,7 @@ async function start() {
       if(name) pose(vrm.expressionManager,name,weight,blink,name==='TalkWarm' ? .48 : 0);
     }
     if(cinema && !reference && el('move42').checked) view=trackingCamera();
+    auricles();
     gear?.();
     deck?.pose();
     compare(view,sun);
@@ -437,6 +462,7 @@ async function start() {
     if(cinema && !['hero','work','portrait','full'].includes(mode)) el('move42').checked=false;
     focus=mode;
     const presets={
+      earL:[-.091,1.608,.005,.113],earR:[.091,1.608,.005,.113],
       hero:[.051,1.421,.067,.329],portrait:[.017,1.499,.058,.186],work:[.142,1.333,.057,.459],
       temple:[0,1.505,0,.15],eyes:[0,1.498,.042,.103],bust:[.058,1.337,.10,.397],hand:[.310,1.341,.277,.161],
       wheel:[.343,1.394,.253,.072],full:[0,.855,0,.925]
@@ -499,6 +525,8 @@ async function start() {
       if(b.dataset.gear==='wheel' || b.dataset.gear==='hand') el('wrench').checked=true;
       else el('isolate').checked=false;
       if(b.dataset.gear==='temple') equipment('temple',78,0);
+      else if(b.dataset.gear==='earL') equipment('earL',-28,4);
+      else if(b.dataset.gear==='earR') equipment('earR',28,4);
       else if(b.dataset.gear==='eyes') equipment('eyes',0,0);
       else equipment(b.dataset.gear);
     };
@@ -510,7 +538,8 @@ async function start() {
         shot=b.dataset.shot;
         equipment(shot,...shots[shot]);
       };
-      if(!el('hybrid47') && (el('templeLocks') || (!el('toon45') && (el('ruby') || el('open44'))))) equipment('eyes',0,0);
+      if(el('auricles')) equipment('earL',-28,4);
+      else if(!el('hybrid47') && (el('templeLocks') || (!el('toon45') && (el('ruby') || el('open44'))))) equipment('eyes',0,0);
       else equipment('hero',...shots.hero);
     } else if(el('innerLocks')) equipment('temple',78,0);
     else if(el('axis')) equipment('eyes',0,0);

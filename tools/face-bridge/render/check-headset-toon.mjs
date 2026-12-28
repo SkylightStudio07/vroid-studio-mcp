@@ -21,7 +21,10 @@ try {
       if(typeof shot==='number') {
         document.querySelector('[data-gear="eyes"]').click();
         document.querySelector('[data-orbit="'+shot+'"]').click();
-      } else if(['hand','wheel','temple'].includes(shot)) document.querySelector('[data-gear="'+shot+'"]').click();
+      } else if(['hand','wheel','temple','earL','earR'].includes(shot)) {
+        document.querySelector('[data-gear="'+shot+'"]').click();
+        if(options.orbit!==undefined) document.querySelector('[data-orbit="'+options.orbit+'"]').click();
+      }
       else document.querySelector('[data-shot="'+shot+'"]').click();
       if(el('on47')) {
         el('on47').checked=options.hybrid!==false;
@@ -29,6 +32,7 @@ try {
           s.value=options[s.id]??s.defaultValue;
       }
       if(el('templeLocks')) el('templeLocks').checked=options.locks!==false;
+      if(el('auricles')) el('auricles').checked=options.ears!==false;
       if(el('scale46')) el('scale46').checked=options.scale!==false;
       document.querySelector('[data-grade="'+grade+'"]').click();
       el('apply45').checked=options.toon!==false;
@@ -57,9 +61,23 @@ try {
     console.log(name||'restore',png.length);
     return png;
   };
-  if(await page.locator('#on47').count()) await checkHybrid(snap);
+  if(process.argv[4]==='--ears') await checkEars(snap,await page.locator('#auricles').count());
+  else if(await page.locator('#on47').count()) await checkHybrid(snap);
   else await checkToon(snap,await page.locator('#templeLocks').count());
 } finally {await browser.close()}
+
+async function checkEars(snap,compare) {
+  for(const [name,shot,orbit] of [
+    ['Left','earL'],['Right','earR'],['Front','earL',0],['Side','earR',90],
+    ['Reverse','earL',-90],['Rear','earR',125],['Portrait','portrait'],['Studio','hero']
+  ]) {
+    const image=await snap(name,shot,0,{orbit});
+    if(compare) {
+      assert.notEqual(image,await snap(name+'47',shot,0,{orbit,ears:false}));
+      assert.equal(image,await snap(null,shot,0,{orbit}));
+    }
+  }
+}
 
 async function checkHybrid(snap) {
   const off={hybrid:false};
