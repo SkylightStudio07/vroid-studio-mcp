@@ -402,19 +402,20 @@ Use each verified 44/45 profile separately. Stage 46A appends three closed,
 head-bound locks per temple to the existing curl material. The root and
 underlayer overlap the side of the head to cover the gap in oblique views.
 These locks do not have independent spring motion. The app project stays
-unchanged. Stage 46B scales the eye openings, iris, whites, liner and nearby
+unchanged. Stages 46B and 46C scale the eye openings, iris, whites, liner and nearby
 skin in the frontal plane about fixed iris pivots. The deformation fades at
 the nose, temples and cheeks. It also adjusts morph position deltas without
 moving eye joints. The existing painted normal deltas stay in place.
 
 ```sh
 python tools/face-bridge/headset_temple.py Headset45.vrm Temple.vrm
-python tools/face-bridge/headset_scale.py Temple.vrm Eyes.vrm --ratio 1.1
+python tools/face-bridge/headset_scale.py Temple.vrm Eyes.vrm --ratio 1.05
 node tools/face-bridge/render/view-demo.mjs Eyes.vrm Live.html --toon
 node tools/face-bridge/render/check-headset-toon.mjs Live.html NEW_EMPTY_DIRECTORY
 ```
 
-In 46B the size switch compares against 46A at fixed 44 aperture settings.
+The default 46C scale is 105%. To reproduce 46B, use `--ratio 1.1` with
+the same 46A input. Both viewers compare against 46A at fixed 44 aperture settings.
 The temple switch also works independently. Disable both to inspect 45.
 Check the lash tips at both obliques as a lock can occlude the outer wing.
 Use `headset_guard.contacts(Glb(path), blender_executable)` to compare

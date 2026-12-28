@@ -5,7 +5,7 @@ import numpy as np
 from headset_guard import eye_row, verify_lock
 from headset_inner import GUIDES, lock
 from headset_temple import GUIDES as TEMPLES, temple
-from headset_scale import field
+from headset_scale import DEFAULT_RATIO, field
 
 
 class GuardTests(unittest.TestCase):
@@ -35,8 +35,9 @@ class GuardTests(unittest.TestCase):
         for side in (-1, 1):
             origin = np.array([side*39.71, 1499., 55.])
             points = np.array([origin, [side*16, 1485., 58.], [side*69, 1507., 44.]])
-            scaled = points + .1*field(points)
-            np.testing.assert_allclose(scaled-origin, (points-origin)*[1.1, 1.1, 1])
+            for ratio in (DEFAULT_RATIO, 1.1):
+                scaled = points + (ratio-1)*field(points)
+                np.testing.assert_allclose(scaled-origin, (points-origin)*[ratio, ratio, 1])
         fixed = np.array([[0, 1499, 75], [68, 1440, 45], [54, 1510, 2]])
         np.testing.assert_array_equal(field(fixed), np.zeros_like(fixed))
 

@@ -415,7 +415,7 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
                       <button data-gear="eyes">정면 확대</button>
                       <button data-orbit="-25">−25°</button><button data-orbit="25">+25°</button>$&`);
                   const scale=face.meshes[0].extras.eyeScale;
-                  if(scale) html=html.replace('VERTEX　 /　46','VERTEX　 /　46B')
+                  if(scale) html=html.replace('VERTEX　 /　46',scale.ratio===1.05?'VERTEX　 /　46C':'VERTEX　 /　46B')
                     .replaceAll('엔지니어　옆머리','엔지니어　옆머리와 눈 크기')
                     .replace('<label><input id="open44" type="checkbox" checked>눈 세로 개방</label>','')
                     .replace('<label><input type="checkbox" id="templeLocks"',`<label><input type="checkbox" id="scale46" checked>눈 크기 ${Math.round(scale.ratio*100)}%</label>$&`);

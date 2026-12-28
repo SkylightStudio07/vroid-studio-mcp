@@ -10,6 +10,7 @@ from headset_deck import Glb, digest
 
 SOURCES = {'9a4912808dfa968201d9dd503e6294b1077827ca4aaadfbea3ea3b6ea8e6193c',
            'cf05164db8d9057eb0363f74424d55be7a82ab37feaf70666a7b3d48394dc42c'}
+DEFAULT_RATIO = 1.05
 
 
 def field(points, yaw=0):
@@ -59,7 +60,7 @@ def fit(m, ratio):
                 (p['attributes'] if not i else p['targets'][i-1])[key] = acc
 
 
-def build(source, output, ratio=1.1):
+def build(source, output, ratio=DEFAULT_RATIO):
     if digest(source) not in SOURCES:
         raise ValueError('Expected Headset 46 temple export')
     if output.exists():
@@ -76,6 +77,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
     parser.add_argument('output', type=Path)
-    parser.add_argument('--ratio', type=float, default=1.1)
+    parser.add_argument('--ratio', type=float, default=DEFAULT_RATIO)
     args = parser.parse_args()
     build(args.source, args.output, args.ratio)
