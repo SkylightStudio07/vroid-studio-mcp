@@ -89,6 +89,9 @@ Blender 렌더가 아닙니다. V49에서는 실행 상태·기존 데이터 보
   프로젝트에 로컬 패키지를 추가하세요. 재질 단위로 겉옷과 장비를 켜고 끄거나 가려지는 안쪽 옷을
   숨길 수 있습니다. 단일 본에 고정된 장비를 다른 본으로 옮기고 감정·모음·깜빡임·시선을 조합합니다.
   씬 인스턴스에서 동작하며 원본 VRM은 그대로 유지됩니다.
+- **[원피스 텍스처](docs/external-api.md#editable-textures)** — `texture_prepare`에
+  `TransferableGroupType.N00.Level1.Onepiece`를 지정하세요. 원단과 신체 가림 마스크를 구분해 확인하세요.
+  변환하면 저장 경로가 체크포인트로 바뀌므로 편집 후 **다른 이름으로 저장**하세요.
 - **[원화 텍스처 맞추기](docs/external-api.md#reference-projection)** — 앱에서 모델을 열고
   Node.js 22 이상으로 `node tools/texture-studio/studio.mjs`를 실행한 뒤 출력된 로컬 주소를 여세요.
   원화와 레이어의 대응점을 맞춰 색·선·하이라이트를 옮기거나 원화 색으로 홍채를 다시 그립니다.

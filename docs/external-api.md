@@ -772,8 +772,8 @@ After hair preparation or copying, refresh `texture_targets` and `texture_layers
 | `texture_restore` | `backup_id,expected_revision` | same as import; backs up the current layer before restoring |
 
 The same argument order is used by the raw protocol. All calls use the existing main-thread queue.
-`texture_prepare` accepts `TransferableGroupType.N00.Level1.FacePaint`, `.Tops`, `.Bottoms`
-and `.Socks` with a nonempty active preset (the latter three share the same full prefix).
+`texture_prepare` accepts `TransferableGroupType.N00.Level1.FacePaint`, `.Tops`, `.Bottoms`,
+`.Onepiece` and `.Socks` with a nonempty active preset. All five use the same prefix.
 Some stock images are assets rather than editable raster layers,
 so they are absent from `texture_targets` until prepared. The command uses engine-declared image
 keys and the stock `BeginAdvancedEditCommand.OverlayInput` / `SimpleTextureKey` conversion. It
@@ -789,9 +789,11 @@ Missing presets, unsupported groups and stale revisions fail before conversion. 
 conversion begins include `checkpoint_path`; preparation is not automatically reversed. Inspect
 state before further work, or return to the menu and open the checkpoint to recover the original
 structure. PNG-layer restore only restores pixels; it does not undo asset-to-layer conversion.
-Other groups, including skin and dresses, are not supported by this preparation tool. The live
-`clothing_prepare_tests.py` fixture covers supported schema, stale/unsupported guards, already
-prepared no-ops, stable previews and UV probe immutability.
+For dresses use the `Onepiece` group. Inspect each exported image to identify the fabric
+and body visibility mask before editing. Skin and shoes remain outside the supported groups.
+The live `clothing_prepare_tests.py` fixture covers schema, revision guards, no-ops, stable
+previews and UV probe immutability. Use `--dress` with a prepared dress and an active bridge
+instead of the separates fixture.
 
 Target IDs expire on session/context changes or replacement of transferable groups (including
 presets). Layer IDs are engine node IDs within a target. Import and restore require an exact current

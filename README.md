@@ -86,6 +86,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   the local package in a Unity 6 project with UniVRM 1.0. Toggle material groups, hide
   covered layers, attach rigid props to humanoid bones and mix custom expressions, vowels,
   blink and gaze. Changes apply to the scene instance. The source VRM stays intact.
+- **[Dress textures](docs/external-api.md#editable-textures)** — use `texture_prepare` with
+  `TransferableGroupType.N00.Level1.Onepiece`. Check the fabric and body mask separately.
+  Conversion changes the save path to a checkpoint, so use **Save As** after editing.
 - **[Reference textures](docs/external-api.md#reference-projection)** — open a model, run
   `node tools/texture-studio/studio.mjs` with Node.js 22+ and open the printed local URL.
   Match points to transfer colors, ink or highlights, or reconstruct irises from sampled colors.

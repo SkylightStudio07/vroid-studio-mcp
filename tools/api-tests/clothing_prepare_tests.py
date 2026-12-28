@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'comfy-bridge'))
 from vroid_client import VroidClient
 
 parser = argparse.ArgumentParser()
+parser.add_argument('--dress', action='store_true', help='Use a prepared Onepiece fixture with an active bridge')
 parser.add_argument('--out', type=Path, required=True)
 args = parser.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
@@ -32,9 +33,10 @@ c.call('camera', action='frame', region='body', angle='front')
 preview = c.stable_preview()
 schema = next(t for t in c.rpc('tools/list')['tools'] if t['name'] == 'texture_prepare')
 allowed = schema['inputSchema']['properties']['group_type']['enum']
-check('MCP_schema_lists_only_the_four_supported_groups', set(allowed) == {
-    'TransferableGroupType.N00.Level1.' + s for s in ('FacePaint', 'Tops', 'Bottoms', 'Socks')})
-for suffix in ('Tops', 'Bottoms', 'Socks'):
+check('MCP_schema_lists_only_the_five_supported_groups', set(allowed) == {
+    'TransferableGroupType.N00.Level1.' + s for s in ('FacePaint', 'Tops', 'Bottoms', 'Onepiece', 'Socks')})
+groups = ('Onepiece',) if args.dress else ('Tops', 'Bottoms', 'Socks')
+for suffix in groups:
     group = 'TransferableGroupType.N00.Level1.' + suffix
     rejected = c.rpc('tools/call', {'name': 'texture_prepare', 'arguments': {'group_type': group, 'expected_revision': revision-1}})
     check(suffix + '_rejects_stale_revision_without_mutation', rejected.get('isError') and c.call('texture_targets')['revision'] == revision)

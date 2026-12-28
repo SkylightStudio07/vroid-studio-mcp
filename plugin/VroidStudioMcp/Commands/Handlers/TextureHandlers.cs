@@ -14,11 +14,11 @@ public static class TextureHandlers
         string section = group switch {
             "TransferableGroupType.N00.Level1.FacePaint" => "Face",
             "TransferableGroupType.N00.Level1.Tops" or "TransferableGroupType.N00.Level1.Bottoms"
-                or "TransferableGroupType.N00.Level1.Socks" => "Outfit",
+                or "TransferableGroupType.N00.Level1.Onepiece" or "TransferableGroupType.N00.Level1.Socks" => "Outfit",
             _ => null
         };
         if (section == null)
-        { ctx.Error = "PREPARATION_NOT_SUPPORTED: supported groups are FacePaint, Tops, Bottoms and Socks"; yield break; }
+        { ctx.Error = "PREPARATION_NOT_SUPPORTED: supported groups are FacePaint, Tops, Bottoms, Onepiece and Socks"; yield break; }
         if (!long.TryParse(Arg(ctx,1), out long revision) || revision != TextureEditor.Revision)
         { ctx.Error = "STALE_TEXTURE_TARGET: expected_revision must equal the current revision"; yield break; }
         string clothingGroupId=null;
