@@ -13,10 +13,10 @@ public static class CameraHandlers
         string value=CommandUtil.Arg(ctx, 1);
         float strength=1;
         bool control=mode=="off" || mode=="status";
-        if (ctx.Args.Length>2 || (!control && mode!="studio" && mode!="dusk" && mode!="night") ||
+        if (ctx.Args.Length>2 || (!control && mode!="studio" && mode!="dusk" && mode!="night" && !CinemaPreview.IsToon(mode)) ||
             (value!=null && (control || !ParamCodec.TryParseFinite(value, out strength) || strength<0 || strength>1)))
         {
-            ctx.Error="usage: shader_preview <status|off|studio|dusk|night> [strength 0..1]";
+            ctx.Error="usage: shader_preview <status|off|studio|dusk|night|toon|skin|hair|fabric> [strength 0..1]";
             yield break;
         }
         if (mode=="status") { ctx.Result=CinemaPreview.State(null); yield break; }

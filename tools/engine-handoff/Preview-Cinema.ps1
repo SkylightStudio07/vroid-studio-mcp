@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('studio','dusk','night','off','status')]
+    [ValidateSet('studio','dusk','night','toon','skin','hair','fabric','off','status')]
     [string] $Preset,
     [ValidateRange(0,1)]
     [double] $Strength = 1
@@ -9,7 +9,7 @@ param(
 $ErrorActionPreference = 'Stop'
 function Invoke-VertexPreviewGrade([string] $Name, [double] $Amount) {
     $grade = @{ preset = $Name }
-    if ($Name -in 'studio','dusk','night') { $grade.strength = $Amount }
+    if ($Name -notin 'off','status') { $grade.strength = $Amount }
     $body = @{
         jsonrpc = '2.0'
         id = 1
@@ -32,10 +32,10 @@ if (-not $prior.installed) { throw 'Install vertexcinema beside VroidStudioMcp.d
 $changed = $false
 try {
     while ($true) {
-        $choice = Read-Host '1 Studio   2 Dusk   3 Night   0 Off   Q Restore and quit'
+        $choice = Read-Host '1 Studio   2 Dusk   3 Night   4 Toon   5 Skin   6 Hair   7 Fabric   0 Off   Q Restore and quit'
         if ($choice -eq 'q') { break }
-        if ($choice -notmatch '^[0123]$') { continue }
-        $name = @('off','studio','dusk','night')[[int]$choice]
+        if ($choice -notmatch '^[0-7]$') { continue }
+        $name = @('off','studio','dusk','night','toon','skin','hair','fabric')[[int]$choice]
         $percent = 100
         if ($name -ne 'off') {
             $mix = Read-Host 'Strength 0-100 (Enter for 100)'

@@ -928,8 +928,16 @@ the layer and verifies the saved candidate after reopening. It returns to the me
 
 ## Shader preview
 
-`shader_preview(preset, [strength])` is an optional viewport-only color pass.
-Use `studio`, `dusk` or `night` with a finite blend from 0 to 1 (default 1).
+`shader_preview(preset, [strength])` temporarily lights the viewport or grades its colors.
+Use `studio`, `dusk` or `night` for color grading. The Stage 45 bundle also
+supports `toon` for the combined lighting preset and `skin`, `hair` or
+`fabric` for a single group. Each choice replaces the previous effect.
+Use a finite strength from 0 to 1 (default 1). The combined preset scales
+skin, hair and fabric by 0.78, 0.82 and 0.88 respectively. Single groups use
+the requested strength directly. The `slots` object counts matching draws
+per group. The toon pass uses a camera-relative light, skinned renderers
+and existing opaque depth. Transparent parts, unknown materials and eye
+textures are excluded. A model rebuild clears the toon pass.
 Use `status` or `off` without a strength. The raw line equivalent is
 `shader_preview dusk 0.8`. The result includes `installed`, `active`, `preset`,
 `strength`, `camera` and `preview_hash`. Status checks for the bundle file
@@ -953,7 +961,8 @@ With an open still avatar use `tools/engine-handoff/Preview-Cinema.ps1`
 to switch grades on the default local MCP endpoint. Q restores the initial
 grade. A single command such as `-Preset night -Strength 0.5` leaves the
 effect on until changed. To test from an off state, run
-`python tools/api-tests/cinema_preview.py NEW_DIRECTORY`. Keep the viewport
+`python tools/api-tests/cinema_preview.py NEW_DIRECTORY`. Add `--toon`
+with a Stage 45 installation and all three groups visible. Keep the viewport
 visible. A hidden launch can leave the render target black.
 
 ## Actions

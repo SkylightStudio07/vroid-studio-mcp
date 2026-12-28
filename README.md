@@ -184,7 +184,8 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   original illustration with eight views limiting shape changes. It saves a separate VRM
   and lets you switch between 25e, 28 and 29 at the same camera angle.
   [Headset 42](docs/face-bridge.md#headset-cinema) adds four camera shots and three grades in the web viewer.
-  For a temporary VRoid Studio color preview on Windows, install the optional `vertexcinema` bundle
+  [Headset 45](docs/face-bridge.md#headset-toon-lighting) adds separate skin, hair and fabric lighting in the viewer and Unity.
+  For temporary toon or color previews in VRoid Studio on Windows, install the optional Stage 45 `vertexcinema` bundle
   beside the updated DLL, restart, open a model and use [shader_preview](docs/external-api.md#shader-preview).
   The effect stays out of saved models and exports. The workshop background and rim light are web-only.
   [Headset 41](docs/face-bridge.md#headset-coverage-checks) fills gaps around the earcups and nape

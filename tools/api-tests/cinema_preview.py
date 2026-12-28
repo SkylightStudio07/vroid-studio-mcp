@@ -12,6 +12,7 @@ from api_tests import Fail, Harness
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--toon', action='store_true', help='Include all Stage 45 groups on a supported model')
     parser.add_argument('--mcp', default='http://127.0.0.1:17891/mcp')
     args = parser.parse_args()
     h = Harness('127.0.0.1:17890', args.mcp, '', 60)
@@ -50,6 +51,18 @@ def main():
             raise Fail('Invalid request changed the effect')
         grade('night', strength=.35)
         hashes['mix'] = capture('mix')
+        if args.toon:
+            for name in ('skin', 'hair', 'fabric', 'toon'):
+                state = grade(name)
+                slots = state['slots']
+                if not state['active'] or any(bool(n) != (name in (k, 'toon')) for k, n in slots.items()):
+                    raise Fail(str(state))
+                hashes[name] = capture(name)
+            grade('toon', strength=.45)
+            hashes['partial'] = capture('partial')
+            grade('studio')
+            if capture('backToGrade') != hashes['studio']:
+                raise Fail('Toon pass survived a preset change')
         if len(set(hashes.values())) != len(hashes):
             raise Fail('Expected distinct grades and strength')
     finally:

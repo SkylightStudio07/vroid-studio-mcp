@@ -11,7 +11,8 @@ const gold=mode==='--gold';
 const anchor=mode==='--anchor' || lashes || gold;
 const aperture=mode==='--aperture' || anchor;
 const linework=mode==='--ink';
-const cinema=mode==='--cinema';
+const toon=mode==='--toon';
+const cinema=mode==='--cinema' || toon;
 const gear=mode==='--gear' || cinema;
 const lids=gear || mode==='--lids' || deck || aperture || linework;
 const iris=mode==='--iris' || lids;
@@ -385,12 +386,28 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
               .replace('<details><summary>Open','</details>$&')
               .replace('</main>',`<script id="cinemaShader" type="text/plain">${core}</script>$&`);
             if(!html.includes('id="studioSettings"')) throw Error('Missing cinema settings');
+            if(toon && !face.meshes[0].extras?.openingParent) throw Error('Expected Headset 44');
             if(face.meshes[0].extras?.openingParent) {
               html=html.replace('VERTEX　 /　42','VERTEX　 /　44')
                 .replaceAll('엔지니어　시네마틱','엔지니어　홍채와 눈매')
                 .replace('<button data-shot="hero">',`<label><input id="honey" type="checkbox" checked>홍채 명암</label>
                   <label><input id="open44" type="checkbox" checked>눈 세로 개방</label>
                   <button data-gear="eyes">눈 확대</button>$&`);
+              if(toon) {
+                const lib=resource('VertexToon.cginc').replaceAll('float3','vec3').replaceAll('lerp(','mix(');
+                html=html.replace('VERTEX　 /　44','VERTEX　 /　45')
+                  .replaceAll('엔지니어　홍채와 눈매','엔지니어　툰 셰이더')
+                  .replace('<fieldset id="cinema">',`<fieldset id="toon45">
+                    <label><input type="checkbox" id="apply45" checked>45 · 툰 셰이더</label>
+                    ${slider('skin45','피부',0,100,78)}${slider('hair45','머리',0,100,82)}
+                    ${slider('fabric45','의상',0,100,88)}${slider('soft45','경계 부드러움',40,200,100)}
+                    <button id="restore45">초기화</button>
+                    </fieldset><script type="text/plain" id="toonCode">${lib}</script>$&`)
+                  .replace('</style>',`#toon45{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;padding:9px 14px;background:#1b2835;border-radius:10px}
+                    #toon45 label:first-child{color:#ffdda1}#toon45 label{display:flex;align-items:center;gap:6px}
+                    #toon45 input{max-width:90px;accent-color:#7fdada}#toon45 output{min-width:4ch}
+                    #canvas{height:clamp(340px,calc(100dvh - 330px),1020px)}</style>`);
+              }
             } else if(face.materials.some(m=>m.extras?.rubyParent)) {
               html=html.replace('VERTEX　 /　42','VERTEX　 /　43')
                 .replaceAll('엔지니어　시네마틱','엔지니어　적갈색 아이라인')

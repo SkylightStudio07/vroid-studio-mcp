@@ -396,6 +396,30 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset toon lighting
+
+Stage 45 keeps both verified Headset 44 VRMs unchanged. The viewer and
+Unity component apply the same view-space lighting function with separate
+skin, hair and fabric weights. The iris, liner and tools keep their own
+lighting. The viewer starts in the main shot. Turn off the toon layer to
+compare with 44 while retaining camera, expression and color grading.
+
+```sh
+node tools/face-bridge/render/view-demo.mjs Portable/Portrait.vrm Live.html --toon
+node tools/face-bridge/render/check-headset-toon.mjs Live.html NEW_EMPTY_DIRECTORY
+```
+
+In the built-in Unity forward pipeline, add `VertexToon` to the loaded
+avatar root, assign the view camera and optionally a directional key.
+The command buffer draws only at matching opaque depth, before transparent
+features. Disable and re-enable after replacing renderers. Disabling
+removes the buffer and releases the private materials. Use
+`HeadsetCinemaCheck.RunToon` with a single Unity build under Assets/GearQA
+to check group visibility and restoration. The web and Unity renderers
+use different base materials, lights and color processing. Compare each
+with its own control render. For the editor bundle and native material
+limitations see [shader preview](external-api.md#shader-preview).
+
 ## Headset aperture and iris values
 
 Stage 44 starts from a verified [43](#headset-burgundy-liner) Portable or

@@ -13,6 +13,15 @@ public static class HeadsetCinemaCheck
         Batch(Test,"CINEMA","Assets/GearQA",1);
     }
 
+    static bool toon;
+    public static void RunToon()
+    {
+        Directory.CreateDirectory("ToonResults");
+        toon=true;
+        try { Batch(Test,"TOON","Assets/GearQA",1); }
+        finally { toon=false; }
+    }
+
     static void Test(string path, Camera camera)
     {
         var avatar=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path.Replace('\\','/')));
@@ -36,6 +45,25 @@ public static class HeadsetCinemaCheck
             cel.headsetLids=true;
             cel.Apply(key,camera);
             var original=Stable(camera);
+            if (toon) {
+                File.WriteAllBytes("ToonResults/Before.png",original);
+                var layer=avatar.AddComponent<VertexToon>();
+                layer.Apply(camera);
+                Debug.Log("TOON_SLOTS "+string.Join(",",layer.slots));
+                Check(layer.slots.All(n=>n>0),"material groups");
+                foreach(var group in new[]{"Skin","Hair","Fabric","Toon"}) {
+                    layer.skin=group=="Skin" || group=="Toon" ? .78f : 0;
+                    layer.hair=group=="Hair" || group=="Toon" ? .82f : 0;
+                    layer.fabric=group=="Fabric" || group=="Toon" ? .88f : 0;
+                    layer.Apply(camera);
+                    var shot=Stable(camera);
+                    File.WriteAllBytes("ToonResults/"+group+".png",shot);
+                    Check(!original.SequenceEqual(shot),"toon "+group);
+                }
+                layer.enabled=false;
+                Check(Stable(camera).SequenceEqual(original),"restore toon");
+                return;
+            }
             File.WriteAllBytes("CinemaResults/Before.png",original);
             var grade=camera.gameObject.AddComponent<VertexCinema>();
             byte[] prior=original;

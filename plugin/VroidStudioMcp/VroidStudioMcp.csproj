@@ -14,6 +14,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../../tools/engine-handoff/unity-runtime/Runtime/VertexToonSlots.cs" Link="Editor/VertexToonSlots.cs" />
     <Reference Include="VRoidCore">
       <HintPath>$(GameDir)/BepInEx/interop/VRoidCore.dll</HintPath>
       <Private>false</Private>

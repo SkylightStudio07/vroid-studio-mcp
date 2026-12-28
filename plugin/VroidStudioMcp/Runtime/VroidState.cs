@@ -78,7 +78,11 @@ public static class VroidState
     // so the parameter must be named after the original (`value`), not `updating`.
     public static void OnIsUpdating(bool value)
     {
-        if (value) { _modelUpdating = true; _modelReady = false; }
+        if (value) {
+            _modelUpdating = true;
+            _modelReady = false;
+            if (CinemaPreview.ToonActive) CinemaPreview.Reset();
+        }
         else if (_modelUpdating) { _modelUpdating = false; _modelReady = true; Signals.ModelRebuilt(); }
     }
 

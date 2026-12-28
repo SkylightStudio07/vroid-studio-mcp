@@ -1084,12 +1084,12 @@ public static class McpHost
               }),
 
             T("shader_preview",
-              "Preview an installed Vertex Cinema color grade on the editor camera. Temporary, no model edits. Requires a ready avatar.",
+              "Preview a Vertex Cinema color grade or toon lighting on all supported materials or one group. Temporary, no model edits. Requires a ready avatar.",
               new[] { "preset", "strength" }, new[] { "preset" },
               new()
               {
-                  ["preset"] = EnumSchema("Grade or control.", "studio", "dusk", "night", "off", "status"),
-                  ["strength"] = P("number", "Optional grade blend from 0 to 1. Omit for off and status.")
+                  ["preset"] = EnumSchema("Grade, toon lighting, material group or control.", "studio", "dusk", "night", "toon", "skin", "hair", "fabric", "off", "status"),
+                  ["strength"] = P("number", "Optional preview blend from 0 to 1. Omit for off and status.")
               }),
             T("camera",
               "Control the editor camera. action is required:\n" +
