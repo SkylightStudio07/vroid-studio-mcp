@@ -396,6 +396,36 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset cinema
+
+Stage 42 uses the [41](#headset-coverage-checks) VRMs unchanged. Build a
+self-contained viewer with the renderer dependencies and run the camera
+checks in a fresh directory. The optional final argument to the check script
+is an existing empty directory for 106 silent frames of the first reaction.
+
+```sh
+node tools/face-bridge/render/view-demo.mjs Portable/Portrait.vrm Live.html --cinema
+node tools/face-bridge/render/check-headset-cinema.mjs Live.html . Frames
+ffmpeg -framerate 24 -i Frames/%03d.png -c:v libx264 -pix_fmt yuv420p -crf 15 -movflags +faststart -an -n Engineer.mp4
+```
+
+The web pass renders a transparent avatar into a multisampled target, samples
+the silhouette for rim lighting and combines it with a procedural workshop.
+A camera track orbits and pushes in from the current camera according to
+the expression timeline. Dragging the view releases tracking. Disable the
+effect for a direct render with the same pose. Disable the set lighting to
+review grading on a plain background. Studio, Dusk and Night share the
+display-space `VertexCinema.cginc` function with the Unity and editor passes.
+The renderer, input lighting, background and color space can differ.
+
+In Unity's built-in render pipeline, install the runtime package and add
+`VertexCinema` to the portrait camera. It uses OnRenderImage. For verification
+use the same setup as [Headset 40](#headset-adjustable-wrench) with the 41
+Unity avatar and run `-executeMethod HeadsetCinemaCheck.Run`. Check
+`CINEMA_SUCCESS` and `CinemaResults`. The app uses a separate camera command
+buffer. See [shader preview](external-api.md#shader-preview) for installation
+and testing. The original native avatar predates the post-export additions.
+
 ## Headset coverage checks
 
 Stage 41 adds three temple and four nape locks on each side of the verified

@@ -926,6 +926,36 @@ app at the main menu with Chrome installed. Run
 The test creates a disposable model, checks guards, compares stable renders, restores
 the layer and verifies the saved candidate after reopening. It returns to the menu.
 
+## Shader preview
+
+`shader_preview(preset, [strength])` is an optional viewport-only color pass.
+Use `studio`, `dusk` or `night` with a finite blend from 0 to 1 (default 1).
+Use `status` or `off` without a strength. The raw line equivalent is
+`shader_preview dusk 0.8`. The result includes `installed`, `active`, `preset`,
+`strength`, `camera` and `preview_hash`. Status checks for the bundle file
+without loading it. Applying a grade requires a ready model and a rendering
+NormalLayerCamera. The handler waits for three matching nonempty preview
+frames. An unstable view causes the pass to be removed. Leaving the edit
+session and beginning plugin VRM export also clear it. Screenshots include
+the grade. The command never writes model materials or accepts shader paths.
+
+Build the plugin with the AssetBundle interop module and install the updated
+DLL. For the optional bundle use the Unity project with the local
+`com.skylight.vroid-runtime` package and `BuildCinemaPreview.cs` under
+Assets/Editor. Run Unity in batch mode with
+`-buildTarget Win64 -executeMethod BuildCinemaPreview.Run -quit`.
+Copy `CinemaBundle/vertexcinema` into `BepInEx/plugins` and restart the app.
+Tested with Unity 6000.3.27f1 targeting Windows x64 and the app 2.14.0 on
+D3D11. The editor post-process does not load arbitrary shaders or import
+VRM-only hair, rig or material edits.
+
+With an open still avatar use `tools/engine-handoff/Preview-Cinema.ps1`
+to switch grades on the default local MCP endpoint. Q restores the initial
+grade. A single command such as `-Preset night -Strength 0.5` leaves the
+effect on until changed. To test from an off state, run
+`python tools/api-tests/cinema_preview.py NEW_DIRECTORY`. Keep the viewport
+visible. A hidden launch can leave the render target black.
+
 ## Actions
 
 - `select_preset(section, category, index, [params])` — by the index from `presets`. The Clear preset

@@ -7,6 +7,32 @@ namespace VroidStudioMcp;
 /// <summary>Camera control: reset/frame/angles/zoom/pan/rotate/projection/view/probe.</summary>
 public static class CameraHandlers
 {
+    public static IEnumerator ShaderPreview(CommandDispatcher.Context ctx)
+    {
+        string mode=(CommandUtil.Arg(ctx, 0) ?? "").ToLowerInvariant();
+        string value=CommandUtil.Arg(ctx, 1);
+        float strength=1;
+        bool control=mode=="off" || mode=="status";
+        if (ctx.Args.Length>2 || (!control && mode!="studio" && mode!="dusk" && mode!="night") ||
+            (value!=null && (control || !ParamCodec.TryParseFinite(value, out strength) || strength<0 || strength>1)))
+        {
+            ctx.Error="usage: shader_preview <status|off|studio|dusk|night> [strength 0..1]";
+            yield break;
+        }
+        if (mode=="status") { ctx.Result=CinemaPreview.State(null); yield break; }
+        try {
+            if (mode=="off") CinemaPreview.Reset();
+            else CinemaPreview.Apply(mode, strength);
+        } catch (Exception e) { ctx.Error="SHADER_PREVIEW: "+e.Message; }
+        if (ctx.Error!=null) yield break;
+        string hash=null;
+        yield return CommandUtil.StablePreview(h => hash=h);
+        if (hash==null) {
+            CinemaPreview.Reset();
+            ctx.Error="SHADER_PREVIEW: unstable or empty viewport, effect removed";
+        } else ctx.Result=CinemaPreview.State(hash);
+    }
+
     public static IEnumerator Camera(CommandDispatcher.Context ctx)
     {
         if (ctx.Args.Length == 0) { ctx.Error = "usage: camera <reset|angles|zoom|pan|rotate|projection|frame|view|probe> ..."; yield break; }

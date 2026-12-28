@@ -378,6 +378,7 @@ public static class BodyShape
     {
         Tick();
         if (Error != null) throw new InvalidOperationException("VRM_BODY_SHAPE: " + Error);
+        CinemaPreview.Reset();
         Outfit.BeginExport();
         HairMesh.BeginExport();
         ClothingShade.BeginExport();

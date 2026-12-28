@@ -11,7 +11,8 @@ const gold=mode==='--gold';
 const anchor=mode==='--anchor' || lashes || gold;
 const aperture=mode==='--aperture' || anchor;
 const linework=mode==='--ink';
-const gear=mode==='--gear';
+const cinema=mode==='--cinema';
+const gear=mode==='--gear' || cinema;
 const lids=gear || mode==='--lids' || deck || aperture || linework;
 const iris=mode==='--iris' || lids;
 const baseline=tilt || iris?'--hair':mode;
@@ -369,6 +370,21 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
                 <button data-orbit="125">뒤 사선 125°</button>`)
               .replace('시선 정렬을 끄면 같은 각도에서 40차 눈으로 돌아갑니다. 눈 비교를 누르면 정면으로 돌아옵니다.',
                 '안쪽 머리층을 끄면 같은 구도에서 40b와 비교할 수 있습니다. 헤드셋 확대 후 측면과 뒤 사선도 확인해 보세요.');
+          }
+          if(cinema) {
+            if(!face.meshes[2].extras?.innerLocks) throw Error('Expected Headset 41');
+            const core=resource('VertexCinema.cginc').replace(/float([234])/g,'vec$1').replaceAll('lerp(','mix(');
+            const panel=readFileSync(local('cinema.html'),'utf8');
+            const start=html.indexOf('<fieldset id="gearControls">');
+            const end=html.indexOf('<div class="stage">',start);
+            const gearPanel=html.slice(start,end);
+            html=(html.slice(0,start)+panel+html.slice(end))
+              .replace('HEADSET　 /　41','VERTEX　 /　42')
+              .replaceAll('엔지니어　헤드셋 옆머리','엔지니어　시네마틱')
+              .replace('<fieldset id="lidControls">','<details id="studioSettings"><summary>모델 · 조명 · 표정 세부 설정</summary>'+gearPanel+'$&')
+              .replace('<details><summary>Open','</details>$&')
+              .replace('</main>',`<script id="cinemaShader" type="text/plain">${core}</script>$&`);
+            if(!html.includes('id="studioSettings"')) throw Error('Missing cinema settings');
           }
           if(linework) {
             const prior=atlasComparison(bytes,face);

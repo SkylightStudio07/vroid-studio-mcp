@@ -1,3 +1,4 @@
+import { bindCinema } from './headset-cinema.js';
 import { bindGear } from './headset-gear.js';
 import { pose, paired } from './lift-pose.mjs';
 import { reactionPlayer } from './reaction-player.js';
@@ -279,6 +280,7 @@ async function start() {
   orbit.minPolarAngle=.28;
   orbit.maxPolarAngle=Math.PI-.28;
   orbit.target.set(0,1.487,.042);
+  const cinema=el('cinema')?bindCinema(renderer,scene,render):null;
   const gear=el('gearControls')?bindGear(vrm,parser.json):null;
   const deck=el('deck')?await bindHeadsetDeck(vrm,parser,render):null;
   const player=el('motionData')?reactionPlayer(vrm,render):null;
@@ -289,7 +291,29 @@ async function start() {
   const jaw=el('jawData')?bindJawPreview(vrm,render):null;
   const referenceData=edge && JSON.parse(el('art').dataset.view);
   const artCamera=edge && camera.clone();
-  let reference=false;
+  let reference=false,shot='hero';
+  const travelling=cinema?camera.clone():null;
+  function trackingCamera() {
+    const seek=el('seek');
+    const t=2*Math.PI*Number(seek.value)/Number(seek.max);
+    const focus=orbit.target.clone();
+    const push=(1-Math.cos(t))*.5;
+    const yaw=Math.sin(t)*(shot==='portrait'?.105:.18);
+    const offset=camera.position.clone().sub(focus);
+    offset.applyAxisAngle(new T.Vector3(0,1,0),yaw);
+    travelling.copy(camera);
+    travelling.position.copy(focus).add(offset);
+    if(shot!=='full') {
+      const lift=push*(shot==='work'?.06:shot==='hero'?.052:.008);
+      focus.y+=lift;
+      travelling.position.y+=lift;
+      travelling.zoom*=1+push*(shot==='hero'?.18:.12);
+    }
+    travelling.lookAt(focus);
+    travelling.updateProjectionMatrix();
+    travelling.updateMatrixWorld();
+    return travelling;
+  }
   function render(){
     let view=camera;
     if(reference) {
@@ -321,6 +345,7 @@ async function start() {
       const blink=slider && !slider.disabled ? Number(slider.value)/100 : 0;
       if(name) pose(vrm.expressionManager,name,weight,blink,name==='TalkWarm' ? .48 : 0);
     }
+    if(cinema && !reference && el('move42').checked) view=trackingCamera();
     gear?.();
     deck?.pose();
     compare(view,sun);
@@ -339,12 +364,15 @@ async function start() {
     iris?.(view,sun);
     hair?.(view,sun);
     edge?.(view);
-    renderer.render(scene,view);
+    if(cinema) cinema(view);
+    else renderer.render(scene,view);
   }
   let focus='bust';
   function equipment(mode,yaw=12,pitch=3){
+    if(cinema && !['hero','work','portrait','full'].includes(mode)) el('move42').checked=false;
     focus=mode;
     const presets={
+      hero:[.051,1.421,.067,.329],portrait:[.017,1.499,.058,.186],work:[.142,1.333,.057,.459],
       temple:[0,1.505,0,.15],eyes:[0,1.498,.042,.103],bust:[.058,1.337,.10,.397],hand:[.310,1.341,.277,.161],
       wheel:[.343,1.394,.253,.072],full:[0,.855,0,.925]
     };
@@ -358,6 +386,7 @@ async function start() {
     render();
   }
   function place(yaw,pitch,zoom){
+    if(cinema) el('move42').checked=false;
     reference=false;
     if(gear) {el('isolate').checked=false;orbit.target.set(0,1.487,.042);}
     if(deck) orbit.target.z=zoom==='tail'?-.015:.042;
@@ -408,7 +437,16 @@ async function start() {
       else if(b.dataset.gear==='eyes') equipment('eyes',0,0);
       else equipment(b.dataset.gear);
     };
-    if(el('innerLocks')) equipment('temple',78,0);
+    if(cinema) {
+      orbit.addEventListener('start',()=>{el('move42').checked=false;render()});
+      const shots={hero:[16,4],portrait:[-17,1],work:[-35,-7],full:[12,0]};
+      for(const b of document.querySelectorAll('[data-shot]')) b.onclick=()=>{
+        el('isolate').checked=false;
+        shot=b.dataset.shot;
+        equipment(shot,...shots[shot]);
+      };
+      equipment('hero',...shots.hero);
+    } else if(el('innerLocks')) equipment('temple',78,0);
     else if(el('axis')) equipment('eyes',0,0);
     else equipment('bust');
   } else if(deck) place(145,0,'tail');

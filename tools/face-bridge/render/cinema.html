@@ -1,0 +1,25 @@
+<style>
+body{background:#10161e;color:#edf3f8}
+main{max-width:1660px;padding:18px 3.5vw}header strong{color:#88d6dd;letter-spacing:.18em}
+#cinema{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 14px}
+#cinema div{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+#cinema button,#cinema label{font-size:14px;padding:6px 10px;border-radius:7px}
+#cinema [aria-pressed=true],#cinema label:has(:checked){background:#bcebed;color:#18242b}
+#cinema input{max-width:76px;accent-color:#7fdada}
+#cinema output{min-width:4ch;color:inherit}#studioSettings{padding:14px 0}
+#studioSettings summary{cursor:pointer;color:#a6dbe5}
+.stage{background:#152634}#canvas{height:clamp(340px,calc(100dvh - 265px),1020px)}
+@media(max-width:720px){#canvas{height:62dvh}main{padding:12px}#cinema input{max-width:65px}}
+</style>
+<fieldset id="cinema">
+  <div><label><input type="checkbox" id="film" checked>효과</label>
+    <button data-grade="0" aria-pressed="true">스튜디오</button>
+    <button data-grade="1" aria-pressed="false">석양</button>
+    <button data-grade="2" aria-pressed="false">야간</button>
+    <label>색감<input type="range" id="mix42" value="85" min="0" max="100"><output id="power42"></output></label>
+    <label><input type="checkbox" id="set42" checked>배경광</label>
+    <label>윤곽광<input type="range" id="rim42" value="90" min="0" max="150"></label>
+  </div>
+  <div><label><input id="move42" type="checkbox">카메라 이동</label><button data-shot="hero">메인</button><button data-shot="portrait">얼굴</button>
+    <button data-shot="work">렌치</button><button data-shot="full">전신</button></div>
+</fieldset>

@@ -56,7 +56,7 @@ public static class CommandDispatcher
     {
         "save", "vrm_export", "categories", "enter", "presets", "presets_full", "select_preset",
         "set_param", "label_set", "preset_preview_list", "preset_preview_range",
-        "camera", "screenshot",
+        "camera", "screenshot", "shader_preview",
         "custom_item_list",
         "hair_material_set", "hair_texture_prepare", "hair_material_copy", "hair_group_material",
         "expression_list", "expression_set", "expression_preview",
@@ -170,6 +170,7 @@ public static class CommandDispatcher
         ["create"] = SessionHandlers.Create,
         ["test"] = SessionHandlers.Test,
         ["camera"] = CameraHandlers.Camera,
+        ["shader_preview"] = CameraHandlers.ShaderPreview,
         ["screenshot"] = ScreenshotHandlers.Screenshot,
         ["save"] = SessionHandlers.Save,
         ["exit"] = SessionHandlers.Exit,

@@ -179,6 +179,10 @@ Blender 렌더가 아닙니다. V49에서는 실행 상태·기존 데이터 보
   [헤드셋 29](docs/face-bridge.md#headset-multiview-fit)는 원화에 보이는 볼과 턱선을 맞추고
   8개 시점에서 형태가 과하게 바뀌지 않도록 조절합니다. 별도 VRM으로 저장하며 웹에서
   25e·28차·29차를 같은 구도로 전환해 볼 수 있습니다.
+  [헤드셋 42](docs/face-bridge.md#headset-cinema) 웹 뷰어에서 촬영 구도 4개와 색보정 3종을 선택할 수 있습니다.
+  Windows용 VRoid Studio에서는 업데이트한 DLL 옆에 선택 번들 `vertexcinema`를 설치하고 재시작한 뒤
+  모델을 열고 [shader_preview](docs/external-api.md#shader-preview)로 색보정을 시험하세요.
+  저장 파일과 내보낸 모델에는 적용되지 않습니다. 작업실 배경과 윤곽광은 웹 전용입니다.
   [헤드셋 41](docs/face-bridge.md#headset-coverage-checks)은 이어컵 주변과 목덜미의 빈 곳을 채우고
   40b와 10개 각도에서 비교합니다. 지정 자세에서의 메시 교차, 머리카락 부착과 시선 정렬을 검사합니다.
   [헤드셋 40](docs/face-bridge.md#headset-adjustable-wrench)에는 왼손 렌치와 Blender 리그가 포함됩니다.
