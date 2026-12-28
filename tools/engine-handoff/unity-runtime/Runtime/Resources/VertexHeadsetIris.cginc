@@ -43,7 +43,7 @@ vec3 headsetIris(vec2 uv, vec2 drift, float closed, vec4 controls) {
 }
 
 // Headset 39. Keep pupil and rim in the bone's UV frame. Only light travels.
-vec3 headsetGold(vec2 uv, vec2 drift, float closed, vec4 controls, float inset) {
+vec3 headsetPigment(vec2 uv, vec2 drift, float closed, vec4 controls, float inset, bool honey) {
     float side=uv.x<.5 ? -1. : 1.;
     vec2 p=(uv-vec2(.5+.247*side,.51))/vec2(.083,.295);
     float x=abs(p.x);
@@ -53,11 +53,17 @@ vec3 headsetGold(vec2 uv, vec2 drift, float closed, vec4 controls, float inset) 
     float light=smoothstep(-.29,.145,lid);
     vec3 shade=mix(vec3(.155,.087,.127),vec3(.536,.426,.411),smoothstep(-.39,.058,lid));
     vec3 gold=mix(vec3(.836,.658,.384),vec3(.94,.829,.541),smoothstep(-.08,.36,y));
+    if(honey) {
+        light=smoothstep(-.39,-.014,lid);
+        shade=mix(vec3(.253,.146,.143),vec3(.714,.554,.432),smoothstep(-.45,-.123,lid));
+        gold=mix(vec3(.909,.725,.471),vec3(.952,.852,.621),smoothstep(-.18,.395,y));
+    }
     float pool=length((p-vec2(-.23*key,.335))*vec2(.88,1.46));
     float glow=1.-smoothstep(.13,.765,pool);
     float arc=length((p-vec2(-.15*key,.028))*vec2(.91,1.11));
     float caustic=(1.-smoothstep(.0,.117,abs(arc-.516)))*smoothstep(.17,.4,y);
     gold+=controls.x*(vec3(.038,.059,.078)*glow+vec3(.013,.029,.034)*caustic);
+    if(honey) gold-=controls.x*vec3(.006,.014,.012)*caustic;
     vec3 c=mix(shade,gold,light);
 
     // Straight flanks, cut lower corners and a warmer, thinner foot.
@@ -65,6 +71,10 @@ vec3 headsetGold(vec2 uv, vec2 drift, float closed, vec4 controls, float inset) 
     float low=smoothstep(.11,.7,y);
     float border=.784+.051*low-.055*(1.-light)-.089*(controls.y-1.);
     vec3 ink=mix(vec3(.082,.025,.048),vec3(.272,.105,.081),low);
+    if(honey) {
+        border+=.029*smoothstep(.54,.76,x);
+        ink=mix(vec3(.161,.055,.062),vec3(.363,.148,.099),low);
+    }
     c=mix(c,vec3(.635,.354,.162),.54*light*smoothstep(border-.155,border,edge));
     c=mix(c,ink,smoothstep(border-.033,border+.025,edge));
     c=mix(c,vec3(.141,.051,.068),.48*smoothstep(.895,.977,edge));
@@ -84,5 +94,10 @@ vec3 headsetGold(vec2 uv, vec2 drift, float closed, vec4 controls, float inset) 
     vec2 hit=pupil-vec2(-.161,-.087)-drift;
     float glint=length(vec2(hit.x+.26*hit.y,hit.y*1.32));
     float sheen=.256*(1.-smoothstep(.02,.193,glint))+.54*(1.-smoothstep(.018,.104,glint));
+    if(honey) sheen=.229*(1.-smoothstep(.035,.205,glint))+.722*(1.-smoothstep(.036,.115,glint));
     return mix(c,vec3(.996,.962,.927),controls.z*sheen*(1.-smoothstep(.13,.65,closed)));
+}
+
+vec3 headsetGold(vec2 uv, vec2 drift, float closed, vec4 controls, float inset) {
+    return headsetPigment(uv,drift,closed,controls,inset,false);
 }

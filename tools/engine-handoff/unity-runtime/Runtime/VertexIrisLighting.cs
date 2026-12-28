@@ -76,6 +76,7 @@ namespace Skylight.VroidRuntime
                 string tag=owner.sharedMaterials[index].name;
                 pass.SetFloat("_Gold39",tag.Contains("_HeadsetGold39") ? 1 : 0);
                 pass.SetFloat("_Centered",tag.Contains("_Axis40b") ? 1 : 0);
+                pass.SetFloat("_Honey44",tag.Contains("_Honey44") ? 1 : 0);
             }
             atlas=new RenderTexture(width,width/2,0,RenderTextureFormat.ARGB32) {
                 name="Vertex Iris", hideFlags=HideFlags.DontSave, wrapMode=TextureWrapMode.Clamp,

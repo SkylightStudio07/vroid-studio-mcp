@@ -55,7 +55,7 @@ def field(points, yaw):
     return np.column_stack((-np.sign(sx)*inward, dy, dz)) * weight[:, None]
 
 
-def deform(x, n, active, strength, yaw=0):
+def deform(x, n, active, strength, yaw=0, field=field):
     points = x[active].astype(float)*1000
     out, normals = x.copy(), n.copy()
     out[active] = (points + strength*field(points, yaw))/1000

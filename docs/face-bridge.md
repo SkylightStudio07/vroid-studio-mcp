@@ -396,6 +396,32 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset aperture and iris values
+
+Stage 44 starts from a verified [43](#headset-burgundy-liner) Portable or
+Unity build. Use separate fresh output paths for each variant. Run the last
+two commands on the Portable output for the web review.
+
+```sh
+node tools/face-bridge/render/bake-headset-gold.mjs Before.vrm Iris.png --honey
+python tools/face-bridge/headset_honey.py Before.vrm Iris.png Portrait.vrm Build.json
+node tools/face-bridge/render/view-demo.mjs Portrait.vrm Live.html --cinema
+node tools/face-bridge/render/check-headset-ruby.mjs Live.html . --honey
+```
+
+The default strength of 0.55 increases the central gap by about 1.10 mm.
+The displacement tapers at the corners. The upper ribbon rails move together
+to preserve line width. The builder locks the closed side of eleven expressions,
+checks triangle orientations at sampled weights and retains the previous
+face streams for comparison. The iris bake and dynamic lighting share the
+same pigment function. Keep axis alignment enabled for the 43 and 44 comparison.
+The older alignment mode also selects its matching pigment and texture.
+
+Review the two independent switches at the same angle and expression.
+Compare Before.png to the 43 Ruby.png, then inspect Shade.png, Opening.png
+and Honey.png. Inspect both oblique views and look for exposed gaps at high
+and low pitch. This edit only applies to the exported VRMs.
+
 ## Headset burgundy liner
 
 Stage 43 is an optional post-export revision of the Headset 41/42 VRMs.

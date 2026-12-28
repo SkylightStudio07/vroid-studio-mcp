@@ -385,7 +385,13 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
               .replace('<details><summary>Open','</details>$&')
               .replace('</main>',`<script id="cinemaShader" type="text/plain">${core}</script>$&`);
             if(!html.includes('id="studioSettings"')) throw Error('Missing cinema settings');
-            if(face.materials.some(m=>m.extras?.rubyParent)) {
+            if(face.meshes[0].extras?.openingParent) {
+              html=html.replace('VERTEX　 /　42','VERTEX　 /　44')
+                .replaceAll('엔지니어　시네마틱','엔지니어　홍채와 눈매')
+                .replace('<button data-shot="hero">',`<label><input id="honey" type="checkbox" checked>홍채 명암</label>
+                  <label><input id="open44" type="checkbox" checked>눈 세로 개방</label>
+                  <button data-gear="eyes">눈 확대</button>$&`);
+            } else if(face.materials.some(m=>m.extras?.rubyParent)) {
               html=html.replace('VERTEX　 /　42','VERTEX　 /　43')
                 .replaceAll('엔지니어　시네마틱','엔지니어　적갈색 아이라인')
                 .replace('<button data-shot="hero">',`<label><input id="ruby" type="checkbox" checked>43 · 아이라인</label>

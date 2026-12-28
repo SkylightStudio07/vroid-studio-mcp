@@ -252,6 +252,30 @@ async function comparison(vrm,parser) {
     for (const {obj,current,prior} of pairs) obj.geometry=on?current:prior;
   };
 }
+async function bindOpening(vrm,parser) {
+  const toggle=el('open44');
+  if(!toggle) return ()=>{};
+  const parent=parser.json.meshes[0].extras.openingParent;
+  const streams=await Promise.all(parent.map(s=>Promise.all(
+    [s.POSITION,s.NORMAL].map(i=>parser.getDependency('accessor',i)))));
+  const pairs=[];
+  vrm.scene.traverse(obj=>{
+    if(!obj.isMesh || ![obj.material].flat().some(m=>/(_Face_00_SKIN|_EyeWhite_|_FaceEyeline_)/.test(m.name))) return;
+    const current=obj.geometry,old=current.clone();
+    for(const [i,k] of ['position','normal'].entries()) {
+      if(old.attributes[k].count!==streams[0][i].count || old.morphAttributes[k].length!==streams.length-1)
+        throw Error('Unexpected Headset opening streams');
+      old.setAttribute(k,streams[0][i]);
+      old.morphAttributes[k]=streams.slice(1).map(pair=>pair[i]);
+    }
+    old.computeBoundingSphere();
+    pairs.push({obj,current,old});
+  });
+  if(pairs.length!==3) throw Error('Unexpected Headset opening surfaces');
+  return ()=>{
+    for(const {obj,current,old} of pairs) obj.geometry=toggle.checked?current:old;
+  };
+}
 async function bindRuby(vrm,parser) {
   const toggle=el('ruby');
   if(!toggle) return ()=>{};
@@ -291,6 +315,7 @@ async function start() {
   const compare=await comparison(vrm,parser);
   const axis=await bindAxis(vrm,parser);
   const ruby=await bindRuby(vrm,parser);
+  const opening=await bindOpening(vrm,parser);
   const fit=bindViewFit(vrm);
   const scene=new T.Scene();
   scene.background=new T.Color(0xf2efe9);
@@ -380,6 +405,7 @@ async function start() {
     compare(view,sun);
     axis();
     ruby();
+    opening();
     vrm.expressionManager.update();
     if (!player && vrm.lookAt) {
       vrm.lookAt.yaw=Number(el('gaze').value);
@@ -475,7 +501,7 @@ async function start() {
         shot=b.dataset.shot;
         equipment(shot,...shots[shot]);
       };
-      if(el('ruby')) equipment('eyes',0,0);
+      if(el('ruby') || el('open44')) equipment('eyes',0,0);
       else equipment('hero',...shots.hero);
     } else if(el('innerLocks')) equipment('temple',78,0);
     else if(el('axis')) equipment('eyes',0,0);

@@ -19,7 +19,7 @@ Shader "Hidden/Skylight/VertexHeadsetIris"
             sampler2D _MainTex;
             float4 _Drift, _IrisControl;
             float2 _Lids;
-            float _Gold39, _Centered;
+            float _Gold39, _Centered, _Honey44;
 
             float4 frag(v2f_img i) : SV_Target
             {
@@ -28,7 +28,7 @@ Shader "Hidden/Skylight/VertexHeadsetIris"
                 float2 uv=float2(i.uv.x,1.-i.uv.y);
                 float2 drift=uv.x<.5 ? _Drift.xy : _Drift.zw;
                 float closed=uv.x<.5 ? _Lids.x : _Lids.y;
-                float3 pigment=saturate(_Gold39>0. ? headsetGold(uv,drift,closed,_IrisControl,_Centered>0. ? 0. : .098) :
+                float3 pigment=saturate(_Gold39>0. ? headsetPigment(uv,drift,closed,_IrisControl,_Centered>0. ? 0. : .098,_Honey44>0.) :
                     headsetIris(uv,drift,closed,_IrisControl));
                 #ifndef UNITY_COLORSPACE_GAMMA
                     pigment=GammaToLinearSpace(pigment);
