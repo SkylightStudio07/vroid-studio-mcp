@@ -252,6 +252,34 @@ async function comparison(vrm,parser) {
     for (const {obj,current,prior} of pairs) obj.geometry=on?current:prior;
   };
 }
+async function bindRuby(vrm,parser) {
+  const toggle=el('ruby');
+  if(!toggle) return ()=>{};
+  const parent=parser.json.materials.find(m=>m.extras?.rubyParent).extras.rubyParent;
+  const meshes=[];
+  vrm.scene.traverse(o=>{
+    if(o.isMesh && o.material.name?.includes('_Ruby43')) meshes.push(o);
+  });
+  if(meshes.length!==1) throw Error('Expected one Ruby lash surface');
+  const [eye]=meshes,{geometry,material}=eye;
+  const {map,shadeMultiplyTexture}=material;
+  const old=await parser.getDependency('texture',parent.texture);
+  old.colorSpace=map.colorSpace;
+  old.needsUpdate=true;
+  const prior=geometry.clone();
+  const [position,uv,...targets]=await Promise.all([parent.position,parent.uv,...parent.targets]
+    .map(i=>parser.getDependency('accessor',i)));
+  if(position.count!==geometry.attributes.position.count || targets.length!==geometry.morphAttributes.position.length)
+    throw Error('Invalid prior lash geometry');
+  prior.setAttribute('position',position);
+  prior.setAttribute('uv',uv);
+  prior.morphAttributes.position=targets;
+  return ()=>{
+    eye.geometry=toggle.checked?geometry:prior;
+    material.map=toggle.checked?map:old;
+    material.shadeMultiplyTexture=toggle.checked?shadeMultiplyTexture:old;
+  };
+}
 async function start() {
   const renderer=new T.WebGLRenderer({canvas:el('canvas'), antialias:true});
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));
@@ -262,6 +290,7 @@ async function start() {
   const {userData:{vrm},parser}=await loader.parseAsync(data.buffer,'');
   const compare=await comparison(vrm,parser);
   const axis=await bindAxis(vrm,parser);
+  const ruby=await bindRuby(vrm,parser);
   const fit=bindViewFit(vrm);
   const scene=new T.Scene();
   scene.background=new T.Color(0xf2efe9);
@@ -350,6 +379,7 @@ async function start() {
     deck?.pose();
     compare(view,sun);
     axis();
+    ruby();
     vrm.expressionManager.update();
     if (!player && vrm.lookAt) {
       vrm.lookAt.yaw=Number(el('gaze').value);
@@ -445,7 +475,8 @@ async function start() {
         shot=b.dataset.shot;
         equipment(shot,...shots[shot]);
       };
-      equipment('hero',...shots.hero);
+      if(el('ruby')) equipment('eyes',0,0);
+      else equipment('hero',...shots.hero);
     } else if(el('innerLocks')) equipment('temple',78,0);
     else if(el('axis')) equipment('eyes',0,0);
     else equipment('bust');

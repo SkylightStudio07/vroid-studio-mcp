@@ -385,6 +385,12 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
               .replace('<details><summary>Open','</details>$&')
               .replace('</main>',`<script id="cinemaShader" type="text/plain">${core}</script>$&`);
             if(!html.includes('id="studioSettings"')) throw Error('Missing cinema settings');
+            if(face.materials.some(m=>m.extras?.rubyParent)) {
+              html=html.replace('VERTEX　 /　42','VERTEX　 /　43')
+                .replaceAll('엔지니어　시네마틱','엔지니어　적갈색 아이라인')
+                .replace('<button data-shot="hero">',`<label><input id="ruby" type="checkbox" checked>43 · 아이라인</label>
+                  <button data-gear="eyes">눈 확대</button>$&`);
+            }
           }
           if(linework) {
             const prior=atlasComparison(bytes,face);

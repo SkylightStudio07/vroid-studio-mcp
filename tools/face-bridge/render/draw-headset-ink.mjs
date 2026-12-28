@@ -1,9 +1,10 @@
 import {chromium} from 'playwright-core';
 import {readFileSync,writeFileSync} from 'node:fs';
 
-const [out]=process.argv.slice(2);
+const [out,mode]=process.argv.slice(2);
 if(!out) throw Error('Expected a new PNG path');
-const svg=readFileSync(new URL('headset-ink.svg',import.meta.url));
+if(mode && mode!=='--ruby') throw Error('Unknown lash atlas');
+const svg=readFileSync(new URL(mode?'headset-ruby.svg':'headset-ink.svg',import.meta.url));
 const browser=await chromium.launch({channel:'chrome'});
 try {
   const page=await browser.newPage();

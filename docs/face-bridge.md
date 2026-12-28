@@ -396,6 +396,27 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset burgundy liner
+
+Stage 43 is an optional post-export revision of the Headset 41/42 VRMs.
+Build each variant separately from its verified parent. Use fresh output
+paths. The viewer and capture examples use the Portable build.
+
+```sh
+node tools/face-bridge/render/draw-headset-ink.mjs Atlas.png --ruby
+python tools/face-bridge/headset_ruby.py Before.vrm Atlas.png Portrait.vrm Build.json
+node tools/face-bridge/render/view-demo.mjs Portrait.vrm Live.html --cinema
+node tools/face-bridge/render/check-headset-ruby.mjs Live.html .
+```
+
+The lash ribbon samples a separate strip below the lower liner in the atlas.
+Its upper edge rises while the aperture stays fixed. Each side projects
+expression displacement onto the original blink and removes the lift as
+that eye closes. The viewer uses the preserved parent streams and texture
+for the comparison switch. Check Original42.png against the exact 42
+Studio.png from the same renderer. Review the corners and crease under
+both oblique views and full closure. The editable app model is unchanged.
+
 ## Headset cinema
 
 Stage 42 uses the [41](#headset-coverage-checks) VRMs unchanged. Build a

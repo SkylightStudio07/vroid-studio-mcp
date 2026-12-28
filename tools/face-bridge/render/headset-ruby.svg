@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2048" height="512" viewBox="0 0 2048 512">
+  <defs>
+    <linearGradient id="rim">
+      <stop stop-color="#ae5945" stop-opacity="0"/>
+      <stop offset=".27" stop-color="#8c4235" stop-opacity=".7"/>
+      <stop offset=".82" stop-color="#552023"/>
+      <stop offset="1" stop-color="#88252e"/>
+    </linearGradient>
+    <linearGradient id="root" x2="0" y2="1">
+      <stop stop-color="#3c0d19"/>
+      <stop offset=".16" stop-color="#59211f"/>
+      <stop offset=".35" stop-color="#69302b"/>
+      <stop offset=".41" stop-color="#36101a"/>
+      <stop offset=".61" stop-color="#180811"/>
+      <stop offset="1" stop-color="#12060f"/>
+    </linearGradient>
+    <linearGradient id="tips" gradientUnits="userSpaceOnUse" x1="1160" x2="1750">
+      <stop stop-color="#8a2029"/>
+      <stop offset=".068" stop-color="#711723" stop-opacity=".82"/>
+      <stop offset=".24" stop-color="#6e151f" stop-opacity="0"/>
+      <stop offset=".76" stop-color="#790e20" stop-opacity="0"/>
+      <stop offset=".92" stop-color="#741623" stop-opacity=".51"/>
+      <stop offset="1" stop-color="#96252d"/>
+    </linearGradient>
+    <g id="lid">
+      <path fill="#733529" opacity=".76" d="M1210 101 Q1290 80 1407 80 Q1517 80 1597 98 Q1486 83 1407 85 Q1296 85 1210 101Z"/>
+      <path fill="url(#rim)" d="M1240 245 L1680 241 L1740 246 Q1675 257 1581 258 Q1410 262 1240 245Z"/>
+      <!-- A dedicated strip avoids interpolating across the old UV bend. -->
+      <path fill="url(#root)" d="M1100 339H1810V485H1100Z"/>
+      <path fill="#300913" d="M1160 407 Q1240 372 1300 379 Q1455 388 1570 377 L1690 367 Q1627 402 1450 401 L1283 395Z"/>
+      <path fill="url(#tips)" d="M1100 339H1810V485H1100Z"/>
+    </g>
+  </defs>
+  <use xlink:href="#lid"/>
+  <use xlink:href="#lid" transform="translate(2048 0) scale(-1 1)"/>
+  <path fill="#76232b" d="M1589 246 Q1652 249 1735 265 Q1691 263 1642 256 L1596 251Z"/>
+</svg>

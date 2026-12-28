@@ -90,6 +90,14 @@ float4 headsetInkLine(float2 uv, float4 src, float blink, float ink, float fold)
     float x=1024.+abs(uv.x-.5)*2048.;
     float y=uv.y*512.;
     float4 c=src;
+    // Only Ruby's ribbons sample below the original atlas. Keep the dark root
+    // separate from the red bevel even when the lighting is cool.
+    if(y>330.) {
+        float accent=1.-smoothstep(380.,420.,y);
+        float tip=1.-lidWindow(x,1160.,1280.,1610.,1750.);
+        c.rgb+=float3(.038,.006,.005)*max(accent,tip)*ink*lidVisibility(blink);
+        return c;
+    }
     if(y<92.) {
         c.rgb=lerp(src.rgb,float3(.645,.322,.264),fold);
         c.a*=1.-.17*fold;
