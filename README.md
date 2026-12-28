@@ -185,6 +185,8 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   and lets you switch between 25e, 28 and 29 at the same camera angle.
   [Headset 40](docs/face-bridge.md#headset-adjustable-wrench) adds a left-hand wrench with a Blender rig,
   a fitted grip and linked jaw and screw motion in the web viewer and Unity. Other VRM viewers may leave the hand open.
+  The [40b correction](docs/face-bridge.md#headset-gaze-alignment) centers each pupil horizontally
+  in its iris and adds a view-matched comparison with 40.
   [Headset 39](docs/face-bridge.md#headset-gold-iris) gives the gold iris a shaded upper edge,
   a faceted pupil and a softer reflection. Portable VRMs include the neutral texture. The web
   viewer and updated Unity runtime move the reflection with the camera and light.

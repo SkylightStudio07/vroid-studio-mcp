@@ -350,6 +350,15 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
               .replace('</style>',`#gearControls{margin:12px 0}#gearControls label:first-child{color:#74dafa}
                 #millimeters{min-width:62px}canvas{height:clamp(390px,63dvh,930px)}</style>`);
           }
+          if(gear && face.materials[1].name.includes('_Axis40b')) {
+            html=html.replace('HEADSET　 /　40','HEADSET　 /　40b')
+              .replaceAll('정비 렌치<','시선 정렬<')
+              .replace('<fieldset id="gearControls">',`$&
+                <label><input id="axis" type="checkbox" checked>40b · 시선 정렬</label>
+                <button data-gear="eyes">눈 비교</button>`)
+              .replace('렌치를 끄면 39차 자세로 돌아갑니다. 조절 나사를 움직여 턱의 이동과 나사 회전을 확인하세요.',
+                '시선 정렬을 끄면 같은 각도에서 40차 눈으로 돌아갑니다. 눈 비교를 누르면 정면으로 돌아옵니다.');
+          }
           if(linework) {
             const prior=atlasComparison(bytes,face);
             html=html.replace('HEADSET　 /　32','HEADSET　 /　36').replace('눈가 음영</title>','아이라인</title>')

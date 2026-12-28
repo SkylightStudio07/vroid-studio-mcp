@@ -43,7 +43,7 @@ vec3 headsetIris(vec2 uv, vec2 drift, float closed, vec4 controls) {
 }
 
 // Headset 39. Keep pupil and rim in the bone's UV frame. Only light travels.
-vec3 headsetGold(vec2 uv, vec2 drift, float closed, vec4 controls) {
+vec3 headsetGold(vec2 uv, vec2 drift, float closed, vec4 controls, float inset) {
     float side=uv.x<.5 ? -1. : 1.;
     vec2 p=(uv-vec2(.5+.247*side,.51))/vec2(.083,.295);
     float x=abs(p.x);
@@ -70,7 +70,7 @@ vec3 headsetGold(vec2 uv, vec2 drift, float closed, vec4 controls) {
     c=mix(c,vec3(.141,.051,.068),.48*smoothstep(.895,.977,edge));
 
     // An asymmetric bevel narrows the lower corners of the pupil.
-    vec2 pupil=p-vec2(-.098*side,-.099);
+    vec2 pupil=p-vec2(-inset*side,-.099);
     vec2 u=pupil/vec2(.221,.344);
     float flank=abs(u.x+.037*side*u.y)+.104*u.y;
     float bevel=max(max(flank,u.y+.31*flank),-u.y-.28);

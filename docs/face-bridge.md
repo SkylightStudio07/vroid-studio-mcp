@@ -396,6 +396,34 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset gaze alignment
+
+For 40b, start with a verified [Headset 40](#headset-adjustable-wrench) build
+as `Before.vrm` in a fresh directory per profile. Use the same dependencies
+as stage 40. Run the two browser checks on the Portable output.
+
+```sh
+node tools/face-bridge/render/bake-headset-gold.mjs Before.vrm Gold.png --center
+python tools/face-bridge/headset_axis.py Before.vrm Gold.png Portrait.vrm
+node tools/face-bridge/render/view-demo.mjs Portrait.vrm Live.html --gear
+node tools/face-bridge/render/check-headset-axis.mjs Live.html .
+node tools/face-bridge/render/check-headset-gear.mjs Live.html .
+```
+
+Both iris surfaces move 2.15 mm medially and 0.72 mm forward in model space.
+These offsets apply to this character only. Sliding the UVs instead clipped
+the nasal edge against the mesh boundary. The geometry retains the original
+UVs, bone weights, eye rotations and expression deltas. Both the neutral
+atlas and the real-time gold shader remove the horizontal pupil inset.
+Install the matching Unity runtime for the new shader. Older materials keep
+their original inset.
+
+The viewer switches back to the original position stream, texture and
+shader inset together. Inspect Axis, Oblique, Gaze and Closure for nasal
+rim breaks, pupil drift and clipping. Check both sides of the iris relative
+to the eyelid opening. A symmetric bone pose alone cannot verify perceived
+gaze. Repeat the stage 40 Unity import check with the revised Unity output.
+
 ## Headset adjustable wrench
 
 Stage 40 adds one rigid mesh skinned to the left wrist of a verified

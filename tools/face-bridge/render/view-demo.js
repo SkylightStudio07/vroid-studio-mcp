@@ -8,7 +8,7 @@ import { VRMLoaderPlugin } from '@pixiv/three-vrm';
 import { bindViewFit } from './view-fit.mjs';
 import { bindEdge } from './face-edge.js';
 import { bindHeadsetHair } from './headset-hair.js';
-import { bindHeadsetIris } from './headset-iris.js';
+import { bindAxis, bindHeadsetIris } from './headset-iris.js';
 import { bindHeadsetDeck } from './headset-deck.js';
 import { bindHeadsetLids } from './headset-lids.js';
 
@@ -260,6 +260,7 @@ async function start() {
   el('model').remove();
   const {userData:{vrm},parser}=await loader.parseAsync(data.buffer,'');
   const compare=await comparison(vrm,parser);
+  const axis=await bindAxis(vrm,parser);
   const fit=bindViewFit(vrm);
   const scene=new T.Scene();
   scene.background=new T.Color(0xf2efe9);
@@ -323,6 +324,7 @@ async function start() {
     gear?.();
     deck?.pose();
     compare(view,sun);
+    axis();
     vrm.expressionManager.update();
     if (!player && vrm.lookAt) {
       vrm.lookAt.yaw=Number(el('gaze').value);
@@ -343,7 +345,7 @@ async function start() {
   function equipment(mode,yaw=12,pitch=3){
     focus=mode;
     const presets={
-      bust:[.058,1.337,.10,.397],hand:[.310,1.341,.277,.161],
+      eyes:[0,1.498,.042,.103],bust:[.058,1.337,.10,.397],hand:[.310,1.341,.277,.161],
       wheel:[.343,1.394,.253,.072],full:[0,.855,0,.925]
     };
     const [x,y,z,r]=presets[mode];
@@ -402,9 +404,11 @@ async function start() {
     for(const b of document.querySelectorAll('[data-gear]')) b.onclick=()=>{
       if(b.dataset.gear==='wheel' || b.dataset.gear==='hand') el('wrench').checked=true;
       else el('isolate').checked=false;
-      equipment(b.dataset.gear);
+      if(b.dataset.gear==='eyes') equipment('eyes',0,0);
+      else equipment(b.dataset.gear);
     };
-    equipment('bust');
+    if(el('axis')) equipment('eyes',0,0);
+    else equipment('bust');
   } else if(deck) place(145,0,'tail');
   else if(el('aperture')?.dataset.anchor==='true') place(32,0);
   else if(iris) place(0,0,1.32);

@@ -1,19 +1,22 @@
 import {chromium} from 'playwright-core';
 import {readFileSync,writeFileSync} from 'node:fs';
 
-const [source,out]=process.argv.slice(2);
-if(!out) throw Error('Expected a Headset 38 VRM and new atlas path');
+const [source,out,mode]=process.argv.slice(2);
+if(mode && mode!=='--center') throw Error('Expected --center');
+if(!out) throw Error('Expected a Headset 38 or 40 VRM and new atlas path');
 const bytes=readFileSync(source);
 const length=bytes.readUInt32LE(12);
 const doc=JSON.parse(bytes.subarray(20,20+length).toString());
-const view=doc.bufferViews[doc.images[doc.textures[68].source].bufferView];
+const index=doc.materials[1].pbrMetallicRoughness.baseColorTexture.index;
+if(index!==(mode?114:68)) throw Error('Unexpected iris atlas');
+const view=doc.bufferViews[doc.images[doc.textures[index].source].bufferView];
 const start=length+28+view.byteOffset;
 const alpha=bytes.subarray(start,start+view.byteLength).toString('base64');
 const code=readFileSync(new URL('../../engine-handoff/unity-runtime/Runtime/Resources/VertexHeadsetIris.cginc',import.meta.url),'utf8');
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
 try {
   const page=await browser.newPage();
-  const png=await page.evaluate(async ({alpha,code})=>{
+  const png=await page.evaluate(async ({alpha,code,mode})=>{
     const src=new Image();
     src.src='data:image/png;base64,'+alpha;
     await src.decode();
@@ -40,7 +43,7 @@ try {
       void main() {
         vec2 uv=vec2(gl_FragCoord.x,1024.-gl_FragCoord.y)/vec2(2048.,1024.);
         float coverage=texelFetch(atlas,ivec2(uv*vec2(2048.,1024.)),0).a;
-        vec3 gold=headsetGold(uv,vec2(0.),0.,vec4(.86,1.,.95,0.));
+        vec3 gold=headsetGold(uv,vec2(0.),0.,vec4(.86,1.,.95,0.),${mode?'0.':'.098'});
         color=vec4(coverage>0. ? gold : vec3(0.),coverage);
       }`);
     gl.linkProgram(program);
@@ -53,6 +56,6 @@ try {
     gl.drawArrays(gl.TRIANGLES,0,3);
     if(gl.getError()!==gl.NO_ERROR) throw Error('Atlas draw failed');
     return canvas.toDataURL().split(',')[1];
-  },{alpha,code});
+  },{alpha,code,mode});
   writeFileSync(out,Buffer.from(png,'base64'),{flag:'wx'});
 } finally {await browser.close()}

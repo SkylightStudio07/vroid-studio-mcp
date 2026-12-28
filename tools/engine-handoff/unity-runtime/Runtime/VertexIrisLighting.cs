@@ -72,7 +72,11 @@ namespace Skylight.VroidRuntime
             block=new MaterialPropertyBlock();
             owner.GetPropertyBlock(saved,index);
             pass=new Material(shader) { hideFlags=HideFlags.DontSave };
-            if (headset) pass.SetFloat("_Gold39",owner.sharedMaterials[index].name.Contains("_HeadsetGold39") ? 1 : 0);
+            if (headset) {
+                string tag=owner.sharedMaterials[index].name;
+                pass.SetFloat("_Gold39",tag.Contains("_HeadsetGold39") ? 1 : 0);
+                pass.SetFloat("_Centered",tag.Contains("_Axis40b") ? 1 : 0);
+            }
             atlas=new RenderTexture(width,width/2,0,RenderTextureFormat.ARGB32) {
                 name="Vertex Iris", hideFlags=HideFlags.DontSave, wrapMode=TextureWrapMode.Clamp,
                 useMipMap=true, autoGenerateMips=true, filterMode=FilterMode.Trilinear
