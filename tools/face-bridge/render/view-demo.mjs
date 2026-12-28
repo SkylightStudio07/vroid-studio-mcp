@@ -359,6 +359,17 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
               .replace('렌치를 끄면 39차 자세로 돌아갑니다. 조절 나사를 움직여 턱의 이동과 나사 회전을 확인하세요.',
                 '시선 정렬을 끄면 같은 각도에서 40차 눈으로 돌아갑니다. 눈 비교를 누르면 정면으로 돌아옵니다.');
           }
+          if(gear && face.meshes[2].extras?.innerLocks) {
+            html=html.replace('HEADSET　 /　40b','HEADSET　 /　41')
+              .replaceAll('시선 정렬<','헤드셋 옆머리<').replace('40b · 헤드셋 옆머리','40b · 시선 정렬')
+              .replace('<fieldset id="gearControls">',`$&
+                <label><input id="innerLocks" type="checkbox" checked>41 · 안쪽 머리층</label>
+                <button data-gear="temple">헤드셋 확대</button>
+                <button data-orbit="-125">뒤 사선 −125°</button>
+                <button data-orbit="125">뒤 사선 125°</button>`)
+              .replace('시선 정렬을 끄면 같은 각도에서 40차 눈으로 돌아갑니다. 눈 비교를 누르면 정면으로 돌아옵니다.',
+                '안쪽 머리층을 끄면 같은 구도에서 40b와 비교할 수 있습니다. 헤드셋 확대 후 측면과 뒤 사선도 확인해 보세요.');
+          }
           if(linework) {
             const prior=atlasComparison(bytes,face);
             html=html.replace('HEADSET　 /　32','HEADSET　 /　36').replace('눈가 음영</title>','아이라인</title>')

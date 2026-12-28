@@ -1,6 +1,22 @@
 const el=id=>document.getElementById(id);
 
-export function bindGear(vrm) {
+export function bindGear(vrm,doc) {
+  const locks=el('innerLocks');
+  const slices=[];
+  if(locks) {
+    const mesh=doc.meshes[2];
+    for(const [id,part] of Object.entries(mesh.extras.innerLocks)) {
+      const name=doc.materials[mesh.primitives[id].material].name;
+      const count=slices.length;
+      vrm.scene.traverse(o=>{
+        if(!o.isMesh || ![o.material].flat().some(m=>m.name===name)) return;
+        if(o.geometry.index.count!==part.parentIndices+3*part.addedTriangles)
+          throw Error('Unexpected lock topology');
+        slices.push([o.geometry,part.parentIndices]);
+      });
+      if(slices.length===count) throw Error('Missing lock '+name);
+    }
+  }
   const joints=JSON.parse(el('gripPose').textContent).joints.map(q=>{
     const bone=vrm.scene.getObjectByName(q.name);
     if(!bone) throw Error('Missing grip joint '+q.name);
@@ -14,6 +30,7 @@ export function bindGear(vrm) {
   });
   if(!props.length) throw Error('Missing wrench');
   return ()=>{
+    for(const [geometry,n] of slices) geometry.setDrawRange(0,locks.checked?Infinity:n);
     const shown=el('wrench').checked,solo=el('isolate').checked;
     const mm=el('travel').valueAsNumber;
     const angle=-2*Math.PI*mm*8.6/24;

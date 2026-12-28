@@ -279,7 +279,7 @@ async function start() {
   orbit.minPolarAngle=.28;
   orbit.maxPolarAngle=Math.PI-.28;
   orbit.target.set(0,1.487,.042);
-  const gear=el('gearControls')?bindGear(vrm):null;
+  const gear=el('gearControls')?bindGear(vrm,parser.json):null;
   const deck=el('deck')?await bindHeadsetDeck(vrm,parser,render):null;
   const player=el('motionData')?reactionPlayer(vrm,render):null;
   const edge=el('edge')?bindEdge(vrm,scene,renderer,render):null;
@@ -345,7 +345,7 @@ async function start() {
   function equipment(mode,yaw=12,pitch=3){
     focus=mode;
     const presets={
-      eyes:[0,1.498,.042,.103],bust:[.058,1.337,.10,.397],hand:[.310,1.341,.277,.161],
+      temple:[0,1.505,0,.15],eyes:[0,1.498,.042,.103],bust:[.058,1.337,.10,.397],hand:[.310,1.341,.277,.161],
       wheel:[.343,1.394,.253,.072],full:[0,.855,0,.925]
     };
     const [x,y,z,r]=presets[mode];
@@ -404,10 +404,12 @@ async function start() {
     for(const b of document.querySelectorAll('[data-gear]')) b.onclick=()=>{
       if(b.dataset.gear==='wheel' || b.dataset.gear==='hand') el('wrench').checked=true;
       else el('isolate').checked=false;
-      if(b.dataset.gear==='eyes') equipment('eyes',0,0);
+      if(b.dataset.gear==='temple') equipment('temple',78,0);
+      else if(b.dataset.gear==='eyes') equipment('eyes',0,0);
       else equipment(b.dataset.gear);
     };
-    if(el('axis')) equipment('eyes',0,0);
+    if(el('innerLocks')) equipment('temple',78,0);
+    else if(el('axis')) equipment('eyes',0,0);
     else equipment('bust');
   } else if(deck) place(145,0,'tail');
   else if(el('aperture')?.dataset.anchor==='true') place(32,0);

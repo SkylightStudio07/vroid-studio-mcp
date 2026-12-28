@@ -396,6 +396,50 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset coverage checks
+
+Stage 41 adds three temple and four nape locks on each side of the verified
+[40b model](#headset-gaze-alignment). Their closed surfaces use existing hair
+materials and follow the head rigidly. The toggle limits the draw range of
+the two extended groups to their original triangles. The inputs remain intact.
+
+Use the face bridge Python environment with NumPy, SciPy and Pillow, Blender
+with NumPy, and the renderer dependencies including Chrome. In a fresh directory
+`QA`, create `Portable`, `Unity` and `Orbit`. Put the corresponding verified
+40b VRMs at `QA/{Portable,Unity}/Before.vrm`. Run from the repository root.
+
+```sh
+python tools/face-bridge/headset_inner.py QA/Portable/Before.vrm QA/Portable/Portrait.vrm
+python tools/face-bridge/headset_inner.py QA/Unity/Before.vrm QA/Unity/Portrait.vrm
+node tools/face-bridge/render/view-demo.mjs QA/Portable/Before.vrm QA/Parent.html --gear
+node tools/face-bridge/render/view-demo.mjs QA/Portable/Portrait.vrm QA/Live.html --gear
+node tools/face-bridge/render/check-headset-axis.mjs QA/Live.html QA
+node tools/face-bridge/render/check-headset-gear.mjs QA/Live.html QA
+node tools/face-bridge/render/check-headset-orbit.mjs QA/Parent.html QA/Live.html QA/Orbit
+python tools/face-bridge/headset_guard.py QA --blender blender
+node tools/face-bridge/render/report-headset-guard.mjs QA
+```
+
+Repeat the [Unity wrench check](#headset-adjustable-wrench) on the new Unity
+build and copy its GearResults to QA/Unity for the Unity link in Review.html.
+The orbit runner waits for three matching frames per state. Its comparison
+includes ten zoomed views and additional headset close-ups at ±90° and ±125°.
+The guard checks the original draw streams, unchanged rig and equipment, new
+head weights, manifold edges and the loss of foreground against the background.
+Restoring the old draw range allows at most 16 pixels of one-level channel
+rounding per frame.
+
+Blender counts triangle-pair intersections against the face, body, headset,
+cable, clasp, jacket, zip, collar and harness at rest. New lock intersections
+fail. Existing contacts are recorded separately, including iris contacts at
+0, 50 and 100 percent paired Signature closure. Hidden overlaps can be
+intentional. This test excludes arbitrary animation, hair-on-hair contact
+and full-body dynamic collision. Eye measurements use fixed rows in the
+Headset comparison sheets. A missing rim or displaced pupil fails. Low
+nasal clearance at ±6° is a warning when the rim survives. Calibrate the
+camera, regions, material names, bone mapping and tolerances before adapting
+this profile to another character. Inspect Review.html before acceptance.
+
 ## Headset gaze alignment
 
 For 40b, start with a verified [Headset 40](#headset-adjustable-wrench) build

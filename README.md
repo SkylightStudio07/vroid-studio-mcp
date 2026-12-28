@@ -183,6 +183,8 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   [Headset 29](docs/face-bridge.md#headset-multiview-fit) fits the visible cheek and jaw to the
   original illustration with eight views limiting shape changes. It saves a separate VRM
   and lets you switch between 25e, 28 and 29 at the same camera angle.
+  [Headset 41](docs/face-bridge.md#headset-coverage-checks) fills gaps around the earcups and nape
+  and compares ten views with 40b. Its checks cover sampled contacts, head attachment and eye alignment.
   [Headset 40](docs/face-bridge.md#headset-adjustable-wrench) adds a left-hand wrench with a Blender rig,
   a fitted grip and linked jaw and screw motion in the web viewer and Unity. Other VRM viewers may leave the hand open.
   The [40b correction](docs/face-bridge.md#headset-gaze-alignment) centers each pupil horizontally
