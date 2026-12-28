@@ -254,14 +254,17 @@ async function comparison(vrm,parser) {
   };
 }
 async function bindOpening(vrm,parser) {
-  const toggle=el('open44');
+  const scale=el('scale46');
+  const toggle=scale||el('open44');
   if(!toggle) return ()=>{};
-  const parent=parser.json.meshes[0].extras.openingParent;
+  const extras=parser.json.meshes[0].extras;
+  const parent=scale?extras.eyeScale.parent:extras.openingParent;
   const streams=await Promise.all(parent.map(s=>Promise.all(
     [s.POSITION,s.NORMAL].map(i=>parser.getDependency('accessor',i)))));
   const pairs=[];
   vrm.scene.traverse(obj=>{
-    if(!obj.isMesh || ![obj.material].flat().some(m=>/(_Face_00_SKIN|_EyeWhite_|_FaceEyeline_)/.test(m.name))) return;
+    if(!obj.isMesh || ![obj.material].flat().some(m=>/(_Face_00_SKIN|_EyeWhite_|_FaceEyeline_)/.test(m.name)
+        || (scale && m.name.includes('_EyeIris_')))) return;
     const current=obj.geometry,old=current.clone();
     for(const [i,k] of ['position','normal'].entries()) {
       if(old.attributes[k].count!==streams[0][i].count || old.morphAttributes[k].length!==streams.length-1)
@@ -272,7 +275,7 @@ async function bindOpening(vrm,parser) {
     old.computeBoundingSphere();
     pairs.push({obj,current,old});
   });
-  if(pairs.length!==3) throw Error('Unexpected Headset opening surfaces');
+  if(pairs.length!==(scale?4:3)) throw Error('Unexpected Headset opening surfaces');
   return ()=>{
     for(const {obj,current,old} of pairs) obj.geometry=toggle.checked?current:old;
   };
@@ -504,7 +507,7 @@ async function start() {
         shot=b.dataset.shot;
         equipment(shot,...shots[shot]);
       };
-      if(!el('toon45') && (el('ruby') || el('open44'))) equipment('eyes',0,0);
+      if(el('templeLocks') || (!el('toon45') && (el('ruby') || el('open44')))) equipment('eyes',0,0);
       else equipment('hero',...shots.hero);
     } else if(el('innerLocks')) equipment('temple',78,0);
     else if(el('axis')) equipment('eyes',0,0);

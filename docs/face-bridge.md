@@ -396,6 +396,31 @@ only changes the preview. The builder accepts neonStrength from 0.65 to
 1.0. Review the original oblique view and the frontal silhouette separately.
 Check the underside in motion and inspect the cheek seam at small yaw.
 
+## Headset temples and eye scale
+
+Use each verified 44/45 profile separately. Stage 46A appends three closed,
+head-bound locks per temple to the existing curl material. The root and
+underlayer overlap the side of the head to cover the gap in oblique views.
+These locks do not have independent spring motion. The app project stays
+unchanged. Stage 46B scales the eye openings, iris, whites, liner and nearby
+skin in the frontal plane about fixed iris pivots. The deformation fades at
+the nose, temples and cheeks. It also adjusts morph position deltas without
+moving eye joints. The existing painted normal deltas stay in place.
+
+```sh
+python tools/face-bridge/headset_temple.py Headset45.vrm Temple.vrm
+python tools/face-bridge/headset_scale.py Temple.vrm Eyes.vrm --ratio 1.1
+node tools/face-bridge/render/view-demo.mjs Eyes.vrm Live.html --toon
+node tools/face-bridge/render/check-headset-toon.mjs Live.html NEW_EMPTY_DIRECTORY
+```
+
+In 46B the size switch compares against 46A at fixed 44 aperture settings.
+The temple switch also works independently. Disable both to inspect 45.
+Check the lash tips at both obliques as a lock can occlude the outer wing.
+Use `headset_guard.contacts(Glb(path), blender_executable)` to compare
+triangle contacts during the three sampled blink states. Skin overlap is
+expected. Check that the new locks clear both lids and irises.
+
 ## Headset toon lighting
 
 Stage 45 keeps both verified Headset 44 VRMs unchanged. The viewer and

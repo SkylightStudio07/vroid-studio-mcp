@@ -4,6 +4,8 @@ import numpy as np
 
 from headset_guard import eye_row, verify_lock
 from headset_inner import GUIDES, lock
+from headset_temple import GUIDES as TEMPLES, temple
+from headset_scale import field
 
 
 class GuardTests(unittest.TestCase):
@@ -20,6 +22,23 @@ class GuardTests(unittest.TestCase):
                     verify_lock(v, t, self.joints, self.weights)
                     self.assertTrue(np.all((uv >= 0) & (uv <= 1)))
                     np.testing.assert_allclose(np.linalg.norm(normals, axis=1), 1)
+
+    def test_temple_locks(self):
+        for i, guide in enumerate(TEMPLES):
+            for side in (-1, 1):
+                v, n, uv, t = temple(guide, side, i, 2)
+                verify_lock(v, t, self.joints, self.weights)
+                self.assertTrue(np.all((uv >= 0) & (uv <= 1)))
+                np.testing.assert_allclose(np.linalg.norm(n, axis=1), 1)
+
+    def test_eye_scale(self):
+        for side in (-1, 1):
+            origin = np.array([side*39.71, 1499., 55.])
+            points = np.array([origin, [side*16, 1485., 58.], [side*69, 1507., 44.]])
+            scaled = points + .1*field(points)
+            np.testing.assert_allclose(scaled-origin, (points-origin)*[1.1, 1.1, 1])
+        fixed = np.array([[0, 1499, 75], [68, 1440, 45], [54, 1510, 2]])
+        np.testing.assert_array_equal(field(fixed), np.zeros_like(fixed))
 
     def test_missing_and_flipped_faces(self):
         for t in [self.t[:-1], self.t[:, ::-1]]:

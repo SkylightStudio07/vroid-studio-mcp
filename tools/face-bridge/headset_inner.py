@@ -39,7 +39,7 @@ GUIDES = {
 }
 
 
-def lock(guide, side, index, group):
+def sweep(guide, side, across_face):
     stations = np.asarray(guide)
     y = np.linspace(stations[0, 0], stations[-1, 0], 33)
     x, z, span, depth, slope = PchipInterpolator(-stations[:, 0], stations[:, 1:])(-y).T
@@ -47,7 +47,7 @@ def lock(guide, side, index, group):
     a = np.arange(n)*2*np.pi/n
     dz = span[:, None]*np.sin(a)
     dx = depth[:, None]*np.cos(a)+slope[:, None]*dz
-    if group == 4 and index == 3:
+    if across_face:
         dx, dz = dz, -depth[:, None]*np.cos(a)+slope[:, None]*dz
     points = np.stack([side*(x[:, None]+dx), np.broadcast_to(y[:, None], dz.shape), z[:, None]+dz], -1)
     v = points.reshape(-1, 3)
@@ -65,17 +65,22 @@ def lock(guide, side, index, group):
     for col in t.T:
         np.add.at(normals, col, area)
     normals /= np.linalg.norm(normals, axis=1)[:, None]
-    u = (.33+.06*index if group == 3 else .52+.12*index)+np.sin(a)*.052
+    return v/1000, normals, np.sin(a), y, t
+
+
+def lock(guide, side, index, group):
+    v, normals, width, y, t = sweep(guide, side, group == 4 and index == 3)
+    u = (.33+.06*index if group == 3 else .52+.12*index)+width*.052
     stripe = (1650-y)/400 if group == 3 else .55+(1490-y)/235
     uv = np.stack(np.broadcast_arrays(u, stripe[:, None]), -1).reshape(-1, 2)
-    return v/1000, normals, uv, t
+    return v, normals, uv, t
 
 
-def install(model):
+def install(model, groups=GUIDES, build=lock, key_name='innerLocks'):
     mesh = model.json['meshes'][2]
     parts = mesh['primitives']
     meta = {}
-    for group, guides in GUIDES.items():
+    for group, guides in groups.items():
         p = parts[group]
         a = p['attributes']
         ids, ids_local = np.unique(model.view(p['indices']).ravel(), return_inverse=True)
@@ -85,7 +90,7 @@ def install(model):
         faces = [before]
         for side in [-1, 1]:
             for i, guide in enumerate(guides):
-                v, normal, uv, t = lock(guide, side, i, group)
+                v, normal, uv, t = build(guide, side, i, group)
                 rows['POSITION'].append(v)
                 rows['NORMAL'].append(normal)
                 rows['TEXCOORD_0'].append(uv)
@@ -100,7 +105,7 @@ def install(model):
         p['indices'] = model.accessor(np.vstack(faces).ravel(), 'SCALAR', 5125, target=34963)
         meta[str(group)] = dict(parentVertices=len(ids), parentIndices=before.size,
                                 addedVertices=offset-len(ids), addedTriangles=sum(len(f) for f in faces[1:]))
-    mesh.setdefault('extras', {})['innerLocks'] = meta
+    mesh.setdefault('extras', {})[key_name] = meta
     return meta
 
 

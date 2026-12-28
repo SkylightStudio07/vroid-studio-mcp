@@ -19,6 +19,9 @@ def triangles(model, mesh, part):
 def surfaces(model):
     bridge = model.json['meshes'][2]
     output = {}
+    if 'templeLocks' in bridge['extras']:
+        count = bridge['extras']['templeLocks']['2']['parentIndices']//3
+        output['temple'] = triangles(model, 2, 2)[count:]
     for i in (3, 4):
         count = bridge['extras']['innerLocks'][str(i)]['parentIndices']//3
         t = triangles(model, 2, i)
@@ -52,8 +55,14 @@ def scan(src, dst):
         trees[name] = BVHTree.FromPolygons(t.reshape(-1, 3).tolist(),
                                            np.arange(len(t)*3).reshape(-1, 3).tolist(), all_triangles=True)
     report = {}
-    for name in ['source3', 'source4', 'insert3', 'insert4']:
-        for gear in ['gear9', 'gear10', 'gear11', 'gear12', 'gear13', 'skin0', 'body', 'cloth28', 'cloth29', 'cloth30', 'cloth33']:
+    layers = ['source3', 'source4', 'insert3', 'insert4']
+    if 'temple' in trees:
+        layers.append('temple')
+    for name in layers:
+        targets = ['gear9', 'gear10', 'gear11', 'gear12', 'gear13', 'skin0', 'body', 'cloth28', 'cloth29', 'cloth30', 'cloth33']
+        if name == 'temple':
+            targets.extend(['lid0', 'lid50', 'lid100', 'iris0', 'iris50', 'iris100'])
+        for gear in targets:
             pairs = trees[name].overlap(trees[gear])
             if pairs:
                 points = surfaces_mm[name][[a for a, b in pairs]].mean(1)
@@ -95,7 +104,7 @@ def verify_lock(x, f, joints, weights):
     require(np.einsum('ij,ij->i', t[:, 0], area).sum() > 0, 'Inverted locks')
 
 
-def preserved(before, model):
+def preserved(before, model, temple=False):
     a, b = before.json, model.json
     require(model.bin.startswith(before.bin), 'Original binary payload changed')
     for key, value in a.items():
@@ -113,9 +122,13 @@ def preserved(before, model):
     original = a['meshes'][2]['primitives']
     result = b['meshes'][2]['primitives']
     require(len(original) == len(result), 'Unexpected layer count')
-    meta = b['meshes'][2]['extras']['innerLocks']
+    if temple:
+        require(a['meshes'][2]['extras']['innerLocks'] == b['meshes'][2]['extras']['innerLocks'],
+                'Inner lock metadata changed')
+    meta = b['meshes'][2]['extras']['templeLocks' if temple else 'innerLocks']
+    groups = (2,) if temple else (3, 4)
     for i, (base, p) in enumerate(zip(original, result)):
-        if i not in (3, 4):
+        if i not in groups:
             require(base == p, 'Changed equipment or hair layer '+str(i))
             continue
         require(base['material'] == p['material'] and base['mode'] == p['mode'] == 4, 'Material change')

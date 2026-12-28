@@ -18,7 +18,12 @@ try {
   const snap=async(name,shot,grade,options={})=>{
     const png=await page.evaluate(({shot,grade,options})=>{
       const el=id=>document.getElementById(id);
-      document.querySelector('[data-shot="'+shot+'"]').click();
+      if(typeof shot==='number') {
+        document.querySelector('[data-gear="eyes"]').click();
+        document.querySelector('[data-orbit="'+shot+'"]').click();
+      } else document.querySelector('[data-shot="'+shot+'"]').click();
+      if(el('templeLocks')) el('templeLocks').checked=options.locks!==false;
+      if(el('scale46')) el('scale46').checked=options.scale!==false;
       document.querySelector('[data-grade="'+grade+'"]').click();
       el('apply45').checked=options.toon!==false;
       for(const [i,id] of ['skin45','hair45','fabric45','soft45'].entries()) {
@@ -29,9 +34,11 @@ try {
       el('set42').checked=options.background!==false;
       el('move42').checked=!!options.move;
       el('seek').value=options.t??0;
+      const trigger=typeof shot==='number' ? el('blink') : el('seek');
+      if(trigger.id==='blink') trigger.value=options.blink??0;
       let n=0,last='';
       for(let j=0;j<12;j++){
-        el('seek').dispatchEvent(new Event('input'));
+        trigger.dispatchEvent(new Event('input',{bubbles:true}));
         const frame=el('canvas').toDataURL();
         n=last===frame?n+1:1;
         if(n===3 && frame.length>60000) return frame.split(',')[1];
@@ -44,7 +51,8 @@ try {
     console.log(name||'restore',png.length);
     return png;
   };
-  const original=await snap('Original44','hero',0,{toon:false});
+  const temple=await page.locator('#templeLocks').count();
+  const original=await snap(temple?'NoToon':'Original44','hero',0,{toon:false});
   const all=await snap('Studio','hero',0);
   const views=new Set([original,all]);
   for(const [i,k] of ['Skin','Hair','Fabric'].entries()){
@@ -62,4 +70,22 @@ try {
   await snap('Motion','hero',0,{t:930,move:true});
   await snap('NoGrade','hero',0,{on:false});
   assert(all===await snap(null,'hero',0));
+  if(temple) {
+    const views={Front:0,Left:-25,Right:25,Side:90,Other:-90,Half:0,Closed:0};
+    for(const [name,angle] of Object.entries(views)) {
+      const blink=name==='Half'?50:name==='Closed'?100:0;
+      const before=await snap(name+'45',angle,0,{locks:false,scale:false,blink});
+      if(await page.locator('#scale46').count()) {
+        const base=await snap(name+'46',angle,0,{scale:false,blink});
+        if(angle===0) assert.notEqual(base,await snap(null,angle,0,{blink}));
+      }
+      const after=await snap(name,angle,0,{blink});
+      assert.notEqual(before,after);
+      assert.equal(before,await snap(null,angle,0,{locks:false,scale:false,blink}));
+    }
+    // Reset the manual blink before returning to the cinematic cameras.
+    await snap(null,0,0,{locks:false,scale:false,blink:0});
+    await snap('Studio45','hero',0,{locks:false,scale:false});
+    await snap('Portrait45','portrait',0,{locks:false,scale:false});
+  }
 } finally {await browser.close()}

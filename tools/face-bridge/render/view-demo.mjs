@@ -407,6 +407,19 @@ if (['--motion','--outline','--sdf','--hair'].includes(baseline)) {
                     #toon45 label:first-child{color:#ffdda1}#toon45 label{display:flex;align-items:center;gap:6px}
                     #toon45 input{max-width:90px;accent-color:#7fdada}#toon45 output{min-width:4ch}
                     #canvas{height:clamp(340px,calc(100dvh - 330px),1020px)}</style>`);
+                if(face.meshes[2].extras?.templeLocks) {
+                  html=html.replace('VERTEX　 /　45','VERTEX　 /　46')
+                    .replaceAll('엔지니어　툰 셰이더','엔지니어　옆머리')
+                    .replace('<button data-gear="eyes">눈 확대</button>','')
+                    .replace('<label><input type="checkbox" id="apply45"',`<label><input type="checkbox" id="templeLocks" checked>46 · 눈가 옆머리</label>
+                      <button data-gear="eyes">정면 확대</button>
+                      <button data-orbit="-25">−25°</button><button data-orbit="25">+25°</button>$&`);
+                  const scale=face.meshes[0].extras.eyeScale;
+                  if(scale) html=html.replace('VERTEX　 /　46','VERTEX　 /　46B')
+                    .replaceAll('엔지니어　옆머리','엔지니어　옆머리와 눈 크기')
+                    .replace('<label><input id="open44" type="checkbox" checked>눈 세로 개방</label>','')
+                    .replace('<label><input type="checkbox" id="templeLocks"',`<label><input type="checkbox" id="scale46" checked>눈 크기 ${Math.round(scale.ratio*100)}%</label>$&`);
+                }
               }
             } else if(face.materials.some(m=>m.extras?.rubyParent)) {
               html=html.replace('VERTEX　 /　42','VERTEX　 /　43')
