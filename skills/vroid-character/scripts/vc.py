@@ -1,5 +1,20 @@
 import json,sys,base64,urllib.request
+import os
+from pathlib import Path
 sys_=__import__("sys"); sys_.stdout.reconfigure(encoding="utf-8")
+
+def texture_workspace():
+    character = Path(__file__).resolve().parent
+    run = character.parent.parent
+    if character.parent.name != 'characters' or run.name != 'run':
+        raise RuntimeError('Run the copy in run/characters/<name> created by start_character.py')
+    root = Path(os.environ.get('VROID_TEXTURE_ROOT', run / 'game/texture-workspace'))
+    if not root.is_absolute():
+        raise ValueError('VROID_TEXTURE_ROOT must be the absolute app texture workspace')
+    workspace = root / character.name
+    workspace.mkdir(parents=True, exist_ok=True)
+    return workspace.as_posix() + '/'
+
 def call(_t,**a):
     d={'jsonrpc':'2.0','id':1,'method':'tools/call','params':{'name':_t,'arguments':a}}
     r=json.load(urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:17891/mcp',json.dumps(d).encode(),{'Content-Type':'application/json'}),timeout=300))

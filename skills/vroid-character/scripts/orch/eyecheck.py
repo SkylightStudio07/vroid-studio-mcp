@@ -7,7 +7,7 @@ import sys, io, json, base64, hashlib, pathlib
 import numpy as np, scipy.ndimage as nd
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1])); import vc
 from PIL import Image
-W = 'G:/Unity/vroid-studio-mcp/run/game/texture-workspace/haruna/'
+W = vc.texture_workspace()
 SKIP = {'얼굴 세트', '눈 세트', '입 안', '페이스 페인팅', '표정 편집'}
 
 def grab():
@@ -95,7 +95,9 @@ def compare(a, b):
         render.append(dict(side=e['side'], box=list(map(int, box)), changed_frac=round(float(reg.mean()), 4)))
     vis = Image.fromarray(np.where(diff[..., None], np.array([255, 0, 0]), (Mb * 0.5 + 127).astype(int)).astype(np.uint8))
     vis.save(pathlib.Path(b) / 'diff-vs-base.png')
-    rep = dict(face_data_changed=bool(params or tex), params_changed=params, textures_changed=tex, tolerance=tol,
+    detected = all(len(r['eyes']) == 2 and all(e.get('found') for e in r['eyes']) for r in (A, B))
+    rep = dict(iris_detection='inspect_boxes' if detected else 'unverified',
+               face_data_changed=bool(params or tex), params_changed=params, textures_changed=tex, tolerance=tol,
                eye_render=render, eyes_base=[{k: e.get(k) for k in ('side', 'iris_px', 'line_through_iris')} for e in A['eyes']],
                eyes_cand=[{k: e.get(k) for k in ('side', 'iris_px', 'line_through_iris')} for e in B['eyes']])
     (pathlib.Path(b) / 'compare.json').write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding='utf-8')
@@ -103,10 +105,14 @@ def compare(a, b):
 
 def selftest(d):
     M = np.asarray(Image.open(pathlib.Path(d) / 'front.png').convert('RGB')).copy(); clean = eyes(M)
+    if not all(e.get('found') for e in clean):
+        raise SystemExit('Unverified: calibrate iris color and pixel thresholds on this frame')
     e = clean[0]; x0, y0, x1, y1 = e['iris_box']; yc = (y0 + y1) // 2 + 20
     M[yc - 4:yc + 4, x0 - 30:x1 + 30] = [70, 35, 30]; Image.fromarray(M).save(pathlib.Path(d) / 'selftest-line.png'); bad = eyes(M)
-    ok = (not any(x['line_through_iris'] for x in clean)) and bad[0]['line_through_iris'] and not bad[1]['line_through_iris']
-    print(json.dumps(dict(clean=[x['cross_frac'] for x in clean], injected=[x['cross_frac'] for x in bad], selftest_pass=ok)))
+    ok = all(x.get('found') for x in bad) and not any(x['line_through_iris'] for x in clean) and bad[0]['line_through_iris'] and not bad[1]['line_through_iris']
+    print(json.dumps(dict(clean=[x['cross_frac'] for x in clean], injected=[x.get('cross_frac') for x in bad], selftest_pass=ok)))
+    if not ok:
+        raise SystemExit(1)
 
 if __name__ == '__main__':
     {'snapshot': snapshot, 'compare': compare, 'selftest': selftest}[sys.argv[1]](*sys.argv[2:])

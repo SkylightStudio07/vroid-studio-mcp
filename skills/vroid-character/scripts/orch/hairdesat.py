@@ -3,7 +3,7 @@ import sys, os, json, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import vc
 from PIL import Image
-W = "G:/Unity/vroid-studio-mcp/run/game/texture-workspace/round16/"
+W = vc.texture_workspace()
 def desat(rgb, f):
     rgb = np.asarray(rgb, float); y = (rgb * [0.299, 0.587, 0.114]).sum(-1, keepdims=True)
     return y + (rgb - y) * f

@@ -3,7 +3,7 @@ import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import vc
 from PIL import Image
-W = "G:/Unity/vroid-studio-mcp/run/game/texture-workspace/round16/"
+W = vc.texture_workspace()
 k = float(sys.argv[1])
 blend = {m["material_id"] for m in vc.text("hair_appearance")["materials"] if m.get("blend")}
 for x in vc.text("texture_targets", section="Hairstyle")["targets"]:

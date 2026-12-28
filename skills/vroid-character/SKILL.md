@@ -1,26 +1,25 @@
 ---
 name: vroid-character
-description: Build, edit or review reference-matched VRoid Studio and VRM characters through vroid-studio-mcp. Use for models under run/characters/, Blender props and clothing, hair and spring bones, eye paint-over, gaze, blinks, facial expressions or preserving a character across VRM exports. Use character-turnaround for the four-view sheet itself.
+description: Build, edit or review illustration-matched VRoid Studio and VRM characters through vroid-studio-mcp. Use for a new character workflow test, face and eye fitting, gaze, expressions, Blender clothing and props, hair, toon or hybrid shading and VRM handoff. Use character-turnaround for the four-view sheet itself.
 ---
 
 # VRoid character from a reference
 
-The method that worked on the Haruna (Sportswear) study in `g:\Unity\vroid-studio-mcp`. It needs
-the app running with the plugin (MCP at `http://127.0.0.1:17891/mcp`, raw protocol on `17890`).
-Read the repo's `AGENTS.md` and `docs/character-editing-harness.md` before the first edit.
+Work from the vroid-studio-mcp checkout. Read its `AGENTS.md` and
+`docs/character-editing-harness.md` before editing. For a new identity, a workflow test,
+multi-angle defects or renderer work, use [Transfer and review](references/transfer.md).
+The Haruna, Ivory and Headset studies demonstrate techniques. Each new face needs fresh
+measurements, texture targets, surface bindings and camera framing.
 
-## Who does what
+## Responsibilities
 
-| Stage | Who | Why |
-|---|---|---|
-| Four-view T-pose sheet + head/eye close-up crops | Neon image generation (`character-turnaround` skill) | Guesses the unseen sides once, on paper |
-| Base model: presets, sliders, proportions | Claude or Astra through MCP | Cheap, numeric |
-| Eyes (iris, lash line, lid band) | **Neon paint-over** of a bare-eye render, back-projected to the texture by Claude's scripts | The user preferred Neon's eye painting over GPT's |
-| Colour matching, texture maths, expression values | **Claude**, measured against the reference | Needs numbers, not a model round |
-| Missing plugin capability | **Astra** builds it in the plugin | "If the API cannot do it, build it" |
-| Props, layered clothing, shaped hair, tails and secondary motion | **Blender** with editable sources and a verified VRM merge | The side, back, underside and moving attachments need real volume |
-| Review of every result | **Claude**, with its own captures next to the reference | External output is never shown or promoted unreviewed |
-| Acceptance | **The user** | Only then the selected pointer moves |
+The active supervisor owns the brief, source comparison, technical checks and handoff.
+Follow the user's current assignment of roles. Use a separate modeler or external art
+reviewer only when requested and available. Neon is the preferred eye artist for the
+Vertex studies. Keep its interpretation alongside the original crop for review.
+Use the app for editable base features, Blender for attached forms, and the bridge or
+runtime for features that require them. Document any missing plugin capability and verify
+extensions through production handlers. The user decides visual acceptance.
 
 ## Rules
 
@@ -49,10 +48,16 @@ Read the repo's `AGENTS.md` and `docs/character-editing-harness.md` before the f
 
 ## Setup
 
-Copy `<skill>/scripts/*` into the character folder (`vc.py`, `raw.py`, `orch/`, `eyes/`) and run
-everything with the character folder as the working directory. `orch/eyecheck.py`, `uvpass.py`,
-`hairdesat.py` and `fringealpha.py` have a workspace constant `W` at the top (the app's
-`texture-workspace/<name>/`); change it for a new character.
+For a fresh study run `python skills/vroid-character/scripts/start_character.py example-maid`
+from the repo root with a new lowercase slug. This stages helpers in the character folder
+and a session record in `rounds/01/` without contacting the app. Resume existing folders
+in place. Check older script copies for fixed paths before using them.
+
+Run the copied helpers from `run/characters/<slug>/`. They use NumPy, SciPy and Pillow.
+The four texture helpers share `run/game/texture-workspace/<slug>/`. For a different app
+workspace set `VROID_TEXTURE_ROOT` to its absolute root. Confirm the active model via
+`python vc.py state` before any write. A separate folder does not switch the live document.
+The default MCP and raw ports are 17891 and 17890.
 
 - `vc.py` — MCP client: `python vc.py <tool> '<json args>'`, `python vc.py shot out.png`;
   in Python `vc.text(tool, **args)`, `vc.shot(path)`.
@@ -81,8 +86,14 @@ eyeliner endpoint, high-angle checks and speech controls.
 2. Send Neon the original eye crop and bare-eye render in a separate request. Specify how far
    the dark upper lash descends at the inner corner nearest the nose. Preserve its thickness
    and taper. Keep the iris and pupil on the moving eye surface.
-3. `orch/uvpass.py` renders a screen-space UV pass; `eyes/project_paint.py` (or
-   `project_warp.py`) maps the paint-over into the Eyeline/iris textures.
+3. Run `python orch/uvpass.py <GroupSuffix> <out.npz> [cell] [layer_id]` on a disposable
+   copy. Specify the exact layer when several exist. Keep the camera fixed and the app
+   queue exclusive. The script saves a unique recovery image, checks revisions and verifies
+   restoration. If interrupted, compare the current layer to the backup before continuing.
+   For Eyeline projection with OpenCV, save the bare frame to `review/bare.png` and
+   the map to `eyes/uv-eyeline.npz`. Pass the actual full-frame crop coordinates to
+   `eyes/project_paint.py`. Its default rectangle is from a prior study. Inspect
+   registration before import. Fit the iris to its own layer separately.
 4. `eyes/defringe.py` is applied before saving the texture: paint-over extraction leaves skin
    colour in semi-transparent edge texels, in alpha-0 neighbours and in near-opaque edge texels;
    all three show up as white slivers when the eye closes. It recolours every non-interior texel
@@ -90,7 +101,9 @@ eyeliner endpoint, high-angle checks and speech controls.
 5. Import with layer tint `#808080` (shows texture colours unchanged; white doubles them).
 6. Checks: `orch/eyecheck.py snapshot <dir>` (render jitter over 5 frames, dark line crossing
    the iris, fingerprint of all Face params and textures) and `orch/blink_sweep.py <dir>`
-   (blink 25–100 %, winks, every stock expression). Look at the sheet.
+   (blink 25–100 %, winks, every stock expression). Look at the sheet. The checker uses
+   a warm iris threshold and fixed pixel cutoffs. Verify both detected boxes on this face.
+   Missing or misplaced boxes leave eye quality unverified even with a matching fingerprint.
 7. Tune closure on a copy with `orch/exprtune.py` or revision-checked `expression_set` calls.
    Read back the actual values, including after a stale revision response. Check the exported
    eyelids on this face before choosing a final weight.
@@ -101,7 +114,9 @@ Hair tools (`hair_appearance`, `hair_material_set`, `hair_material_copy`, `hair_
 plugin build. Sample hair pixels of reference and render in brightness bands and compare
 `B-G`/`B-R`; `orch/hairdesat.py <factor>` scales chroma of every material colour and main
 texture; `orch/fringealpha.py <k> <shot>` scales the see-through fringe (min alpha about 190
-keeps brows visible while the fringe still reads solid). The fringe draw order is restored by
+keeps brows visible while the fringe still reads solid on the original study). This helper
+expects the `a` tag from `hairdesat.py`. Verify the material IDs, layer and source files
+before using it. Do not transfer an alpha threshold across hairstyles. The fringe draw order is restored by
 the plugin, so such models need that plugin build.
 
 ### 5. Blender props and layered clothing
@@ -166,7 +181,11 @@ For expression work, follow [Eye and expression review](references/face-review.m
 neutral face fixed, distinguish full-face poses from dialogue layers and check vowel motion
 on each mouth. Save an editable copy before adding export-only controls.
 
-### 8. Review and hand-over
+### 8. Render and verify the handoff
+For face contours, hair lighting, cloth, metal, portable VRM and Unity comparisons,
+follow [Transfer and review](references/transfer.md). Keep renderer-specific passes
+independently switchable. Check that turning them off restores the baseline.
+
 When the user requested Neon feedback, send targeted comparisons at meaningful milestones
 such as the first face, the rear silhouette and a posed export. Reproduce important findings
 at full resolution before changing a model. Respect the user's stopping point.
