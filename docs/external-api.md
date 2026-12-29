@@ -785,7 +785,10 @@ After hair preparation or copying, refresh `texture_targets` and `texture_layers
 
 The same argument order is used by the raw protocol. All calls use the existing main-thread queue.
 `texture_prepare` accepts `TransferableGroupType.N00.Level1.FacePaint`, `.Tops`, `.Bottoms`,
-`.Onepiece` and `.Socks` with a nonempty active preset. All five use the same prefix.
+`.Onepiece`, `.Socks` and `.BodySkin` with a nonempty active preset. All six use the same prefix.
+For BodySkin, only `Level1BodySkin_MainImage` is converted. Leave the normal map in its original
+format to preserve lighting. Use `texture_targets(section="Body")` after preparation. A stock
+grayscale layer controls tonal variation under the existing skin tint. Keep its alpha intact.
 Some stock images are assets rather than editable raster layers,
 so they are absent from `texture_targets` until prepared. The command uses engine-declared image
 keys and the stock `BeginAdvancedEditCommand.OverlayInput` / `SimpleTextureKey` conversion. It

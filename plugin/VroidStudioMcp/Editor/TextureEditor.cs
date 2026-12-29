@@ -74,6 +74,8 @@ public static class TextureEditor
                 {
                     var element = elements.GetNthValue(j);
                     if (element.TransferableId != values[i].Id || element.Type != VRoidCore.Common.TransferableTypes.TransferableGroupEditableElementType.Image) continue;
+                    // Re-encoding the body normal map as a color layer changes lighting across the limbs.
+                    if (groupType == "TransferableGroupType.N00.Level1.BodySkin" && element.Key != "Level1BodySkin_MainImage") continue;
                     var image = ctx.editingModel._transferables[values[i].Id].Collection.Common.images[element.ImageElement.ImageId];
                     if (image.Type == ImageType.EditableImage) continue;
                     var key = new VRoidCore.Common.TransferableTypes.Path.ImagePath(element.Key);

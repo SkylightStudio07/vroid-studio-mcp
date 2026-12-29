@@ -86,6 +86,8 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   the local package in a Unity 6 project with UniVRM 1.0. Toggle material groups, hide
   covered layers, attach rigid props to humanoid bones and mix custom expressions, vowels,
   blink and gaze. Changes apply to the scene instance. The source VRM stays intact.
+- **[Body shading](docs/external-api.md#editable-textures)** — `texture_prepare` with
+  `TransferableGroupType.N00.Level1.BodySkin` prepares only the main skin image and leaves the normal map intact.
 - **[Dress textures](docs/external-api.md#editable-textures)** — use `texture_prepare` with
   `TransferableGroupType.N00.Level1.Onepiece`. Check the fabric and body mask separately.
   Conversion changes the save path to a checkpoint, so use **Save As** after editing.

@@ -13,17 +13,18 @@ public static class TextureHandlers
         string group = Arg(ctx,0);
         string section = group switch {
             "TransferableGroupType.N00.Level1.FacePaint" => "Face",
+            "TransferableGroupType.N00.Level1.BodySkin" => "Body",
             "TransferableGroupType.N00.Level1.Tops" or "TransferableGroupType.N00.Level1.Bottoms"
                 or "TransferableGroupType.N00.Level1.Onepiece" or "TransferableGroupType.N00.Level1.Socks" => "Outfit",
             _ => null
         };
         if (section == null)
-        { ctx.Error = "PREPARATION_NOT_SUPPORTED: supported groups are FacePaint, Tops, Bottoms, Onepiece and Socks"; yield break; }
+        { ctx.Error = "PREPARATION_NOT_SUPPORTED: supported groups are FacePaint, BodySkin, Tops, Bottoms, Onepiece and Socks"; yield break; }
         if (!long.TryParse(Arg(ctx,1), out long revision) || revision != TextureEditor.Revision)
         { ctx.Error = "STALE_TEXTURE_TARGET: expected_revision must equal the current revision"; yield break; }
         string clothingGroupId=null;
         var clothingIds=section=="Outfit"?TextureEditor.ClothingPreparation(group,out clothingGroupId):null;
-        var inputs = section=="Face"?TextureEditor.PrepareGroup(group):null;
+        var inputs = section!="Outfit"?TextureEditor.PrepareGroup(group):null;
         if ((inputs?.Count ?? clothingIds.Count) == 0)
         {
             var listing = (Dictionary<string,object>)TextureEditor.ListTargets(section);
@@ -46,7 +47,7 @@ public static class TextureHandlers
         try
         {
             if (TextureEditor.Revision != revision) throw new InvalidOperationException("STALE_TEXTURE_TARGET: model changed during checkpoint save");
-            applied = section=="Face"?TextureEditor.ApplyPreparation(inputs):TextureEditor.ApplyClothingPreparation(clothingIds,clothingGroupId);
+            applied = section!="Outfit"?TextureEditor.ApplyPreparation(inputs):TextureEditor.ApplyClothingPreparation(clothingIds,clothingGroupId);
         }
         catch (Exception e) { error = e.Message; }
         if (error == null)

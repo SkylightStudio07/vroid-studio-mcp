@@ -89,6 +89,8 @@ Blender 렌더가 아닙니다. V49에서는 실행 상태·기존 데이터 보
   프로젝트에 로컬 패키지를 추가하세요. 재질 단위로 겉옷과 장비를 켜고 끄거나 가려지는 안쪽 옷을
   숨길 수 있습니다. 단일 본에 고정된 장비를 다른 본으로 옮기고 감정·모음·깜빡임·시선을 조합합니다.
   씬 인스턴스에서 동작하며 원본 VRM은 그대로 유지됩니다.
+- **[몸 피부 음영](docs/external-api.md#editable-textures)** — `texture_prepare`에
+  `TransferableGroupType.N00.Level1.BodySkin`을 지정하면 노멀맵은 유지하고 피부 기본 이미지만 편집할 수 있습니다.
 - **[원피스 텍스처](docs/external-api.md#editable-textures)** — `texture_prepare`에
   `TransferableGroupType.N00.Level1.Onepiece`를 지정하세요. 원단과 신체 가림 마스크를 구분해 확인하세요.
   변환하면 저장 경로가 체크포인트로 바뀌므로 편집 후 **다른 이름으로 저장**하세요.
