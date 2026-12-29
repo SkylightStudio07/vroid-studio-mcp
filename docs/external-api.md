@@ -1150,8 +1150,11 @@ For opaque rigid meshes alone, set top-level `accessories_only:true`. Keep `vert
 closure mask and neutral offset. Supply at least one addition. Each needs an explicit supported
 `bone_name`, `base_world`, `uv`, `triangles` and `rgba_png`. Use a unique `name` for export.
 The optional `outline_width_m` is 0–0.003 metres (default 0). Positive widths require
-`outline_rgb`, three sRGB components in [0,1]. This mode leaves the native face mesh, materials
-and expression renderer intact. It replaces the whole embedded package, including any earlier
+`outline_rgb`, three sRGB components in [0,1]. This mode keeps the original materials and
+expressions. By default it leaves face geometry unchanged. With a `J_Bip_C_Head` addition,
+an optional `contour_delta_world` array offsets a copy of the native face. Supply one finite
+XYZ vector per native face vertex, in source world metres, each component within ±0.015.
+Import replaces the whole embedded package, including any earlier
 face corrections. The optional `source_to_bind` entry maps anchor names to invertible 4×4 affine
 matrices in row order. It retains earlier source coordinates across a new import after a body
 change. See [rigid export](face-bridge.md#opaque-rigid-additions).

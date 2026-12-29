@@ -220,6 +220,20 @@ def opaque_material(gltf, part):
     return {'name': name, 'pbrMetallicRoughness': pbr, 'extensions': extensions, 'alphaMode': 'OPAQUE'}
 
 
+def contour_offsets(package, binding, head):
+    if not package.get('accessories_only') or not any(a.get('bone_name') == HEAD for a in package['additions']):
+        raise MergeError('FACE_PACKAGE_SCHEMA: contour requires a head-bound accessory')
+    if not binding:
+        raise MergeError('PROBE_OUTDATED: contour requires a live accessory binding')
+    delta = np.asarray(package['contour_delta_world'], dtype=float)
+    matrix = np.asarray(binding['source_to_current'].get(HEAD), dtype=float)
+    if delta.shape != (package['vertex_count'], 3) or not np.isfinite(delta).all() or np.any(np.abs(delta) > .015):
+        raise MergeError('FACE_PACKAGE_GEOMETRY: invalid contour offsets')
+    if matrix.shape != (4, 4) or not np.isfinite(matrix).all() or abs(np.linalg.det(matrix)) < 1e-8:
+        raise MergeError('RIG_MISMATCH: invalid contour head binding')
+    return delta @ (head @ matrix)[:3, :3].T
+
+
 def merge(vrm_path, package_path, probe_path, output_path):
     glb = Glb(vrm_path)
     gltf = glb.json
@@ -301,6 +315,12 @@ def merge(vrm_path, package_path, probe_path, output_path):
 
     moving = np.zeros(len(rest), dtype=bool)
     corrected = []
+    if package.get('contour_delta_world') is not None:
+        offset = contour_offsets(package, binding, head)
+        moving = np.any(offset != 0, axis=1)
+        shaped = exported.copy()
+        shaped[matched] += offset[native_of[matched]]
+        glb.write(position_accessor, shaped)
     if not rigid:
         moving, corrected = correct_face(glb, package, head, native_of, matched, exported, position_accessor,
                                          primitives, target_names, targets, texture)

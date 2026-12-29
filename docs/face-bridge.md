@@ -104,6 +104,18 @@ follow bone motion and scale. Review the fit after changing proportions, since t
 not reshape garments or resolve clipping. Save the model to keep the bindings across opens.
 For VRM merge, use a fresh `face_probe` from the edited model. Its `accessory_binding`
 maps both mesh and spring points to the new pose and supplies the current native rest face.
+
+### Static face contours with accessories
+
+For a fitted cheek or jaw line, keep a head-bound addition and include
+`contour_delta_world` in the accessory package. Use the same vertex order as
+`reference_rest_world` and the same coordinate system as the original head addition.
+Each XYZ component is in metres, limited to ±0.015. Use zeros at the neck seam, mouth
+opening and eye sockets. The bridge transforms vectors through the head binding without
+translation and adjusts a fresh mesh copy on rebuild. It preserves the authored normals,
+materials and expression deltas. Review both profiles, a low angle and full eyelid closure.
+Older builds ignore this field. Keep it when repacking accessories. The native VRM export
+omits the adjustment. Run the updated `merge_face.py` with a matching live probe to bake it.
 Run `python tools/api-tests/body_accessory_tests.py <new-output-dir>` from the main menu
 to compare stock and accessorized renders, check bindings, save/reopen and merge both VRMs.
 

@@ -14,6 +14,7 @@ public static class FaceBridgeRuntime
     {
         public string schema {get;set;}
         public bool accessories_only {get;set;}
+        public float[][] contour_delta_world {get;set;}
         public Dictionary<string,float[][]> source_to_bind {get;set;}
         public int vertex_count {get;set;}
         public string topology_sha256 {get;set;}
@@ -86,6 +87,12 @@ public static class FaceBridgeRuntime
                     throw new ArgumentException("FACE_PACKAGE_GEOMETRY: invalid finite vector");
         }
         Vectors(p.reference_rest_world,p.vertex_count,3,3);
+        if(p.contour_delta_world!=null)
+        {
+            if(!p.accessories_only||!p.additions.Any(a=>a?.bone_name=="J_Bip_C_Head"))
+                throw new ArgumentException("FACE_PACKAGE_SCHEMA: contour requires a head-bound accessory");
+            Vectors(p.contour_delta_world,p.vertex_count,3,.015f);
+        }
         if(p.source_to_bind!=null)
         {
             if(!p.accessories_only||p.source_to_bind.Count>p.additions.Length)
@@ -102,7 +109,7 @@ public static class FaceBridgeRuntime
         {
             if(p.additions.Length==0||p.skin_png!=null||p.delta_open!=null||p.delta_half!=null||p.delta_closed!=null
                 ||p.reference_neutral_offset!=null||p.closure_mask!=null)
-                throw new ArgumentException("FACE_PACKAGE_SCHEMA: accessories only requires rigid additions without face edits");
+                throw new ArgumentException("FACE_PACKAGE_SCHEMA: accessory mode excludes skin replacement and expression edits");
         }
         else
         {
@@ -244,6 +251,27 @@ public static class FaceBridgeRuntime
         if(transparent)m.EnableKeyword("_ALPHABLEND_ON");else m.DisableKeyword("_ALPHABLEND_ON");
         m.renderQueue=transparent?3000:2000;return m;
     }
+    static void ApplyContour(float[][] offsets)
+    {
+        var bones=Face.bones;var poses=Original.bindposes;var weights=Original.boneWeights;
+        var matrices=new Matrix4x4[bones.Length];
+        for(int i=0;i<bones.Length;i++)matrices[i]=bones[i].localToWorldMatrix*poses[i];
+        var map=AccessoryMaps["J_Bip_C_Head"];
+        var vertices=Original.vertices;
+        for(int i=0;i<vertices.Length;i++)
+        {
+            var delta=V(offsets[i]);
+            if(delta.sqrMagnitude==0)continue;
+            vertices[i]+=SkinMatrix(weights[i],matrices).inverse.MultiplyVector(map.MultiplyVector(delta));
+        }
+        // Keep authored toon normals, materials and all native expression frames.
+        var values=new float[Original.blendShapeCount];
+        for(int i=0;i<values.Length;i++)values[i]=Face.GetBlendShapeWeight(i);
+        Applied=UnityEngine.Object.Instantiate(Original);Owned.Add(Applied);
+        Applied.vertices=vertices;Applied.RecalculateBounds();
+        Face.sharedMesh=Applied;
+        for(int i=0;i<values.Length;i++)Face.SetBlendShapeWeight(i,values[i]);
+    }
     internal static void Refresh()
     {
         Reset();SeenVersion=Signals.ModelVersion;LastError=null;
@@ -255,6 +283,7 @@ public static class FaceBridgeRuntime
         if(package.accessories_only)
         {
             Extra=RigidAccessories.Create(Face,package.additions,Texture,Owned,hash,package.source_to_bind,out AccessoryMaps);
+            if(package.contour_delta_world!=null)ApplyContour(package.contour_delta_world);
             AppliedHash=hash;
             return;
         }
@@ -352,7 +381,7 @@ public static class FaceBridgeRuntime
     }
     static void CopyWeights()
     {
-        if(Applied==null||!Active||Extra==null)return;
+        if(Applied==null||AccessoryMaps!=null||!Active||Extra==null)return;
         for(int i=0;i<Face.sharedMesh.blendShapeCount;i++)Extra.SetBlendShapeWeight(i,Face.GetBlendShapeWeight(i));
     }
     internal static void Tick()

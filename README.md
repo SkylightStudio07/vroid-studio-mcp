@@ -444,7 +444,8 @@ yet part of BepInEx upstream. See [docs/macos.md](docs/macos.md).
 
 Same-source Blender eye/face studies can be returned to the app with `face_import`, saved inside
 a `.vroid`, and restored on reopen. The same extension supports fitted accessories with supported
-bone bindings. **The plugin is required to display custom geometry.** The exporter targets the
+bone bindings. Head accessories can carry a [face contour adjustment](docs/face-bridge.md#static-face-contours-with-accessories)
+that preserves native expressions and materials. **The plugin is required to display custom geometry.** The exporter targets the
 matching captured source mesh and its sampled poses; it is not a general `.blend` importer.
 The app's own VRM export does not contain this geometry; the
 [engine handoff](docs/engine-handoff.md) merges it into a VRM 1.0 file (checked in Unity on one model).
