@@ -155,9 +155,15 @@ Controls under `Body/전신` (plugin build with `BodyShape`, `HemFit`, `TopFit`;
 to ±2): `thigh_girth`, `calf_girth`, `hip_width`, `hip_depth`, `waist_width`, `waist_depth`,
 `waist_height`, `waist_curve`, `thigh_taper`, `thigh_inner`, `thigh_outer`; garment fit 0..1:
 `bottoms_hem_fit` (leg opening onto the thigh), `tops_fit` (top follows waist and hip from the
-chest line down). Stock Body sliders (leg/torso length, waist size, shoulders) still apply.
+chest line down), `tops_center_fit` (centre front) and `tops_underbust_fit` (below the bust).
+Stock Body sliders (leg/torso length, waist size, shoulders) still apply.
 
 What was learned:
+- Compare skin and fabric sections before changing body volume. If a panel spans a
+  hollow, try the centre and underbust controls separately on a single-material
+  `_Tops_` mesh. Inspect the neckline, buttons and side seams at three-quarter and
+  profile angles. This changes drape only. Check the original skin mask before
+  changing a neckline. Finish fitting before fingerprinted garment edits.
 - A loose stock top hides every waist/hip value — set `tops_fit` first, then tune the body.
   Narrowing the top with its own stock sliders (`허리 넓히기`, `밑단 넓히기` negative) makes the
   bottoms poke through; erasing the bottoms texture under it leaves skin gaps.

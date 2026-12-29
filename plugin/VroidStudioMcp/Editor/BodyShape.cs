@@ -14,14 +14,14 @@ namespace VroidStudioMcp;
 public static class BodyShape
 {
     const string Prefix = "com.kokokoshka.body-shape.v1.";
-    const int Hem = 11, Top = 12, Cut = 13, Shape = 14;
+    const int Hem = 11, Top = 12, Cut = 13, Shape = 14, Center = 15, Under = 16;
     internal static float Minimum(int slot, bool extend) =>
-        slot is Hem or Top or Cut ? 0 : extend && slot != Shape ? -2 : -1;
+        slot is Hem or Top or Cut or Center or Under ? 0 : extend && slot != Shape ? -2 : -1;
     internal static float Maximum(int slot, bool extend) => slot < Hem && extend ? 2 : 1;
     internal static readonly string[] Names = { "thigh_girth", "calf_girth", "hip_width", "hip_depth",
         "waist_width", "waist_depth", "waist_height", "waist_curve",
         "thigh_taper", "thigh_inner", "thigh_outer", "bottoms_hem_fit", "tops_fit",
-        "bottoms_leg_cut", "bottoms_leg_cut_shape" };
+        "bottoms_leg_cut", "bottoms_leg_cut_shape", "tops_center_fit", "tops_underbust_fit" };
     static readonly List<Il2CppSystem.Action<Global>> Callbacks = new();
 
     internal static float[] Read()
@@ -62,6 +62,7 @@ public static class BodyShape
         readonly float[] values;
         readonly float length, waistline, ribs;
         readonly TopFit top;
+        readonly BustFit bust;
         readonly HorizontalSurface shirt, torso;
 
         internal Field(SkinnedMeshRenderer body, float[] values, Mesh shirtMesh)
@@ -93,6 +94,8 @@ public static class BodyShape
                 ribs > chest.y && hip.x > 0 && knee.x > 0 && ankle.x > 0))
                 throw new InvalidOperationException("Incompatible body bind pose");
             if (values[Top] > 0) top = new TopFit(hip.y, waistline, ribs, length, values[Top]);
+            if (values[Center] > 0 || values[Under] > 0)
+                bust = new BustFit(chest, joints["J_Adj_C_UpperChest"], values[Center], values[Under]);
             if (shirtMesh != null && values.Take(Hem).Any(v => v != 0))
             {
                 float lower = hip.y - .25f * length;
@@ -187,7 +190,7 @@ public static class BodyShape
                 var mapped = Map(cloth);
                 if (isBottom && shirt != null && (mapped.x != cloth.x || mapped.y != cloth.y || mapped.z != cloth.z))
                     return GuardWaistband(mapped);
-                return isTop ? top.Apply(mapped, cloth.y) : mapped;
+                return isTop && top != null ? top.Apply(mapped, cloth.y) : mapped;
             }
             Vector3 Deform(Vector3 point) => MapLayer(fit == null || values[Hem] == 0 ? point : fit.Apply(point));
             var protect = renderer.bones.Select(b => b != null && ArmBone(b.name)).ToArray();
@@ -232,19 +235,27 @@ public static class BodyShape
             }
             if (top != null && (source == bodyMesh || isBottom))
                 top.Include(vertices.ToArray(), source.triangles.ToArray(), Protected);
+            if (bust != null && source == bodyMesh)
+                bust.Include(vertices.ToArray(), source.triangles.ToArray(), Protected);
             // Keep the same shirt support even where the new opening removes fabric.
             if (fit != null && values[Cut] > 0)
             {
                 var cut = LegCut.Build(source, fit, hip, knee, values[Cut], values[Shape], MapLayer);
                 if (cut != null) return cut;
             }
-            if (!changed) return null;
+            var fitted = isTop ? bust?.Fit(vertices.ToArray(), source.triangles.ToArray(), Protected) : null;
+            if (!changed && fitted == null) return null;
             var copy = Object.Instantiate(source);
-            copy.vertices = vertices;
-            if (normals.Length != 0) copy.normals = normals;
-            if (tangents.Length != 0) copy.tangents = tangents;
-            copy.RecalculateBounds();
-            return copy;
+            try
+            {
+                copy.vertices = vertices;
+                if (normals.Length != 0) copy.normals = normals;
+                if (tangents.Length != 0) copy.tangents = tangents;
+                if (fitted != null) GarmentMesh.ApplyPositions(copy, fitted, true);
+                else copy.RecalculateBounds();
+                return copy;
+            }
+            catch { Object.Destroy(copy); throw; }
         }
     }
 
@@ -300,7 +311,7 @@ public static class BodyShape
             {
                 var original = r.sharedMesh;
                 if (Outfit.Attached(original) || owned.Any(e => e.Copy == original) || garments.Any(e => e.Copy == original)) continue;
-                var copy = field.Copy(r, skin, isTop && values[Top] > 0, isBottom);
+                var copy = field.Copy(r, skin, isTop, isBottom);
                 if (copy == null) continue;
                 owned.Add((r, original, copy));
                 r.sharedMesh = copy;

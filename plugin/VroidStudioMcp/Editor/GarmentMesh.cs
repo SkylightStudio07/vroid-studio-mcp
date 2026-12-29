@@ -96,10 +96,16 @@ internal static class GarmentMesh
     {
         var vertices = mesh.vertices;
         var offsets = Offsets(patch, vertices.Length);
-        var before = new Vector3[vertices.Length];
-        var after = new Vector3[vertices.Length];
         var moved = vertices.ToArray();
         foreach (var (i, delta) in offsets) moved[i] += delta;
+        ApplyPositions(mesh, moved, write);
+    }
+
+    internal static void ApplyPositions(Mesh mesh, Vector3[] moved, bool write)
+    {
+        var vertices = mesh.vertices.ToArray();
+        var before = new Vector3[vertices.Length];
+        var after = new Vector3[vertices.Length];
         var tris = mesh.triangles;
         for (int t = 0; t < tris.Length; t += 3)
         {

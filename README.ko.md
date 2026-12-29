@@ -252,7 +252,9 @@ Blender 렌더가 아닙니다. V49에서는 실행 상태·기존 데이터 보
   기본 범위는 −1부터 +1까지이며, `extend=true`를 사용하면 −2부터 +2까지 확장됩니다.
   `bottoms_hem_fit`으로 반바지 밑단의 밀착도를 조절하고 `bottoms_leg_cut`으로 밑단을
   곡선으로 올릴 수 있습니다. `tops_fit`은 하의 허리띠를 덮는 헐렁한 상의를 몸에 맞춥니다.
-  세 값의 범위는 0부터 1까지입니다. `bottoms_leg_cut_shape`으로 밑단을 평평하게 만들거나(−1)
+  단일 재질의 `_Tops_` 메시를 쓰는 상의와 원피스에서는 `tops_center_fit`으로 가슴 중앙의,
+  `tops_underbust_fit`으로 밑가슴의 옷 밀착도를 따로 조절합니다.
+  다섯 값의 범위는 0부터 1까지입니다. `bottoms_leg_cut_shape`으로 밑단을 평평하게 만들거나(−1)
   바깥쪽을 더 높이 올릴 수 있습니다(+1).
   플러그인은 설정을 `.vroid`에 저장하고 미리보기와 VRM 내보내기에서 피부와 의상에 함께 적용합니다.
   [조절 항목과 제한 사항](docs/external-api.md#body-proportions)

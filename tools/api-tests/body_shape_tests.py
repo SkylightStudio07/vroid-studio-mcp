@@ -26,7 +26,9 @@ CUT = "bottoms_leg_cut"
 BIAS = "bottoms_leg_cut_shape"
 SIGNED = ("thigh_girth", "calf_girth", "hip_width", "hip_depth", "waist_width", "waist_depth",
           "waist_height", "waist_curve", *THIGH)
-NAMES = (*SIGNED, HEM, TOP, CUT, BIAS)
+CENTER = "tops_center_fit"
+UNDER = "tops_underbust_fit"
+NAMES = (*SIGNED, HEM, TOP, CUT, BIAS, CENTER, UNDER)
 STOCK = {"ShoulderNarrow": -.85, "BustScaleShrink": .45, "WaistShort": -.4, "WaistScaleShrink": -.2,
          "LegShort": .85, "HeadScaleShrink": .08, "ArmShort": 0}
 MIX = dict(thigh_girth=1, hip_width=1, hip_depth=.7, waist_width=-.6, calf_girth=.3)
@@ -673,7 +675,7 @@ def check_persistence(client, out, body, require):
         require(bool(shifts) and all("_Bottoms_" in name and mm > 10 for name, mm in shifts.items()),
                 fmt + " isolated hem displacement " + str(shifts))
         report["hem-" + fmt] = shifts
-    target = dict(zip(NAMES, (2, -2, 1.5, -.75, .5, -.25, 1, .75, .75, 1.5, -.5, 1, 0, 0, 0), strict=True))
+    target = dict(zip(NAMES, (2, -2, 1.5, -.75, .5, -.25, 1, .75, .75, 1.5, -.5, 1, 0, 0, 0, 0, 0), strict=True))
     index = str(params[NAMES[0]]["index"])
     for value, extend, expected in [(2, False, 1), (-3, True, -2), (-1.5, True, -1.5), (2, True, 2), (2, False, 2)]:
         result = call("set_param", **body, index=index, value=str(value), extend=extend)
@@ -699,6 +701,73 @@ def check_persistence(client, out, body, require):
     export("edited")
     check_exports(out)
     require(capture("after-export") == saved, "editor restored after both exports")
+
+
+def bodice(data):
+    def surface(predicate):
+        r, = [r for r in data["renderers"] if predicate(r)]
+        return np.array(r["world_vertices"]), np.array(r["submeshes"][0]["triangles"]).reshape(-1, 3)
+    top, faces = surface(lambda r: "_Tops_" in (r["submeshes"][0]["material"] or ""))
+    skin, body_faces = surface(lambda r: r["name"] == "Body")
+    return top, faces, skin, body_faces
+
+
+def bodice_hits(mesh):
+    top, faces, body, body_faces = mesh
+    tris = np.concatenate((top[faces], body[body_faces]))
+    i, j = candidate_pairs(tris)
+    keep = i < len(faces)
+    i, j = i[keep], j[keep]
+    hits = pierces(tris[i], tris[j]) | pierces(tris[j], tris[i])
+    return set(zip(i[hits], j[hits]))
+
+
+def check_bodice(client, out, body, require):
+    call = client.call
+    select(call, 3, "Black Maid Dress with Apron")
+    bust = next(p for p in call("enter", **body)["parameters"] if "BustScaleMag" in (p.get("key") or ""))
+    change(call, body, bust["key"], .91)
+
+    def capture(name):
+        call("camera", action="frame", region="upper", angle="threequarter_left")
+        frame = client.stable_preview(timeout=40)
+        (out / (name + ".png")).write_bytes(frame)
+        return bodice(snapshot(call)[0]), frame
+
+    original, initial = capture("bodice-original")
+    baseline = bodice_hits(original)
+    report = {}
+    for key in (CENTER, UNDER):
+        for value, expected in ((-1, 0), (2, 1), (0, 0)):
+            r = call("set_param", **body, index=key, value=str(value), extend=True)
+            assert float(r["value"]) == expected and bool(r.get("clamped")) == (value != expected)
+            assert not r.get("extended")
+    for c, u in ((1, 0), (0, 1), (1, 1), (0, 0), (.75, .6)):
+        change(call, body, CENTER, c)
+        change(call, body, UNDER, u)
+        label = f"bodice-{c}-{u}"
+        mesh, frame = capture(label)
+        require(all(np.array_equal(a, b) for a, b in zip(original[1:], mesh[1:])), label + " body and topology")
+        delta = mesh[0] - original[0]
+        moved = np.linalg.norm(delta, axis=1) > 1e-6
+        if not (c or u):
+            require(not delta.any() and initial == frame, "zero restores exact points and preview")
+            continue
+        require(moved.any() and initial != frame, label + " visible displacement")
+        require(np.all(np.abs(original[0][moved, 0]) < .14) and np.all(original[0][moved, 2] > 0),
+                label + " back and sleeves untouched")
+        added = bodice_hits(mesh) - baseline
+        require(not added, label + f" new triangle intersections {len(added)}")
+        report[label] = dict(vertices=int(moved.sum()), max_mm=float(np.max(abs(delta)) * 1000))
+    path = str(out / "bodice.vroid")
+    call("save", path=path)
+    call("main_menu")
+    call("open", path=path)
+    settings = parameters(call, body)
+    require((settings[CENTER]["value"], settings[UNDER]["value"]) == (c, u), "saved fit values")
+    reopened, image = capture("bodice-reopened")
+    require(frame == image and np.array_equal(mesh[0], reopened[0]), "same mesh and frame after reopen")
+    write_report(out, "bodice", report)
 
 
 def shirt_meshes(data):
@@ -1339,7 +1408,7 @@ def main():
               "persistence": check_persistence, "shapes": check_shapes, "garments": check_garments,
               "tops": check_tops, "top_export": check_top_export, "top_layers": check_top_layers,
               "top_accessories": check_top_accessories, "leg_cut": cut_matrix, "cut_export": check_cut_export,
-              "cut_layers": check_cut_layers}
+              "cut_layers": check_cut_layers, "bodice": check_bodice}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="New directory for model, PNG, mesh and hash evidence")
     parser.add_argument("--gender", choices=["male", "female"], default="female")

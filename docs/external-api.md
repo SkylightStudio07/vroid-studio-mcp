@@ -156,9 +156,9 @@ when the applied value exceeds the normal range.
 ### Body proportions
 
 Use the tab name returned by `categories("Body")` in the app's current language. Its
-`enter` response includes fifteen additional `float` parameters. The eleven body proportions
+`enter` response includes seventeen additional `float` parameters. The eleven body proportions
 accept **−1 to +1** by default and **−2 to +2** with `extend=true`.
-`bottoms_hem_fit`, `bottoms_leg_cut` and `tops_fit` always accept **0 to 1**.
+`bottoms_hem_fit`, `bottoms_leg_cut`, `tops_fit`, `tops_center_fit` and `tops_underbust_fit` always accept **0 to 1**.
 `bottoms_leg_cut_shape` always accepts **−1 to +1**. The result includes `extended:true` for
 values outside the normal range and `clamped:true` when the request was adjusted.
 As with other sliders, an existing extended value can be written back unchanged.
@@ -177,6 +177,8 @@ increase the dimension and negative values reduce it.
 | `bottoms_leg_cut` | Raise both shorts openings along a curve from the existing hem (0) to a fitted sports brief (1) |
 | `bottoms_leg_cut_shape` | Bias a nonzero cut from a flatter boy-short edge (−1) through the default curve (0) to a higher outer hip (+1) |
 | `tops_fit` | Draw the torso of a stock shirt toward the waist and hips over the waistband, from original fit (0) to close fit (1) |
+| `tops_center_fit` | Pull the front panel inward between the bust peaks where the garment bridges the body |
+| `tops_underbust_fit` | Take up slack below the bust, fading toward the waist and sides |
 | `calf_girth` | Both upper calves, fading out before the ankles |
 | `waist_width` | Waist width independent of depth |
 | `waist_depth` | Waist depth independent of width |
@@ -226,12 +228,22 @@ For a loose T-shirt over shorts, try `waist_width=-1`, `hip_width=1` and
 `tops_fit=0.5`, then raise `tops_fit` to 1. The fit fades in below the chest and
 preserves the shirt's bind-space height. It uses the outer contour of the shaped body
 and worn `_Bottoms_` mesh, including any hem adjustment. The shirt stays untucked.
-The setting follows single-material `_Tops_` meshes across preset changes. It has
-no effect on dresses or an empty slot. At 0 the shirt retains its original shape.
+The setting follows single-material `_Tops_` meshes across preset changes. It
+also applies to dresses built from the same mesh type. An empty slot is unaffected.
+At 0 the shirt retains its original shape.
 Signed body edits can still ease tight spots on the covered waistband inward where
 there is room above the skin. Leave the native shirt sliders at their defaults for
 this example. Negative native sliders, closed hems, layered outfits, transparent
 panels and poses can still produce intersections.
+
+To shape a bodice, start with both chest controls at 0. Try `tops_center_fit=0.5`
+and then `tops_underbust_fit=0.35`. They work independently of `tops_fit` and affect
+only the fabric of single-material `_Tops_` meshes, including the stock Black Maid
+Dress with Apron. Both controls preserve the skin, neckline cut, masks, UVs and
+weights. They do not expose covered skin. The amount of movement depends on available
+space and mesh density. Check the front, profile and oblique views for stretched
+trim, seams and clipping. Use these controls before making fingerprinted garment
+edits, since changing the base shape can invalidate those edits.
 
 The controls are plugin additions. Values travel in the model's `.vroid` file and survive
 stock preset changes. The plugin is required to see them in the editor and to bake them

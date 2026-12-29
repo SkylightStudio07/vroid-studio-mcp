@@ -121,7 +121,8 @@ but are absent from that mesh's bone array. Spine and chest also use adjustment 
 `com.kokokoshka.body-shape.v1.` and the [Body labels](external-api.md#body-proportions).
 The setter clamps new values to ±1 by default or ±2 with `extend`, retaining the usual
 current-value exception. Reads enforce a hard ±2 limit. The unsigned `bottoms_hem_fit`,
-`bottoms_leg_cut` and `tops_fit` always clamp to [0,1] on read and write.
+`bottoms_leg_cut`, `tops_fit`, `tops_center_fit` and `tops_underbust_fit` always clamp
+to [0,1] on read and write.
 `bottoms_leg_cut_shape` stays within [−1,1]. These keys have no
 corresponding recipe deltas. The native serializer retains them, and replacing a garment
 or BodySkin transferable leaves them alone. Removing the entry restores the zero default.
@@ -166,6 +167,16 @@ check can ease a tight waistband inward where there is room above skin, includin
 at zero shirt fit. This keeps the zero-fit shirt unchanged. These static clearance
 estimates assume open shirt panels over a waistband. Mesh caps, cutouts and
 arbitrary poses need separate inspection.
+
+`BustFit` samples frontmost skin depth in bind XY at 72 samples per Chest to
+UpperChest span. It excludes arm influences. After waist fitting, the centre and
+underbust falloffs draw fabric along negative Z. Coincident vertices share the
+tightest bound. Each triangle limits the move against sampled skin depth and
+the projected area along its original normal. The latter varies linearly with
+the three Z displacements. Bounding only contributions that reduce it keeps
+the bound valid as adjacent faces reduce individual moves. `GarmentMesh` checks
+orientation again and rotates split normals and tangents. The sample grid does
+not guarantee clearance at every point, between stacked garments or in motion.
 
 The waist ring lies 80% of the way from Spine to Chest. Its upper limit lies 65% of the
 way from Chest to UpperChest. A smoothstep on each side of the ring fades to zero at the

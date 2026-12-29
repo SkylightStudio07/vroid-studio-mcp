@@ -256,7 +256,9 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   thigh and calf girth, thigh taper and inner and outer thigh fullness. These controls
   accept −1 to +1, or −2 to +2 with `extend=true`. Use `bottoms_hem_fit` to fit shorts,
   `bottoms_leg_cut` to raise their openings along a curve and `tops_fit` to fit a loose
-  shirt over the waistband. All three range from 0 to 1. `bottoms_leg_cut_shape` adjusts
+  shirt over the waistband. On single-material tops and dresses using a `_Tops_` mesh,
+  `tops_center_fit` and `tops_underbust_fit` shape the fabric between and below the bust
+  independently. All five range from 0 to 1. `bottoms_leg_cut_shape` adjusts
   the curve from a flatter hem (−1) to a higher outer rise (+1).
   The plugin saves the settings in `.vroid` and applies them to skin and clothing in previews
   and VRM exports. [Controls and limits](docs/external-api.md#body-proportions)
