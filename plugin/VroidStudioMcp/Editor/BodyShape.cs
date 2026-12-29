@@ -15,13 +15,15 @@ public static class BodyShape
 {
     const string Prefix = "com.kokokoshka.body-shape.v1.";
     const int Hem = 11, Top = 12, Cut = 13, Shape = 14, Center = 15, Under = 16;
+    const int BustWidth = 17, BustProjection = 18;
     internal static float Minimum(int slot, bool extend) =>
-        slot is Hem or Top or Cut or Center or Under ? 0 : extend && slot != Shape ? -2 : -1;
+        slot is Hem or Top or Cut or Center or Under or BustWidth or BustProjection ? 0 : extend && slot != Shape ? -2 : -1;
     internal static float Maximum(int slot, bool extend) => slot < Hem && extend ? 2 : 1;
     internal static readonly string[] Names = { "thigh_girth", "calf_girth", "hip_width", "hip_depth",
         "waist_width", "waist_depth", "waist_height", "waist_curve",
         "thigh_taper", "thigh_inner", "thigh_outer", "bottoms_hem_fit", "tops_fit",
-        "bottoms_leg_cut", "bottoms_leg_cut_shape", "tops_center_fit", "tops_underbust_fit" };
+        "bottoms_leg_cut", "bottoms_leg_cut_shape", "tops_center_fit", "tops_underbust_fit",
+        "bust_width", "bust_projection" };
     static readonly List<Il2CppSystem.Action<Global>> Callbacks = new();
 
     internal static float[] Read()
@@ -58,7 +60,7 @@ public static class BodyShape
     // Work in the common bind space, before joint rotations. Every surface uses the same field.
     sealed class Field
     {
-        readonly Vector3 hip, knee, ankle, waist, chest;
+        readonly Vector3 hip, knee, ankle, waist, chest, upper;
         readonly float[] values;
         readonly float length, waistline, ribs;
         readonly TopFit top;
@@ -89,13 +91,14 @@ public static class BodyShape
             length = hip.y - knee.y;
             // On the stock rig the narrowest ring sits just below Chest, above Spine.
             waistline = chest.y - .20f * (chest.y - waist.y);
-            ribs = chest.y + .65f * (joints["J_Adj_C_UpperChest"].y - chest.y);
+            upper = joints["J_Adj_C_UpperChest"];
+            ribs = chest.y + .65f * (upper.y - chest.y);
             if (!(length > 0 && knee.y > ankle.y && waist.y > hip.y && chest.y > waist.y &&
                 ribs > chest.y && hip.x > 0 && knee.x > 0 && ankle.x > 0))
                 throw new InvalidOperationException("Incompatible body bind pose");
             if (values[Top] > 0) top = new TopFit(hip.y, waistline, ribs, length, values[Top]);
             if (values[Center] > 0 || values[Under] > 0)
-                bust = new BustFit(chest, joints["J_Adj_C_UpperChest"], values[Center], values[Under]);
+                bust = new BustFit(chest, upper, values[Center], values[Under]);
             if (shirtMesh != null && values.Take(Hem).Any(v => v != 0))
             {
                 float lower = hip.y - .25f * length;
@@ -112,6 +115,21 @@ public static class BodyShape
 
         static float Bell(float y, float start, float peak, float end) =>
             y < peak ? Ramp((y - start) / (peak - start)) : Ramp((end - y) / (end - peak));
+
+        Vector3 BustEnvelope(Vector3 p)
+        {
+            if (values[BustWidth] == 0 && values[BustProjection] == 0) return p;
+            float span = upper.y - chest.y;
+            var d = (p - upper) / span;
+            float x = MathF.Abs(d.x);
+            float band = Ramp((d.y + 1f) / .43f) * Ramp((1.05f - d.y) / .72f)
+                * Ramp((d.z - .25f) / .65f) * Ramp((2.25f - x) / .9f);
+            if (band == 0) return p;
+            // Keep center plackets narrow and share the same displacement across layers.
+            p.x += .25f * values[BustWidth] * band * Ramp((x - .14f) / .58f) * (p.x - upper.x);
+            p.z += .14f * values[BustProjection] * band * span;
+            return p;
+        }
 
         Vector3 Map(Vector3 p)
         {
@@ -192,7 +210,7 @@ public static class BodyShape
                     return GuardWaistband(mapped);
                 return isTop && top != null ? top.Apply(mapped, cloth.y) : mapped;
             }
-            Vector3 Deform(Vector3 point) => MapLayer(fit == null || values[Hem] == 0 ? point : fit.Apply(point));
+            Vector3 Deform(Vector3 point) => BustEnvelope(MapLayer(fit == null || values[Hem] == 0 ? point : fit.Apply(point)));
             var protect = renderer.bones.Select(b => b != null && ArmBone(b.name)).ToArray();
             var weights = source.boneWeights;
             bool Protected(int i)
@@ -210,14 +228,19 @@ public static class BodyShape
             for (int i = 0; i < vertices.Length; ++i)
             {
                 var p = vertices[i];
-                var q = Deform(p);
+                // Tiny shoulder influences also occur on the front panel. Excluding every
+                // such vertex tears the transition between the cup and the sleeve.
+                bool shared = Protected(i);
+                if (shared && (values[BustWidth] == 0 && values[BustProjection] == 0 ||
+                    protect[weights[i].boneIndex0])) continue;
+                Vector3 TransformPoint(Vector3 point) => shared ? BustEnvelope(point) : Deform(point);
+                var q = TransformPoint(p);
                 if (q.x == p.x && q.y == p.y && q.z == p.z) continue;
-                if (Protected(i)) continue;
                 vertices[i] = q;
                 changed = true;
                 // Tangents transform by J, normals by its inverse transpose. Preserve split normals.
                 if (normals.Length == 0 && tangents.Length == 0) continue;
-                Vector3 Derivative(Vector3 d) => (Deform(p + d * h) - Deform(p - d * h)) / (2 * h);
+                Vector3 Derivative(Vector3 d) => (TransformPoint(p + d * h) - TransformPoint(p - d * h)) / (2 * h);
                 var u = Derivative(Vector3.right);
                 var v = Derivative(Vector3.up);
                 var w = Derivative(Vector3.forward);

@@ -149,6 +149,7 @@ public static class McpHost
                 "bottoms_leg_cut [0,1] raises and fits those openings. bottoms_leg_cut_shape [-1,1] biases the outer rise from flat to high. " +
                 "tops_fit stays in [0,1] and draws stock shirt panels toward the torso over the waistband. " +
                 "tops_center_fit and tops_underbust_fit [0,1] take up slack at the front center and underbust of stock tops. " +
+                "bust_width and bust_projection [0,1] expand the front of the upper torso and its clothing together. " +
                 "The result carries extended:true when the applied value is outside [min,max].",
             ["tabs"] =
                 "TABS\n" +
@@ -1067,7 +1068,7 @@ public static class McpHost
               "or by its numeric 'index' (valid only for the category you just entered). " +
               "value: a float as a string for 'float'/'combined', or a color as '#RRGGBB' (or 'r,g,b' in 0..1) for 'color'. " +
               "Blocks until applied. Returns {index,label,value}. extend=true allows one extra slider span on each side for " +
-              "native sliders and [-2,2] for body proportions. bottoms_hem_fit, bottoms_leg_cut, tops_fit, tops_center_fit and tops_underbust_fit stay in [0,1]. " +
+              "native sliders and [-2,2] for body proportions. bottoms_hem_fit, bottoms_leg_cut, tops_fit, tops_center_fit, tops_underbust_fit, bust_width and bust_projection stay in [0,1]. " +
               "bottoms_leg_cut_shape stays in [-1,1]. Check the preview for clipping. " +
               "Values outside [min,max] return extended:true.",
               new[] { "section", "category", "index", "value", "extend" }, new[] { "section", "category", "index", "value" },

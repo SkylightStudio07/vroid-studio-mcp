@@ -260,7 +260,8 @@ outside the verified workflow. Keep the extended model and a checkpoint before f
   `bottoms_leg_cut` to raise their openings along a curve and `tops_fit` to fit a loose
   shirt over the waistband. On single-material tops and dresses using a `_Tops_` mesh,
   `tops_center_fit` and `tops_underbust_fit` shape the fabric between and below the bust
-  independently. All five range from 0 to 1. `bottoms_leg_cut_shape` adjusts
+  independently. `bust_width` and `bust_projection` adjust bust width and forward depth
+  together with the clothing. All seven range from 0 to 1. `bottoms_leg_cut_shape` adjusts
   the curve from a flatter hem (−1) to a higher outer rise (+1).
   The plugin saves the settings in `.vroid` and applies them to skin and clothing in previews
   and VRM exports. [Controls and limits](docs/external-api.md#body-proportions)

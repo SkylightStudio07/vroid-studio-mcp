@@ -156,9 +156,10 @@ when the applied value exceeds the normal range.
 ### Body proportions
 
 Use the tab name returned by `categories("Body")` in the app's current language. Its
-`enter` response includes seventeen additional `float` parameters. The eleven body proportions
+`enter` response includes nineteen additional `float` parameters. The eleven signed body proportions
 accept **−1 to +1** by default and **−2 to +2** with `extend=true`.
-`bottoms_hem_fit`, `bottoms_leg_cut`, `tops_fit`, `tops_center_fit` and `tops_underbust_fit` always accept **0 to 1**.
+`bottoms_hem_fit`, `bottoms_leg_cut`, `tops_fit`, `tops_center_fit`, `tops_underbust_fit`,
+`bust_width` and `bust_projection` always accept **0 to 1**.
 `bottoms_leg_cut_shape` always accepts **−1 to +1**. The result includes `extended:true` for
 values outside the normal range and `clamped:true` when the request was adjusted.
 As with other sliders, an existing extended value can be written back unchanged.
@@ -179,11 +180,18 @@ increase the dimension and negative values reduce it.
 | `tops_fit` | Draw the torso of a stock shirt toward the waist and hips over the waistband, from original fit (0) to close fit (1) |
 | `tops_center_fit` | Pull the front panel inward between the bust peaks where the garment bridges the body |
 | `tops_underbust_fit` | Take up slack below the bust, fading toward the waist and sides |
+| `bust_width` | Widen the front of the upper torso and clothing together, fading out at the center closure |
+| `bust_projection` | Add forward depth to the same region independently of width |
 | `calf_girth` | Both upper calves, fading out before the ankles |
 | `waist_width` | Waist width independent of depth |
 | `waist_depth` | Waist depth independent of width |
 | `waist_height` | Raise (+) or lower (−) the waistline between the pelvis and lower ribs |
 | `waist_curve` | Pinch the sides inward (+) or straighten the taper (−), keeping rib and hip widths fixed |
+
+The two bust controls share a smooth bind-space deformation across skin and clothing.
+At full strength, lateral displacement peaks at 25% of the local distance from the midline
+and forward displacement at 14% of the distance between chest joints. These are local
+limits. Measure the posed silhouette and check garment clearance on each model.
 
 For example, on an installation whose Body tab is named `전신`, the MCP arguments for
 `set_param` can be `{"section":"Body","category":"전신","index":"thigh_girth","value":"1.5","extend":true}`.
@@ -805,7 +813,7 @@ conversion begins include `checkpoint_path`; preparation is not automatically re
 state before further work, or return to the menu and open the checkpoint to recover the original
 structure. PNG-layer restore only restores pixels; it does not undo asset-to-layer conversion.
 For dresses use the `Onepiece` group. Inspect each exported image to identify the fabric
-and body visibility mask before editing. Skin and shoes remain outside the supported groups.
+and body visibility mask before editing. Face skin and shoes remain outside the supported groups.
 The live `clothing_prepare_tests.py` fixture covers schema, revision guards, no-ops, stable
 previews and UV probe immutability. Use `--dress` with a prepared dress and an active bridge
 instead of the separates fixture.

@@ -28,7 +28,9 @@ SIGNED = ("thigh_girth", "calf_girth", "hip_width", "hip_depth", "waist_width", 
           "waist_height", "waist_curve", *THIGH)
 CENTER = "tops_center_fit"
 UNDER = "tops_underbust_fit"
-NAMES = (*SIGNED, HEM, TOP, CUT, BIAS, CENTER, UNDER)
+WIDTH = "bust_width"
+PROJECTION = "bust_projection"
+NAMES = (*SIGNED, HEM, TOP, CUT, BIAS, CENTER, UNDER, WIDTH, PROJECTION)
 STOCK = {"ShoulderNarrow": -.85, "BustScaleShrink": .45, "WaistShort": -.4, "WaistScaleShrink": -.2,
          "LegShort": .85, "HeadScaleShrink": .08, "ArmShort": 0}
 MIX = dict(thigh_girth=1, hip_width=1, hip_depth=.7, waist_width=-.6, calf_girth=.3)
@@ -675,7 +677,7 @@ def check_persistence(client, out, body, require):
         require(bool(shifts) and all("_Bottoms_" in name and mm > 10 for name, mm in shifts.items()),
                 fmt + " isolated hem displacement " + str(shifts))
         report["hem-" + fmt] = shifts
-    target = dict(zip(NAMES, (2, -2, 1.5, -.75, .5, -.25, 1, .75, .75, 1.5, -.5, 1, 0, 0, 0, 0, 0), strict=True))
+    target = dict(zip(NAMES, (2, -2, 1.5, -.75, .5, -.25, 1, .75, .75, 1.5, -.5, 1, 0, 0, 0, 0, 0, 0, 0), strict=True))
     index = str(params[NAMES[0]]["index"])
     for value, extend, expected in [(2, False, 1), (-3, True, -2), (-1.5, True, -1.5), (2, True, 2), (2, False, 2)]:
         result = call("set_param", **body, index=index, value=str(value), extend=extend)
@@ -737,11 +739,26 @@ def check_bodice(client, out, body, require):
     original, initial = capture("bodice-original")
     baseline = bodice_hits(original)
     report = {}
-    for key in (CENTER, UNDER):
+    for key in (CENTER, UNDER, WIDTH, PROJECTION):
         for value, expected in ((-1, 0), (2, 1), (0, 0)):
             r = call("set_param", **body, index=key, value=str(value), extend=True)
             assert float(r["value"]) == expected and bool(r.get("clamped")) == (value != expected)
             assert not r.get("extended")
+    for width, projection in ((.8, 0), (0, .66), (.8, .66), (0, 0)):
+        change(call, body, WIDTH, width)
+        change(call, body, PROJECTION, projection)
+        label = f"envelope-{width}-{projection}"
+        sample, preview = capture(label)
+        for index in (0, 2):
+            points = original[index]
+            require(np.array_equal(original[index + 1], sample[index + 1]), label + " topology")
+            moved = np.linalg.norm(points - sample[index], axis=1) > 1e-6
+            require(bool(moved.any()) == bool(width or projection), label + " body and dress response")
+            require(np.all(points[moved, 2] > 0) and np.all(abs(points[moved, 0]) < .18), label + " back and arms")
+        if width and projection:
+            require(not (bodice_hits(sample) - baseline), label + " clearance")
+        if not width and not projection:
+            require(initial == preview, "zero envelope restores preview")
     for c, u in ((1, 0), (0, 1), (1, 1), (0, 0), (.75, .6)):
         change(call, body, CENTER, c)
         change(call, body, UNDER, u)
