@@ -11,6 +11,13 @@ multi-angle defects or renderer work, use [Transfer and review](references/trans
 The Haruna, Ivory and Headset studies demonstrate techniques. Each new face needs fresh
 measurements, texture targets, surface bindings and camera framing.
 
+**Required for reference-based face matching and revisions.** Before sculpting, register
+both eyes, nose and mouth and overlay the visible face contours. Repeat on the reopened
+candidate with the baseline transform fixed. Follow [Face alignment](references/face-alignment.md)
+for front and both obliques, including how to handle missing or inferred views.
+Keep the overlays and signed differences with the session. A change to the hair framing
+the face also needs this check. Motion-only work can reuse an unchanged neutral review.
+
 ## Responsibilities
 
 The active supervisor owns the brief, source comparison, technical checks and handoff.

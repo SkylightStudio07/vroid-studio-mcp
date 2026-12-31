@@ -72,6 +72,11 @@ For each candidate:
    and what must stay unchanged. Name screen-left/screen-right separately from anatomical left/right.
 2. Capture the baseline at known camera region/angle, expression, dimensions and render settings.
    Keep the original full frame as well as any crop.
+   For reference-based face fitting, including cheek framing by hair, **register before editing**.
+   Fit both eyes, nose and mouth to the artwork with one similarity transform per view.
+   Trace the visible contours in front and both obliques, separating skin, locks and jaw.
+   Follow [Face alignment](../skills/vroid-character/references/face-alignment.md) for
+   incomplete views and inferred angles. Record unmeasured regions explicitly.
 3. Make one attributable change or one coherent dependency group. Do not mix eye proportions,
    hair flow and collar shading into an unexplained iteration.
 4. Apply through production handlers and wait for their completion signals. Sequence mutation,
@@ -80,6 +85,8 @@ For each candidate:
    proves that something changed; inspect where and whether it improved the requested feature.
 6. Compare reference, baseline and candidate at matched feature scale. Label all crops and record
    crop coordinates and resizing. Do not warp only the candidate to make a comparison look closer.
+   Repeat the face overlay after reopening with the baseline transform held fixed. Attach both
+   overlays, anchor residuals and signed contour gaps. Inspect any regressions in adjacent angles.
 7. Inspect both obliques and relevant side/rear views. A front match is insufficient for a 3D asset.
 8. Keep or reject the candidate based on the stated criterion. On rejection, return to the last
    suitable baseline and record the reason; do not stack corrective patches on a known bad foundation.

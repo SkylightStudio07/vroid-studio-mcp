@@ -41,6 +41,13 @@ Do not treat this blank template as a passed report.
 - Camera region/angles, expression, frame dimensions and render settings:
 - Screen-left/right versus anatomical left/right convention:
 
+## Face alignment for reference fitting
+
+- Front and both obliques, reference roles, pose differences and unmeasured regions:
+- Eye, nose and mouth annotations, anchor residuals and per-view transform:
+- Baseline overlay, visible skin and hair boundaries, signed gaps and intended change:
+- Reopened candidate under the frozen transform, remaining deviations and adjacent views:
+
 ## Candidate log
 
 | Candidate | Parent | Change or generation provenance | Visual finding | Keep/reject and reason |
