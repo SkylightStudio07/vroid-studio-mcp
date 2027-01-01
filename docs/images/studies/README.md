@@ -20,15 +20,16 @@ The web renderer loaded the verified v41 VRM with three-vrm and MToon. The face
 reference and the costume illustration served different purposes. The NovelAI portrait
 is a study reference created separately from the game's artwork.
 
-## Engineer · Vertex Headset · v48
+## Engineer · Vertex Headset · v49
 
-- [Face comparison](engineer-v48.jpg) uses a crop of the original Vertex illustration.
-  The camera follows the head tilt in the drawing. The wider view shows the
+- [Face comparison](engineer-v49.jpg) uses a crop of the original Vertex illustration.
+  The camera follows the head tilt in the drawing. In v49 the inner corners of the upper
+  lash lines sit farther apart while the irises stay in place. The wider view shows the
   [adjustable wrench](../../face-bridge.md#headset-adjustable-wrench).
 - [Costume comparison](engineer-outfit.jpg) shows the full illustration beside a near-front
   view and a rear view. The model uses the revised [ears and hair above the headphones](../../face-bridge.md#headset-ear-sculpt).
 
-The Headset viewer loaded the portable v48 export. Its [hybrid lighting](../../face-bridge.md#headset-hybrid-lighting)
+The Headset viewer loaded the portable v49 export. Its [hybrid lighting](../../face-bridge.md#headset-hybrid-lighting)
 and studio background are viewer effects. The background was disabled for the tilted portrait.
 
 ## Capture checks
@@ -41,7 +42,7 @@ They show the exported models in a browser. Appearance in the app or another ren
 | Export | SHA-256 of the VRM used for the captures |
 |---|---|
 | Sirius v41 | `2d46bece51908ea97cd8225c98b902c4a481a39080aee4b1a075e912c044074d` |
-| Engineer v48 | `dd68f9080890ed34dff5a22215ab1cd0c7be744230e738964de174a1a3d7871a` |
+| Engineer v49 | `077ad3256ee6eca3aff8a8a1ba79190f4d2ee55d3df67dee45e36f95bc4cc181` |
 
 Only the comparison sheets are included here. The editable projects, VRMs, source
 images and generation metadata remain outside the repository.

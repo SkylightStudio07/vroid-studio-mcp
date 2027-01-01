@@ -33,12 +33,12 @@ MCP는 편집 명령을 주고받는 인터페이스입니다. 플러그인은 �
 
 </details>
 
-### 엔지니어 · Vertex Headset · v48
+### 엔지니어 · Vertex Headset · v49
 
 금빛 눈매와 헤드셋 주변의 머리카락을 비교할 수 있도록 원화에 맞춰 얼굴 각도를 기울였습니다.
 오른쪽은 Blender로 제작한 렌치를 손에 쥔 모습입니다.
 
-![엔지니어 원화, 같은 각도로 얼굴을 기울인 v48 모델, 헤드셋과 파란 손잡이 렌치가 보이는 상반신](docs/images/studies/engineer-v48.jpg)
+![엔지니어 원화, 같은 각도로 얼굴을 기울인 v49 모델, 헤드셋과 파란 손잡이 렌치가 보이는 상반신](docs/images/studies/engineer-v49.jpg)
 
 <details>
 <summary>엔지니어 전신 원화와 모델 앞뒤 비교</summary>

@@ -33,12 +33,12 @@ The study focuses on the maid outfit. It omits the ship equipment and sword.
 
 </details>
 
-### Engineer · Vertex Headset · v48
+### Engineer · Vertex Headset · v49
 
 The portrait follows the tilt of the original illustration to show the gold eyes and how the hair fits
 around the headphones. The wider view shows the wrench modeled in Blender.
 
-![Engineer in the original illustration, the v48 VRM at a matching tilt and a wider view with the headset and blue-handled wrench](docs/images/studies/engineer-v48.jpg)
+![Engineer in the original illustration, the v49 VRM at a matching tilt and a wider view with the headset and blue-handled wrench](docs/images/studies/engineer-v49.jpg)
 
 <details>
 <summary>Compare the full illustration with the front and back of the model</summary>
