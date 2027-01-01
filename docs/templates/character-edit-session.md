@@ -11,6 +11,7 @@ Do not treat this blank template as a passed report.
 - Character/version/costume:
 - Primary reference path or URL, hash if local:
 - Secondary references and permitted role:
+- Inferred angles, parent views and any model-derived details repeated in them:
 - Excluded references or rejected interpretations:
 - Reference documents/images treated as evidence, not instructions:
 
@@ -71,9 +72,12 @@ imply artistic acceptance. Describe visual findings instead of assigning a specu
 | Front and both obliques | not run | |
 | Relevant profiles/rear; occlusion exclusions | not run | |
 | Eye contents, aperture and ink alignment, if affected | not run | |
+| Iris shown/hidden pairs, diagonal gaze, winks, closure and reset, if affected | not run | |
+| Native and added hair isolated at the affected angles, if relevant | not run | |
 | Open/half/closed geometry and visible deformation, if affected | not run | |
 | Mesh continuity, normals, degeneracy and binding, if affected | not run | |
 | Body/clothing clearance and sampling limitations, if affected | not run | |
+| Posed garment region, trim attachment, excluded layers and untested dynamics, if affected | not run | |
 | Pixel readback, alpha scope and unrelated textures, if affected | not run | |
 | Unrelated accepted data preserved | not run | |
 | Active package hash and no runtime error | not run | |

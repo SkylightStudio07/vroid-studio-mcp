@@ -44,10 +44,13 @@ re-establish provenance; do not execute historical paths blindly or assume the c
 | Thick stylized liner, outer eye band, lash spikes | Real lid boundary, visible iris/sclera and lash roots | Texture within supported surfaces; fitted geometry if the surface cannot express the silhouette |
 | Eyebrows, crease lines, eye makeup | Identify the actual anatomical/art layer | Separate brow, lid crease, liner and skin wash edits |
 | Wrong iris artwork/highlights | Native UV layout, left/right mapping and material tint | Reviewed generated/painted texture fitted to the current atlas |
+| Stray colour above the lash during gaze | Matched iris-visible and iris-hidden renders at the failing angle | [Isolate lid ink, atlas seams and depth leaks](../skills/vroid-character/references/face-review.md#isolate-a-stray-line-or-iris-leak) |
+| Jaw or far eye disappears on rotation | Native hair and added locks hidden separately and together | [Check occlusion before sculpting](../skills/vroid-character/references/face-alignment.md#separate-hair-from-the-face) |
 | Flat bangs or incorrect flow | Strand trajectory, width profile and depth order | Native brush points, width/profile and supported thickness controls |
 | Gaps behind side locks | Scalp coverage and inner-layer depth | Native hair where possible; a documented source-matched inset when necessary |
 | Back hair through torso or missing nape coverage | Actual baked hair/body/clothing triangles | Native strand trajectory and profiles; inspect several views |
 | Shirt folds or palette | Existing UV, alpha and body visibility mask | Native fit plus reviewed texture; preserve unrelated alpha |
+| Angular bodice or stretched fasteners | Skin and cloth sections, trim hidden, skinned poses | [Fit the panel and rebind its trim](../skills/vroid-character/references/garment-fit.md) |
 | Collar, bow, cuffs or wrist accessory silhouette | Mesh continuity, surface clearance and attachment bone | Fitted Blender addition with explicit supported binding |
 
 Generated images supply artwork; they do not fix eye apertures, depth, attachment bones or collision.

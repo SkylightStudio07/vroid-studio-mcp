@@ -32,6 +32,29 @@ valid for motion-only edits if the neutral image and camera are unchanged.
    Record the comparison and uncertainties in the session. A small error on an inferred
    guide cannot establish identity or replace user acceptance.
 
+## Separate hair from the face
+
+For a missing jaw edge or a far eye that disappears, keep the approved front and
+gaze fixed. Start at the reported angle and include its opposite and neighbours.
+
+1. Compare the complete model, added locks hidden, native hair hidden and both hidden.
+   Include their outlines. Record which layer obscures each eye, cheek, jaw and neck.
+   In the Sirius study both the original hair and the fitted locks covered the same
+   cheek. Removing just the added layer left a misleading contour.
+2. If the underlying contour is right, retain the face and try moving the inner locks
+   first. Inspect the space between chin and hair, return of the tips toward the cheek,
+   crown silhouette, ear and nape. Check for exposed scalp or a second outline.
+   For brows drawn over bangs, check the brow's profile depth and expression movement
+   against the fringe. Visible iris area alone cannot confirm that lashes are clear.
+3. If the bare cheek still differs, trace the far cheek, lower cheek and rear jaw
+   separately. Pin the approved chin tip and eye region for a local cheek edit.
+   Check shared face and neck vertices at rest and under expression deltas. For a
+   change to orbital depth, move the socket, lids, liner and eye layers coherently.
+4. If the silhouette agrees but the face still reads differently, compare the nose
+   profile, lip projection and under-chin shading independently. Vary the key light
+   to distinguish painted colour from cast shadow. A pigment centroid can shift
+   while the geometry stays fixed. Repeat the registered check with hair restored.
+
 ## Local helper
 
 Use Python with NumPy and Pillow. New studies receive the helper in `orch/` from

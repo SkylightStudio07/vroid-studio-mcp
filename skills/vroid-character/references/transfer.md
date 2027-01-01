@@ -15,6 +15,10 @@ the rest of the brief when requested.
    original-pose comparison separate from the neutral geometry review. Align the portrait
    by a similarity transform. Record crop coordinates and scale. Leave occluded landmarks
    unknown. Use generated angles to diagnose continuity within the approved scope.
+   For an eight-view review, retain the approved front and pair ±45°, ±90° and ±135°
+   with a rear view. Record the source of each angle. Two drawings derived from
+   the same model can repeat its jaw shape. Check asymmetric details and seams
+   between adjacent views before accepting an inferred feature.
 3. Test the face, one hair overlap, one raised detail and one material boundary early.
    Carry that small sample through save, reopen and a clean export. Record which steps
    ran unchanged, needed new measurements, needed code or remain unverified. This
@@ -55,8 +59,10 @@ to reuse face geometry, material masks or the previous character's measurements.
 - Separate aperture, ink, iris shading and eye scale in comparisons. Trace the moving
   lid boundary for liner and tapered lash roots. Keep a skin-colored crease separate
   from dark makeup. Inspect the orbital cavity from above and the far eye in profile.
-- Keep each iris and pupil on its moving surface. Compare neutral gaze with tracking
-  disabled, then move left, right, up, down and back to center. Inspect both white
+- Preserve the selected pair in a neutral fit. Default to independent iris surfaces
+  even for a single source image. Follow [the eye motion checks](face-review.md#add-motion-on-a-separate-copy)
+  on the new face. Compare neutral gaze with tracking disabled, then move left,
+  right, up, down and back to center. Inspect both white
   wedges and pupil centers. Check pivot, projection, depth and host look-at transforms
   before repainting. Scale around each eye's own center. Headset's 105% was a choice
   for one face. Reassess aperture, iris exposure, lash roots and brows on the new face.
@@ -78,9 +84,9 @@ to reuse face geometry, material masks or the previous character's measurements.
   triangles after modifiers, including fasteners, folds and joint transitions.
   Separate intentional embedded roots from unwanted gear intersections. Check both
   ends of travel and intermediate poses for held objects. Preserve a clean rest asset.
-- Fit cloth and lining first. Paint seams and tension lines along construction and
-  stress points. Test a turn and return for moving hems and hair in the target host.
-  A rigid app preview establishes attachment only.
+- Fit cloth and lining first. For stretched closures, a sharp fold or a suspected
+  intersection, use [Fitted garments](garment-fit.md). Test a turn and return for
+  moving hems and hair in the target host. A rigid app preview establishes attachment only.
 
 ### Rendering and delivery
 
@@ -95,6 +101,10 @@ to reuse face geometry, material masks or the previous character's measurements.
   viewer or Unity effects. Reopen the saved source and independently import the exact
   shipped VRM. Test a neutral fallback without custom rendering. Use
   `docs/engine-handoff.md` for merge, version compatibility and Unity checks.
+- For an offline comparison viewer, verify the embedded model against the delivered
+  file by hash. Hold framing, orbit, pose, light, expression, blink and gaze across
+  version switches. Switch back and compare the restored view. Exercise reset and a
+  narrow viewport. Camera or pointer input tests the viewer's gaze driver only.
 - Record actual inputs, version, changed parts, locked-region comparisons, view labels,
   unsupported features, known defects and review status in the session. If packaging
   was requested, include editable sources or generators, profiles, previews and host

@@ -55,6 +55,42 @@ class CharacterSkill(unittest.TestCase):
         self.assertFalse(rep['face_data_changed'])
         self.assertEqual(rep['iris_detection'], 'unverified')
 
+    def test_iris_visibility(self):
+        # The hidden frame retains the lid. Only the iris and its upper extension change.
+        hidden = np.full((18, 36, 3), 240, dtype=np.uint8)
+        hidden[5:7, :] = 20
+        shown = hidden.copy()
+        shown[7:13, 6:11] = (12, 130, 190)
+        shown[7:13, 24:29] = (170, 40, 52)
+        shown[3, 9] = shown[4, 10] = (12, 130, 190)
+        shown[2, 30, 0] = 239
+        Image.fromarray(hidden).save(self.folder / 'off.png')
+        Image.fromarray(shown).convert('RGBA').save(self.folder / 'on.png')
+        cmd = [sys.executable, 'orch/iris_visibility.py', 'on.png', 'off.png',
+               '--box', '3', '2', '16', '16', '--box', '20', '2', '33', '16', '--noise', '1']
+        result = json.loads(subprocess.check_output(cmd, cwd=self.folder))
+        left, right = result['windows']
+        self.assertEqual(left['regions'], [
+            dict(pixels=30, box=[6, 7, 11, 13]), dict(pixels=2, box=[9, 3, 11, 5])])
+        self.assertEqual(left['peak'], 228)
+        self.assertEqual((right['pixels'], right['raw_pixels']), (30, 31))
+        self.assertEqual(right['regions'], [dict(pixels=30, box=[24, 7, 29, 13])])
+
+        from orch.iris_visibility import compare
+        on, off = self.folder / 'on.png', self.folder / 'off.png'
+        Image.fromarray(hidden).save(on)
+        self.assertEqual(compare(on, off)['windows'][0]['regions'], [])
+        with self.assertRaises(ValueError):
+            compare(on, off, [[0, 0, 37, 18]])
+        with self.assertRaises(ValueError):
+            compare(on, on)
+        Image.new('RGBA', (36, 18), (50, 30, 70, 0)).save(on)
+        with self.assertRaises(ValueError):
+            compare(on, off)
+        Image.new('RGB', (35, 18)).save(on)
+        with self.assertRaises(ValueError):
+            compare(on, off)
+
     def test_uv(self):
         # Load the staged module without invoking the live MCP client.
         import importlib.util
