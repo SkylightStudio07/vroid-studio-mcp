@@ -12,27 +12,42 @@ accessories.
 MCP is the control interface. The plugin also supplies the runtime that displays custom geometry
 inside VRoid Studio and restores it from saved models.
 
-## In practice: Asuna character study
+## From illustration to VRM
 
-An ongoing fan-made study of **Asuna (Blue Archive), school uniform**, using Mx2J's official standing
-artwork as the primary reference. Native face parameters, hair strands and clothing are combined
-with edited textures, fitted eye details, accessories and a halo.
+Each portrait row shows the **2D reference**, a **3D portrait** at a similar angle and a **wider view** of the same model.
+Both studies went through repeated fitting and review. The 3D panels show the exported VRMs in a web viewer.
 
-![Asuna V49 in the VRoid Studio viewport, three-quarter view](docs/images/asuna/asuna-v49-three-quarter.png)
+### Sirius · Azur Lane · v41
 
-| Full body | Face and eye detail |
-|---|---|
-| [![Asuna V49, full-body front view](docs/images/asuna/asuna-v49-body.png)](docs/images/asuna/asuna-v49-body.png) | [![Asuna V49, face close-up](docs/images/asuna/asuna-v49-face.png)](docs/images/asuna/asuna-v49-face.png) |
+A front portrait generated with NovelAI guided the face. Separate iris and eyelid meshes let the eyes
+follow a target while the lashes move with the lids.
 
-These are unchanged app-preview captures from the **saved and reopened V49 model**, not generated
-concept images or Blender renders. V49 passed 56 recorded runtime/preservation/persistence checks;
-153 Blender shape-key arrays and packed PNG assets were also checked. These are technical checks,
-not a claim of finished likeness. Hair, ribbons and clothing remain work in progress; the later
-V50 hair-ribbon candidate is not shown. [Screenshot provenance](docs/images/asuna/README.md).
+![Sirius in the NovelAI reference, the v41 VRM at the same angle and a three-quarter view showing the lace headband and dress](docs/images/studies/sirius-v41.jpg)
 
-This example required repeated reference comparisons and targeted edits. It does not demonstrate
-automatic one-image-to-character reconstruction. The character model and third-party source assets
-are not bundled with this repository.
+<details>
+<summary>Compare the original costume illustration with the front and back of the model</summary>
+
+The study focuses on the maid outfit. It omits the ship equipment and sword.
+
+![Sirius in the original Azur Lane illustration beside front and rear views of the dress, apron and waist bow](docs/images/studies/sirius-outfit.jpg)
+
+</details>
+
+### Engineer · Vertex Headset · v48
+
+The portrait follows the tilt of the original illustration to show the gold eyes and how the hair fits
+around the headphones. The wider view shows the wrench modeled in Blender.
+
+![Engineer in the original illustration, the v48 VRM at a matching tilt and a wider view with the headset and blue-handled wrench](docs/images/studies/engineer-v48.jpg)
+
+<details>
+<summary>Compare the full illustration with the front and back of the model</summary>
+
+![Engineer in the full illustration beside front and rear views showing the long ponytail, tool belt and tail](docs/images/studies/engineer-outfit.jpg)
+
+</details>
+
+[Image sources and rendering notes](docs/images/studies/README.md) · The character model files are excluded from this repository.
 
 ## What is saved, and what needs the plugin?
 
@@ -463,10 +478,9 @@ merged without validation.
 This is an interoperability and automation project. VRoid Studio, BepInEx and other third-party
 components belong to their owners and are not included. Use at your own risk.
 
-The Asuna screenshots illustrate an unofficial fan-made technical study. Blue Archive character
-designs and third-party assets remain the property of their respective rights holders; the code's
-MIT license does not grant rights to those designs or assets. This project is not affiliated with
-or endorsed by their owners.
+Sirius is an unofficial fan study. This project has no affiliation with or endorsement from the
+rights holders. The MIT license covers the code. Character designs, reference illustrations
+and third-party assets remain with their respective owners.
 
 ## License
 
